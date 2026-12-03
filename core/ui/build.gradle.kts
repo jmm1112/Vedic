@@ -1,0 +1,17 @@
+plugins {
+    id("vedic.android.library")
+    id("vedic.android.compose")
+}
+
+android {
+    namespace = "com.vedic.app.core.ui"
+}
+
+dependencies {
+    api(projects.core.designsystem)
+    api(projects.core.model)
+
+    implementation(libs.androidx.core.ktx)
+
+    testImplementation(libs.junit)
+}

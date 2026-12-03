@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vedic.app/schemas/pack.manifest.schema.json",
+  "title": "Vedic Content Pack Manifest",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "packId",
+    "version",
+    "builtAtUtc",
+    "scriptures",
+    "sources",
+    "artifacts"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "packId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "version": { "type": "string", "minLength": 1 },
+    "builtAtUtc": { "type": "string", "minLength": 10 },
+    "roomCorpusVersion": { "type": "integer", "minimum": 1 },
+    "roomIdentityHash": { "type": ["string", "null"] },
+    "scriptures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scriptureId", "editionId", "verseCount", "licenseId"],
+        "properties": {
+          "scriptureId": { "type": "string" },
+          "editionId": { "type": "string" },
+          "verseCount": { "type": "integer", "minimum": 1 },
+          "licenseId": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sourceId", "commitHash", "licenseId"],
+        "properties": {
+          "sourceId": { "type": "string" },
+          "repositoryUrl": { "type": "string" },
+          "commitHash": { "type": ["string", "null"] },
+          "licenseId": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "required": ["sqliteAssetPath", "sqliteSha256", "sqliteBytes"],
+      "properties": {
+        "sqliteAssetPath": { "type": "string" },
+        "sqliteSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "sqliteBytes": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

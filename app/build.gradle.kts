@@ -1,0 +1,77 @@
+plugins {
+    id("vedic.android.application")
+    id("vedic.android.compose")
+    id("vedic.android.hilt")
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "com.vedic.app"
+
+    defaultConfig {
+        applicationId = "com.vedic.app"
+        versionCode = 1
+        versionName = "0.1.0-alpha"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/*.version",
+                "META-INF/proguard/*",
+                "META-INF/**/LICENSE.txt",
+            )
+        }
+    }
+}
+
+dependencies {
+    implementation(projects.core.model)
+    implementation(projects.core.common)
+    implementation(projects.core.security)
+    implementation(projects.core.datastore)
+    implementation(projects.core.database)
+    implementation(projects.core.navigation)
+    implementation(projects.core.designsystem)
+    implementation(projects.core.ui)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.compose.material3.adaptive.nav.suite)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.room.ktx)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+}

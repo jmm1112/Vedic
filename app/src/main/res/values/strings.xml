@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vedic</string>
+    <string name="app_tagline">Ancient Wisdom. Modern Understanding.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_notes">Notes</string>
+    <string name="nav_ai">AI</string>
+</resources>

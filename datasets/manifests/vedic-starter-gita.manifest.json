@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "vedic-starter-gita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-03T11:32:47Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "bhagavad-gita",
+      "editionId": "bg-701",
+      "verseCount": 701,
+      "licenseId": "unlicense"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "gita-gita",
+      "repositoryUrl": "https://github.com/gita/gita.git",
+      "commitHash": "c6fce39595445768876ddbb8d1268a9c935e1d2b",
+      "licenseId": "unlicense"
+    },
+    {
+      "sourceId": "dharmic-data",
+      "repositoryUrl": "https://github.com/bhavykhatri/DharmicData.git",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "licenseId": "odbl-1.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "vedic_corpus.db",
+    "sqliteSha256": "fe59c1834ca214842d5ebc29354ee9813e06b2c4bd16270af82c7ea24493ac74",
+    "sqliteBytes": 26808320
+  }
+}

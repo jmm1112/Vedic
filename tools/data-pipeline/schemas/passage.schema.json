@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vedic.app/schemas/passage.schema.json",
+  "title": "Vedic Canonical Passage",
+  "type": "object",
+  "required": [
+    "passageUrn",
+    "scriptureId",
+    "editionId",
+    "canonicalRef",
+    "verseOrder",
+    "primaryLanguage",
+    "primaryScript",
+    "originalText",
+    "normalizedSearchText",
+    "contentChecksum",
+    "translations",
+    "commentaries"
+  ],
+  "properties": {
+    "passageUrn": {
+      "type": "string",
+      "pattern": "^vedic:[a-z0-9-]+(?:@[a-z0-9-]+)?:[a-z0-9._-]+$"
+    },
+    "scriptureId": { "type": "string", "minLength": 1 },
+    "editionId": { "type": "string", "minLength": 1 },
+    "sectionNumber": { "type": "integer", "minimum": 0 },
+    "canonicalRef": { "type": "string", "minLength": 1 },
+    "verseOrder": { "type": "integer", "minimum": 1 },
+    "speaker": { "type": ["string", "null"] },
+    "meter": { "type": ["string", "null"] },
+    "primaryLanguage": { "type": "string", "minLength": 2 },
+    "primaryScript": { "type": "string", "minLength": 2 },
+    "originalText": { "type": "string", "minLength": 1 },
+    "normalizedSearchText": { "type": "string", "minLength": 1 },
+    "transliterationIast": { "type": ["string", "null"] },
+    "wordMeaningsRaw": { "type": ["string", "null"] },
+    "contentChecksum": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "isVariantRecension": { "type": "boolean" },
+    "translations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["language", "translatorId", "translatorName", "text", "sourceId", "licenseId", "classification"],
+        "properties": {
+          "language": { "type": "string" },
+          "translatorId": { "type": "string" },
+          "translatorName": { "type": "string" },
+          "text": { "type": "string", "minLength": 1 },
+          "sourceId": { "type": "string" },
+          "licenseId": { "type": "string" },
+          "classification": {
+            "type": "string",
+            "enum": ["VERIFIED_PUBLISHED_COMMENTARY", "SCHOLAR_REVIEWED", "EDITORIAL", "AI_GENERATED", "USER_CREATED"]
+          }
+        }
+      }
+    },
+    "commentaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["language", "authorId", "authorName", "text", "sourceId", "licenseId", "classification"],
+        "properties": {
+          "language": { "type": "string" },
+          "authorId": { "type": "string" },
+          "authorName": { "type": "string" },
+          "tradition": { "type": ["string", "null"] },
+          "text": { "type": "string", "minLength": 1 },
+          "sourceId": { "type": "string" },
+          "licenseId": { "type": "string" },
+          "classification": { "type": "string" }
+        }
+      }
+    },
+    "crossReferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["targetUrn", "relationType"],
+        "properties": {
+          "targetUrn": { "type": "string" },
+          "relationType": { "type": "string" },
+          "note": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

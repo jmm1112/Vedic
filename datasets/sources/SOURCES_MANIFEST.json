@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordedAtUtc": "2026-12-03T10:30:00Z",
+  "repositories": [
+    {
+      "sourceId": "gita-gita",
+      "name": "gita/gita",
+      "url": "https://github.com/gita/gita.git",
+      "commitHash": "c6fce39595445768876ddbb8d1268a9c935e1d2b",
+      "repoLicenseSpdx": "Unlicense",
+      "usagePolicy": "Primary Bhagavad Gita Sanskrit core and verified public-domain classical commentaries + PD English translations (Shri Purohit Swami, Swami Sivananda); modern institutional works held out pending clearance."
+    },
+    {
+      "sourceId": "dharmic-data",
+      "name": "bhavykhatri/DharmicData",
+      "url": "https://github.com/bhavykhatri/DharmicData.git",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "repoLicenseSpdx": "ODbL-1.0",
+      "usagePolicy": "Cross-validation for Bhagavad Gita, Griffith Samaveda PD (1895), Mahabharata BORI CE/Ganguli PD; vedicheritage.gov.in Veda scrapes excluded pending written IGNCA permission."
+    },
+    {
+      "sourceId": "art-hinduism",
+      "name": "crine-in/art-hinduism",
+      "url": "https://github.com/crine-in/art-hinduism.git",
+      "commitHash": "a53cd7eb6e95b3f29057979a3d53a24134f7252a",
+      "repoLicenseSpdx": "MIT / CC-BY-4.0 / CC-BY-NC-SA-4.0",
+      "usagePolicy": "JSON schema standards and GRETIL TEI index; CC BY-NC-SA 4.0 texts kept strictly segregated from commercial starter packs."
+    },
+    {
+      "sourceId": "tatva",
+      "name": "JDhruv14/tatva",
+      "url": "https://github.com/JDhruv14/tatva.git",
+      "commitHash": "d35a83de52900a80e205bf5cdb07cee8a4e81df4",
+      "repoLicenseSpdx": "Apache-2.0",
+      "usagePolicy": "Architectural reference for scripture hierarchy and cross-referencing."
+    },
+    {
+      "sourceId": "bhagavadgitaapp",
+      "name": "WirelessAlien/BhagavadGitaApp",
+      "url": "https://github.com/WirelessAlien/BhagavadGitaApp.git",
+      "commitHash": "e8022b3eeae54f5ff5f75d2df2a3c1c641a5a4ce",
+      "repoLicenseSpdx": "GPL-3.0",
+      "usagePolicy": "Reference study only; zero source code reused due to GPL-3.0."
+    }
+  ]
+}

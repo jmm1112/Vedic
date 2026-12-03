@@ -1,0 +1,24 @@
+# Feature Status Registry — Vedic
+
+**Last Updated:** 2026-12-03 (End of Phase 3)
+
+Status definitions:
+- **Implemented & Verified:** Code exists, compiles cleanly, and automated tests/builds ran and passed after final edit.
+- **Implemented (Untested):** Code written, awaiting test execution.
+- **Designed / Planned:** Specified in Phase 1 architecture/PRD; code not yet written.
+- **Blocked / External:** Requires user action, external license clearance, or unverified source clarification.
+
+| Domain | Feature | Status | Target Phase | Notes / Blockers |
+| --- | --- | --- | --- | --- |
+| Research & Docs | Repo, License, Source & Environment Audit + 26 Docs | **Implemented & Verified** | Phase 1 | Grounded in cloned repos & SDK checks |
+| Foundation | Multi-module Gradle, Hilt, Nav 3, Noto Fonts, Tink+DataStore, Dual Room DBs | **Implemented & Verified** | Phase 2 | `:app:assembleDebug` + unit tests pass across all `:core:*` and `:app` modules |
+| Data Pipeline | Python validation pipeline + Bhagavad Gita `vedic_corpus.db` | **Implemented & Verified** | Phase 3 | 701 Gita passages, 1,402 PD translations, 13 classical Sanskrit commentators + Sivananda; `pytest` (8/8) + Room `createFromAsset` Robolectric test pass |
+| Reader & Library | Home, Library, Scripture Details, 13-Mode Reader, Search | Designed / Planned | Phase 4 | Starting next |
+| Vedic Notes | Dual-DB Anchored Notes, Notebooks, Graph, Encrypted Backup | Designed / Planned | Phase 5 | — |
+| Personalisation | Liquid Glass, Frosted Glass, 12 Palettes, AMOLED, 10 Icons | Designed / Planned | Phase 6 | Base engine wired; full UI/palettes in Phase 6 |
+| Vedic AI & RAG | BYOK Cloud, Tink Keys, RAG Citation Validator, LiteRT-LM | Designed / Planned | Phase 7 | Tink AEAD `EncryptedCredentialStore` implemented & tested |
+| Learning & Odia | Word Sheet, Flashcards, Plans, Full `values-or` UI & Translit | Designed / Planned | Phase 8 | Verified PD/CC Odia Gita translation source still 0% (uses Odia script transliteration + optional labeled AI) |
+| Artwork & Audio | CC0/PD Artwork Catalog, Lottie/Parallax, Media3, Glance Widgets | Designed / Planned | Phase 9 | — |
+| Corpus Expansion | Vedas, Epics, Upanishads, Puranas, Odia Bhagabata, Darshana | Designed / Planned | Phase 10 | Excluded `vedicheritage.gov.in` scrapes pending written IGNCA permission |
+| Corpus Gap | *Narasaraopet Hora Sastra* | **Blocked / Unverified** | Phase 10 | Research shows localized Panchang Hora table for Narasaraopet, AP, not a verified classical treatise |
+| QA & Release | Tests, Roborazzi, Detekt, MASVS, Benchmarks, CI/CD, AAB, SBOM | Designed / Planned | Phases 11-12 | — |

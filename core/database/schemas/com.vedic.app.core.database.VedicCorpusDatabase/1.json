@@ -1,0 +1,1030 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+    "entities": [
+      {
+        "tableName": "content_licenses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`license_id` TEXT NOT NULL, `spdx_id` TEXT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL, `is_public_domain` INTEGER NOT NULL, `allows_commercial` INTEGER NOT NULL, `requires_attribution` INTEGER NOT NULL, `requires_share_alike` INTEGER NOT NULL, PRIMARY KEY(`license_id`))",
+        "fields": [
+          {
+            "fieldPath": "licenseId",
+            "columnName": "license_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spdxId",
+            "columnName": "spdx_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPublicDomain",
+            "columnName": "is_public_domain",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allowsCommercial",
+            "columnName": "allows_commercial",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requiresAttribution",
+            "columnName": "requires_attribution",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requiresShareAlike",
+            "columnName": "requires_share_alike",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "license_id"
+          ]
+        }
+      },
+      {
+        "tableName": "content_sources",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`source_id` TEXT NOT NULL, `name` TEXT NOT NULL, `repository_url` TEXT NOT NULL, `commit_hash` TEXT, `retrieved_at` TEXT NOT NULL, `editor` TEXT, `notes` TEXT, PRIMARY KEY(`source_id`))",
+        "fields": [
+          {
+            "fieldPath": "sourceId",
+            "columnName": "source_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repositoryUrl",
+            "columnName": "repository_url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commitHash",
+            "columnName": "commit_hash",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "retrievedAt",
+            "columnName": "retrieved_at",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "editor",
+            "columnName": "editor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "source_id"
+          ]
+        }
+      },
+      {
+        "tableName": "scriptures",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `category` TEXT NOT NULL, `original_title` TEXT NOT NULL, `roman_title` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `primary_language_code` TEXT NOT NULL, `primary_script_code` TEXT NOT NULL, `hierarchy_template` TEXT NOT NULL, `total_verses` INTEGER NOT NULL, `availability_status` TEXT NOT NULL, `recension_note` TEXT, `is_favorite` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalTitle",
+            "columnName": "original_title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "romanTitle",
+            "columnName": "roman_title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtitle",
+            "columnName": "subtitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryLanguageCode",
+            "columnName": "primary_language_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryScriptCode",
+            "columnName": "primary_script_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hierarchyTemplate",
+            "columnName": "hierarchy_template",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalVerses",
+            "columnName": "total_verses",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "availabilityStatus",
+            "columnName": "availability_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recensionNote",
+            "columnName": "recension_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "editions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `scripture_id` TEXT NOT NULL, `slug` TEXT NOT NULL, `title` TEXT NOT NULL, `recension` TEXT NOT NULL, `tradition` TEXT, `publication_year` INTEGER, `source_id` TEXT NOT NULL, `license_id` TEXT NOT NULL, `content_version` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`scripture_id`) REFERENCES `scriptures`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`source_id`) REFERENCES `content_sources`(`source_id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`license_id`) REFERENCES `content_licenses`(`license_id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scriptureId",
+            "columnName": "scripture_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "slug",
+            "columnName": "slug",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recension",
+            "columnName": "recension",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tradition",
+            "columnName": "tradition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publicationYear",
+            "columnName": "publication_year",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "source_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseId",
+            "columnName": "license_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentVersion",
+            "columnName": "content_version",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_editions_scripture_id",
+            "unique": false,
+            "columnNames": [
+              "scripture_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_editions_scripture_id` ON `${TABLE_NAME}` (`scripture_id`)"
+          },
+          {
+            "name": "index_editions_source_id",
+            "unique": false,
+            "columnNames": [
+              "source_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_editions_source_id` ON `${TABLE_NAME}` (`source_id`)"
+          },
+          {
+            "name": "index_editions_license_id",
+            "unique": false,
+            "columnNames": [
+              "license_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_editions_license_id` ON `${TABLE_NAME}` (`license_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "scriptures",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scripture_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "content_sources",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_id"
+            ],
+            "referencedColumns": [
+              "source_id"
+            ]
+          },
+          {
+            "table": "content_licenses",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "license_id"
+            ],
+            "referencedColumns": [
+              "license_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "sections",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `edition_id` TEXT NOT NULL, `parent_section_id` TEXT, `level_name` TEXT NOT NULL, `section_number` INTEGER NOT NULL, `code` TEXT NOT NULL, `title_original` TEXT NOT NULL, `title_en` TEXT NOT NULL, `title_hi` TEXT, `title_or` TEXT, `summary` TEXT, `verse_count` INTEGER NOT NULL, `display_order` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`edition_id`) REFERENCES `editions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "editionId",
+            "columnName": "edition_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentSectionId",
+            "columnName": "parent_section_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "levelName",
+            "columnName": "level_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sectionNumber",
+            "columnName": "section_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleOriginal",
+            "columnName": "title_original",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleEn",
+            "columnName": "title_en",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleHi",
+            "columnName": "title_hi",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleOr",
+            "columnName": "title_or",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "verseCount",
+            "columnName": "verse_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayOrder",
+            "columnName": "display_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sections_edition_id",
+            "unique": false,
+            "columnNames": [
+              "edition_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sections_edition_id` ON `${TABLE_NAME}` (`edition_id`)"
+          },
+          {
+            "name": "index_sections_parent_section_id",
+            "unique": false,
+            "columnNames": [
+              "parent_section_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sections_parent_section_id` ON `${TABLE_NAME}` (`parent_section_id`)"
+          },
+          {
+            "name": "index_sections_display_order",
+            "unique": false,
+            "columnNames": [
+              "display_order"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sections_display_order` ON `${TABLE_NAME}` (`display_order`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "editions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "edition_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "verses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`passage_urn` TEXT NOT NULL, `scripture_id` TEXT NOT NULL, `edition_id` TEXT NOT NULL, `section_id` TEXT NOT NULL, `canonical_ref` TEXT NOT NULL, `verse_order` INTEGER NOT NULL, `speaker` TEXT, `meter` TEXT, `original_text` TEXT NOT NULL, `normalized_search_text` TEXT NOT NULL, `transliteration_iast` TEXT, `word_meanings_raw` TEXT, `search_translations_blob` TEXT NOT NULL, `content_checksum` TEXT NOT NULL, `is_variant_recension` INTEGER NOT NULL, PRIMARY KEY(`passage_urn`), FOREIGN KEY(`edition_id`) REFERENCES `editions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`section_id`) REFERENCES `sections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "passageUrn",
+            "columnName": "passage_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scriptureId",
+            "columnName": "scripture_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "editionId",
+            "columnName": "edition_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sectionId",
+            "columnName": "section_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalRef",
+            "columnName": "canonical_ref",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verseOrder",
+            "columnName": "verse_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "speaker",
+            "columnName": "speaker",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "meter",
+            "columnName": "meter",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalText",
+            "columnName": "original_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedSearchText",
+            "columnName": "normalized_search_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transliterationIast",
+            "columnName": "transliteration_iast",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "wordMeaningsRaw",
+            "columnName": "word_meanings_raw",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "searchTranslationsBlob",
+            "columnName": "search_translations_blob",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentChecksum",
+            "columnName": "content_checksum",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isVariantRecension",
+            "columnName": "is_variant_recension",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "passage_urn"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_verses_edition_id_section_id_verse_order",
+            "unique": false,
+            "columnNames": [
+              "edition_id",
+              "section_id",
+              "verse_order"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_verses_edition_id_section_id_verse_order` ON `${TABLE_NAME}` (`edition_id`, `section_id`, `verse_order`)"
+          },
+          {
+            "name": "index_verses_section_id_verse_order",
+            "unique": false,
+            "columnNames": [
+              "section_id",
+              "verse_order"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_verses_section_id_verse_order` ON `${TABLE_NAME}` (`section_id`, `verse_order`)"
+          },
+          {
+            "name": "index_verses_scripture_id_canonical_ref",
+            "unique": false,
+            "columnNames": [
+              "scripture_id",
+              "canonical_ref"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_verses_scripture_id_canonical_ref` ON `${TABLE_NAME}` (`scripture_id`, `canonical_ref`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "editions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "edition_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "sections",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "section_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "verses_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`passage_urn` TEXT NOT NULL, `scripture_id` TEXT NOT NULL, `canonical_ref` TEXT NOT NULL, `original_text` TEXT NOT NULL, `normalized_search_text` TEXT NOT NULL, `transliteration_iast` TEXT, `search_translations_blob` TEXT NOT NULL, content=`verses`)",
+        "fields": [
+          {
+            "fieldPath": "passageUrn",
+            "columnName": "passage_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scriptureId",
+            "columnName": "scripture_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalRef",
+            "columnName": "canonical_ref",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalText",
+            "columnName": "original_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedSearchText",
+            "columnName": "normalized_search_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transliterationIast",
+            "columnName": "transliteration_iast",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "searchTranslationsBlob",
+            "columnName": "search_translations_blob",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "verses",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_verses_fts_BEFORE_UPDATE BEFORE UPDATE ON `verses` BEGIN DELETE FROM `verses_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_verses_fts_BEFORE_DELETE BEFORE DELETE ON `verses` BEGIN DELETE FROM `verses_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_verses_fts_AFTER_UPDATE AFTER UPDATE ON `verses` BEGIN INSERT INTO `verses_fts`(`docid`, `passage_urn`, `scripture_id`, `canonical_ref`, `original_text`, `normalized_search_text`, `transliteration_iast`, `search_translations_blob`) VALUES (NEW.`rowid`, NEW.`passage_urn`, NEW.`scripture_id`, NEW.`canonical_ref`, NEW.`original_text`, NEW.`normalized_search_text`, NEW.`transliteration_iast`, NEW.`search_translations_blob`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_verses_fts_AFTER_INSERT AFTER INSERT ON `verses` BEGIN INSERT INTO `verses_fts`(`docid`, `passage_urn`, `scripture_id`, `canonical_ref`, `original_text`, `normalized_search_text`, `transliteration_iast`, `search_translations_blob`) VALUES (NEW.`rowid`, NEW.`passage_urn`, NEW.`scripture_id`, NEW.`canonical_ref`, NEW.`original_text`, NEW.`normalized_search_text`, NEW.`transliteration_iast`, NEW.`search_translations_blob`); END"
+        ]
+      },
+      {
+        "tableName": "translations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `passage_urn` TEXT NOT NULL, `language_code` TEXT NOT NULL, `translator_id` TEXT NOT NULL, `translator_name` TEXT NOT NULL, `source_id` TEXT NOT NULL, `license_id` TEXT NOT NULL, `classification` TEXT NOT NULL, `text` TEXT NOT NULL, `content_checksum` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`passage_urn`) REFERENCES `verses`(`passage_urn`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "passageUrn",
+            "columnName": "passage_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "language_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translatorId",
+            "columnName": "translator_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translatorName",
+            "columnName": "translator_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "source_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseId",
+            "columnName": "license_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "classification",
+            "columnName": "classification",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentChecksum",
+            "columnName": "content_checksum",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_translations_passage_urn_language_code",
+            "unique": false,
+            "columnNames": [
+              "passage_urn",
+              "language_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_translations_passage_urn_language_code` ON `${TABLE_NAME}` (`passage_urn`, `language_code`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "verses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "passage_urn"
+            ],
+            "referencedColumns": [
+              "passage_urn"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "commentaries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `passage_urn` TEXT NOT NULL, `language_code` TEXT NOT NULL, `author_id` TEXT NOT NULL, `author_name` TEXT NOT NULL, `tradition` TEXT, `source_id` TEXT NOT NULL, `license_id` TEXT NOT NULL, `classification` TEXT NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`passage_urn`) REFERENCES `verses`(`passage_urn`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "passageUrn",
+            "columnName": "passage_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "language_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorId",
+            "columnName": "author_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "authorName",
+            "columnName": "author_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tradition",
+            "columnName": "tradition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "source_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseId",
+            "columnName": "license_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "classification",
+            "columnName": "classification",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_commentaries_passage_urn_language_code",
+            "unique": false,
+            "columnNames": [
+              "passage_urn",
+              "language_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_commentaries_passage_urn_language_code` ON `${TABLE_NAME}` (`passage_urn`, `language_code`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "verses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "passage_urn"
+            ],
+            "referencedColumns": [
+              "passage_urn"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "explanations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `passage_urn` TEXT NOT NULL, `language_code` TEXT NOT NULL, `section_type` TEXT NOT NULL, `classification` TEXT NOT NULL, `body` TEXT NOT NULL, `model_id` TEXT, `generated_at_epoch_ms` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`passage_urn`) REFERENCES `verses`(`passage_urn`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "passageUrn",
+            "columnName": "passage_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "language_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sectionType",
+            "columnName": "section_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "classification",
+            "columnName": "classification",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelId",
+            "columnName": "model_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generatedAtEpochMs",
+            "columnName": "generated_at_epoch_ms",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_explanations_passage_urn_language_code_section_type",
+            "unique": false,
+            "columnNames": [
+              "passage_urn",
+              "language_code",
+              "section_type"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_explanations_passage_urn_language_code_section_type` ON `${TABLE_NAME}` (`passage_urn`, `language_code`, `section_type`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "verses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "passage_urn"
+            ],
+            "referencedColumns": [
+              "passage_urn"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cross_references",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `source_urn` TEXT NOT NULL, `target_urn` TEXT NOT NULL, `relation_type` TEXT NOT NULL, `note` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceUrn",
+            "columnName": "source_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetUrn",
+            "columnName": "target_urn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relationType",
+            "columnName": "relation_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cross_references_source_urn",
+            "unique": false,
+            "columnNames": [
+              "source_urn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cross_references_source_urn` ON `${TABLE_NAME}` (`source_urn`)"
+          },
+          {
+            "name": "index_cross_references_target_urn",
+            "unique": false,
+            "columnNames": [
+              "target_urn"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cross_references_target_urn` ON `${TABLE_NAME}` (`target_urn`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dcc21fcfb2aa560fded0e4c06f3f8398')"
+    ]
+  }
+}

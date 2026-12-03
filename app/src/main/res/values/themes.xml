@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Vedic" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Vedic.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FBF7F0</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_vedic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Vedic</item>
+    </style>
+</resources>
