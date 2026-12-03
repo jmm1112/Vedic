@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "com.vedic.app.core.database"
+    sourceSets["test"].assets.srcDir("$projectDir/schemas")
 }
 
 dependencies {

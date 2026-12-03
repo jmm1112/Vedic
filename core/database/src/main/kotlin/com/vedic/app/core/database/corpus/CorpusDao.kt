@@ -15,20 +15,59 @@ interface CorpusDao {
     @Query("SELECT * FROM scriptures WHERE id = :scriptureId LIMIT 1")
     fun observeScriptureById(scriptureId: String): Flow<ScriptureEntity?>
 
+    @Query("UPDATE scriptures SET is_favorite = :isFavorite WHERE id = :scriptureId")
+    suspend fun updateScriptureFavorite(scriptureId: String, isFavorite: Boolean)
+
+    @Query("SELECT * FROM editions WHERE scripture_id = :scriptureId ORDER BY publication_year ASC")
+    fun observeEditionsForScripture(scriptureId: String): Flow<List<EditionEntity>>
+
+    @Query("SELECT * FROM editions WHERE id = :editionId LIMIT 1")
+    suspend fun getEditionById(editionId: String): EditionEntity?
+
+    @Query("SELECT * FROM content_sources WHERE source_id = :sourceId LIMIT 1")
+    suspend fun getSourceById(sourceId: String): ContentSourceEntity?
+
+    @Query("SELECT * FROM content_licenses WHERE license_id = :licenseId LIMIT 1")
+    suspend fun getLicenseById(licenseId: String): ContentLicenseEntity?
+
     @Query("SELECT * FROM sections WHERE edition_id = :editionId ORDER BY display_order ASC")
     fun observeSections(editionId: String): Flow<List<SectionEntity>>
 
     @Query("SELECT * FROM verses WHERE section_id = :sectionId ORDER BY verse_order ASC")
     fun observeVersesInSection(sectionId: String): Flow<List<VerseEntity>>
 
+    @Query("SELECT * FROM verses WHERE edition_id = :editionId ORDER BY verse_order ASC")
+    fun observeVersesForEdition(editionId: String): Flow<List<VerseEntity>>
+
     @Query("SELECT * FROM verses WHERE passage_urn = :passageUrn LIMIT 1")
     suspend fun getVerseByUrn(passageUrn: String): VerseEntity?
+
+    @Query("SELECT * FROM verses WHERE scripture_id = :scriptureId AND canonical_ref = :canonicalRef LIMIT 1")
+    suspend fun getVerseByCanonicalRef(scriptureId: String, canonicalRef: String): VerseEntity?
+
+    @Query("SELECT * FROM verses WHERE edition_id = :editionId AND verse_order = :verseOrder LIMIT 1")
+    suspend fun getVerseByOrder(editionId: String, verseOrder: Int): VerseEntity?
 
     @Query("SELECT * FROM translations WHERE passage_urn = :passageUrn")
     suspend fun getTranslationsForVerse(passageUrn: String): List<TranslationEntity>
 
+    @Query("SELECT * FROM translations WHERE passage_urn IN (:passageUrns)")
+    suspend fun getTranslationsForVerses(passageUrns: List<String>): List<TranslationEntity>
+
     @Query("SELECT * FROM commentaries WHERE passage_urn = :passageUrn")
     suspend fun getCommentariesForVerse(passageUrn: String): List<CommentaryEntity>
+
+    @Query("SELECT * FROM commentaries WHERE passage_urn IN (:passageUrns)")
+    suspend fun getCommentariesForVerses(passageUrns: List<String>): List<CommentaryEntity>
+
+    @Query("SELECT * FROM explanations WHERE passage_urn = :passageUrn")
+    suspend fun getExplanationsForVerse(passageUrn: String): List<ExplanationEntity>
+
+    @Query("SELECT * FROM cross_references WHERE source_urn = :passageUrn OR target_urn = :passageUrn")
+    suspend fun getCrossReferencesForVerse(passageUrn: String): List<CrossReferenceEntity>
+
+    @Query("SELECT * FROM cross_references WHERE source_urn IN (:passageUrns)")
+    suspend fun getCrossReferencesForVerses(passageUrns: List<String>): List<CrossReferenceEntity>
 
     @Query(
         """
@@ -40,6 +79,21 @@ interface CorpusDao {
         """,
     )
     suspend fun searchVersesFts(ftsQuery: String, limit: Int = 50): List<VerseEntity>
+
+    @Query(
+        """
+        SELECT v.* FROM verses v
+        JOIN verses_fts fts ON v.rowid = fts.rowid
+        WHERE verses_fts MATCH :ftsQuery AND v.scripture_id = :scriptureId
+        ORDER BY v.verse_order ASC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchVersesFtsInScripture(
+        ftsQuery: String,
+        scriptureId: String,
+        limit: Int = 50,
+    ): List<VerseEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLicenses(licenses: List<ContentLicenseEntity>)

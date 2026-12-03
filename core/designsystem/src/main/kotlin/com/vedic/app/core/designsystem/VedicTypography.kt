@@ -93,6 +93,11 @@ val VedicTypography = Typography(
 )
 
 object VedicScriptFonts {
+    val DevanagariSerif: FontFamily = NotoDevanagariSerif
+    val DevanagariSans: FontFamily = NotoDevanagariSans
+    val OdiaSerif: FontFamily = NotoOriyaSerif
+    val OdiaSans: FontFamily = NotoOriyaSans
+
     fun sanskritFamily(useSerif: Boolean): FontFamily =
         if (useSerif) NotoDevanagariSerif else NotoDevanagariSans
 

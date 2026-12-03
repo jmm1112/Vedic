@@ -55,9 +55,19 @@ import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.ExplanationClassification
 import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.PersonalisationRoute
+import com.vedic.app.core.navigation.ReaderRoute
+import com.vedic.app.core.navigation.ScriptureDetailsRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
+import com.vedic.app.feature.home.HomeRouteScreen
+import com.vedic.app.feature.library.LibraryRouteScreen
+import com.vedic.app.feature.library.ScriptureDetailsRouteScreen
+import com.vedic.app.feature.notes.NoteEditorRouteScreen
+import com.vedic.app.feature.notes.NotesHomeRouteScreen
+import com.vedic.app.feature.reader.ReaderRouteScreen
+import com.vedic.app.feature.search.SearchRouteScreen
 import com.vedic.app.core.ui.ProvenanceBadge
 import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicSurfaceCard
@@ -129,34 +139,78 @@ fun VedicAppShell(
                 ),
                 entryProvider = entryProvider {
                     entry<VedicTopLevelRoute.Home> {
-                        HomeFoundationScreen(
-                            uiState = uiState,
-                            effectiveStyle = effectiveStyle,
+                        HomeRouteScreen(
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
+                            onOpenScriptureDetails = { scId ->
+                                navigator.navigateTo(ScriptureDetailsRoute(scId))
+                            },
+                            onOpenLibrary = { navigator.selectTab(VedicTopLevelRoute.Library) },
+                            onOpenAi = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                             onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
                         )
                     }
                     entry<VedicTopLevelRoute.Library> {
-                        SectionFoundationScreen(
-                            title = "Scripture Library",
-                            statusTitle = "Scripture Corpus Pipeline Pending (Phase 3)",
-                            description = "Architecture and dual-DB schema ready. Verified Bhagavad Gita starter corpus and downloadable packs will populate here in Phases 3 and 10.",
-                            onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                        LibraryRouteScreen(
+                            onOpenScriptureDetails = { scId ->
+                                navigator.navigateTo(ScriptureDetailsRoute(scId))
+                            },
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
+                        )
+                    }
+                    entry<ScriptureDetailsRoute> { route ->
+                        ScriptureDetailsRouteScreen(
+                            scriptureId = route.scriptureId,
+                            onBack = { navigator.goBack() },
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
+                        )
+                    }
+                    entry<ReaderRoute> { route ->
+                        ReaderRouteScreen(
+                            scriptureId = route.scriptureId,
+                            passageUrn = route.passageUrn,
+                            onBack = { navigator.goBack() },
+                            onAskAiForPassage = {
+                                navigator.selectTab(VedicTopLevelRoute.Ai)
+                            },
+                            onCreateNoteForPassage = { urn ->
+                                navigator.navigateTo(NoteEditorRoute(noteId = null, initialPassageUrn = urn))
+                            },
                         )
                     }
                     entry<VedicTopLevelRoute.Search> {
-                        SectionFoundationScreen(
-                            title = "Universal Search",
-                            statusTitle = "Room FTS4 Search Engine Ready (Phase 4)",
-                            description = "Unicode-normalized Sanskrit, IAST, Odia, Hindi, and English full-text indices are wired in VedicCorpusDatabase and VedicUserDatabase.",
-                            onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                        SearchRouteScreen(
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
                         )
                     }
                     entry<VedicTopLevelRoute.Notes> {
-                        SectionFoundationScreen(
-                            title = "Vedic Notes",
-                            statusTitle = "Source-Anchored Knowledge Vault Ready (Phase 5)",
-                            description = "Isolated vedic_user.db schema with W3C text-quote anchors, bidirectional note links, notebooks, and Tink-encrypted backup guards is active.",
-                            onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                        NotesHomeRouteScreen(
+                            onOpenNoteEditor = { id ->
+                                navigator.navigateTo(NoteEditorRoute(noteId = id))
+                            },
+                            onOpenVerseInReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
+                        )
+                    }
+                    entry<NoteEditorRoute> { route ->
+                        NoteEditorRouteScreen(
+                            noteId = route.noteId,
+                            initialPassageUrn = route.initialPassageUrn,
+                            onBack = { navigator.goBack() },
+                            onOpenLinkedNote = { targetNoteId ->
+                                navigator.navigateTo(NoteEditorRoute(noteId = targetNoteId))
+                            },
+                            onOpenVerseInReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
                         )
                     }
                     entry<VedicTopLevelRoute.Ai> {
@@ -180,103 +234,6 @@ fun VedicAppShell(
                     }
                 },
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeFoundationScreen(
-    uiState: AppShellUiState,
-    effectiveStyle: DesignStyle,
-    onOpenPersonalisation: () -> Unit,
-) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = { Text("Vedic") },
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    IconButton(onClick = onOpenPersonalisation) {
-                        Icon(Icons.Outlined.Palette, contentDescription = "Personalisation & Design Engine")
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(key = "hero", contentType = "hero") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Ancient Wisdom. Modern Understanding.",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Design Engine: ${effectiveStyle.displayName} · Palette: ${uiState.themeConfig.themePreset.displayName} · ${uiState.themeConfig.appearanceMode.displayName}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            item(key = "indic-specimen", contentType = "specimen") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Indic Script & Accent Rendering Check",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        ProvenanceBadge(ExplanationClassification.VERIFIED_PUBLISHED_COMMENTARY)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "अ॒ग्निमी॑ळे पु॒रोहि॑तं य॒ज्ञस्य॑ दे॒वमृ॒त्विज॑म्।",
-                        fontFamily = VedicScriptFonts.sanskritFamily(useSerif = true),
-                        fontSize = 22.sp,
-                        lineHeight = 36.sp,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "ଧର୍ମକ୍ଷେତ୍ରେ କୁରୁକ୍ଷେତ୍ରେ ସମବେତା ଯୁଯୁତ୍ସବଃ — ଓଡ଼ିଆ ପ୍ରଥମ ଶ୍ରେଣୀ ଲିପି",
-                        fontFamily = VedicScriptFonts.odiaFamily(useSerif = false),
-                        fontSize = 18.sp,
-                        lineHeight = 30.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            item(key = "phase-notice", contentType = "notice") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Phase 2 Foundation Build",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Multi-module Gradle build, Tink + Keystore encrypted store, dual Room FTS databases, Navigation 3, Noto Devanagari & Oriya variable typography, and Material 3 Expressive / Liquid Glass / Frosted Glass theme engines are active.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
         }
     }
 }

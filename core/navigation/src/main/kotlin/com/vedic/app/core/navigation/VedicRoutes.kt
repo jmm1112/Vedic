@@ -41,3 +41,9 @@ data object SettingsRoute : NavKey
 
 @Serializable
 data object PersonalisationRoute : NavKey
+
+@Serializable
+data class NoteEditorRoute(
+    val noteId: String? = null,
+    val initialPassageUrn: String? = null,
+) : NavKey

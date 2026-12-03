@@ -77,6 +77,32 @@ enum class VedicAppIcon(val aliasClassName: String, val displayName: String) {
 }
 
 @Serializable
+enum class ScriptOption(
+    val code: String,
+    val displayName: String,
+    val nativeLabel: String,
+    val isTransliteratedFromDevanagari: Boolean = true,
+) {
+    DEVANAGARI("Deva", "Devanagari", "देवनागरी", isTransliteratedFromDevanagari = false),
+    IAST("latn_iast", "IAST Roman", "IAST"),
+    ISO_15919("latn_iso15919", "ISO-15919", "ISO-15919"),
+    ODIA("Orya", "Odia", "ଓଡ଼ିଆ"),
+    BENGALI("Beng", "Bengali", "বাংলা"),
+    GUJARATI("Gujr", "Gujarati", "ગુજરાતી"),
+    TELUGU("Telu", "Telugu", "తెలుగు"),
+    KANNADA("Knda", "Kannada", "ಕನ್ನಡ"),
+    MALAYALAM("Mlym", "Malayalam", "മലയാളം"),
+    TAMIL("Taml", "Tamil", "தமிழ்"),
+    GURMUKHI("Guru", "Gurmukhi", "ਪੰਜਾਬੀ"),
+    ;
+
+    companion object {
+        fun fromCode(code: String): ScriptOption =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: DEVANAGARI
+    }
+}
+
+@Serializable
 data class UserThemeConfig(
     val designStyle: DesignStyle = DesignStyle.MATERIAL_EXPRESSIVE,
     val themePreset: ThemePreset = ThemePreset.SAFFRON,
@@ -99,26 +125,57 @@ data class LanguagePreferences(
     val audioLanguageCode: String = "sa",
 )
 
+/**
+ * Thirteen reader modes supported across single-verse, continuous, paged, focus,
+ * bilingual, commentary comparison, and Sanskrit study workflows.
+ */
 @Serializable
-enum class ReaderSectionType {
-    VERSE_HEADER,
-    CONTEXTUAL_ARTWORK,
-    ORIGINAL_TEXT,
-    TRANSLITERATION,
-    WORD_BY_WORD,
-    PRIMARY_TRANSLATION,
-    SECONDARY_TRANSLATIONS,
-    BEGINNER_EXPLANATION,
-    PRACTICAL_EXAMPLES,
-    HISTORICAL_CONTEXT,
-    TRADITIONAL_COMMENTARIES,
-    CROSS_REFERENCES,
-    PERSONAL_NOTES,
-    AUDIO_AI_ACTIONS,
+enum class ReaderMode(val displayName: String, val shortLabel: String) {
+    SINGLE_VERSE("Single Verse", "Single"),
+    CONTINUOUS_SCROLL("Continuous Scroll", "Continuous"),
+    CHAPTER_FLOW("Chapter Reading", "Chapter"),
+    PAGED_EBOOK("Paged E-Book", "Paged"),
+    FOCUS_CALM("Focus Mode", "Focus"),
+    FULLSCREEN_IMMERSIVE("Fullscreen Immersive", "Fullscreen"),
+    ORIGINAL_ONLY("Original Sanskrit Only", "Original"),
+    TRANSLATION_ONLY("Translation Only", "Translation"),
+    PARALLEL_COMPARISON("Parallel Comparison", "Parallel"),
+    COMMENTARY_COMPARISON("Commentary Comparison", "Commentary"),
+    SANSKRIT_STUDY("Sanskrit Learning Mode", "Study"),
+    AUDIO_ASSISTED("Audio-Assisted Chanting", "Audio"),
+    COMPACT_REFERENCE("Compact Reference", "Compact"),
+}
+
+/**
+ * Sixteen independently reorderable and toggleable sections inside the Verse Reader.
+ */
+@Serializable
+enum class ReaderSectionType(val displayName: String) {
+    VERSE_HEADER("Verse Header"),
+    CONTEXTUAL_ARTWORK("Contextual Artwork"),
+    ORIGINAL_TEXT("Original Sanskrit / Text"),
+    TRANSLITERATION("Transliteration (IAST / Indic)"),
+    WORD_BY_WORD("Word-by-Word Breakdown"),
+    PRIMARY_TRANSLATION("Primary Translation"),
+    SECONDARY_TRANSLATIONS("Secondary Languages (Odia / Hindi)"),
+    SIMPLE_MEANING("Simple Meaning"),
+    PRACTICAL_EXAMPLES("Practical Real-Life Examples"),
+    DETAILED_EXPLANATION("Detailed Philosophical Meaning"),
+    CHAPTER_CONTEXT("Chapter Context & Flow"),
+    HISTORICAL_CONTEXT("Historical & Cultural Context"),
+    TRADITIONAL_COMMENTARIES("Traditional Commentaries"),
+    CROSS_REFERENCES("Cross-References & Recensions"),
+    PERSONAL_NOTES("Personal Bookmarks, Highlights & Notes"),
+    AUDIO_AI_ACTIONS("Listen & Ask Vedic AI"),
 }
 
 @Serializable
 data class ReaderPreferences(
+    val readerMode: ReaderMode = ReaderMode.SINGLE_VERSE,
+    val readingSurfaceTheme: ReadingSurfaceTheme? = null,
+    val displayScriptCode: String? = null,
+    val primaryTranslatorId: String? = null,
+    val selectedCommentaryTradition: String? = null,
     val sanskritFontSizeSp: Float = 24f,
     val translationFontSizeSp: Float = 17f,
     val lineHeightMultiplier: Float = 1.6f,
@@ -128,4 +185,8 @@ data class ReaderPreferences(
     val keepScreenAwake: Boolean = false,
     val sectionOrder: List<ReaderSectionType> = ReaderSectionType.entries,
     val hiddenSections: Set<ReaderSectionType> = emptySet(),
+    val collapsedSections: Set<ReaderSectionType> = setOf(
+        ReaderSectionType.HISTORICAL_CONTEXT,
+        ReaderSectionType.TRADITIONAL_COMMENTARIES,
+    ),
 )

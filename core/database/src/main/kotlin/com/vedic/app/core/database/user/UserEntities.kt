@@ -132,6 +132,7 @@ data class NoteEntity(
     @ColumnInfo(name = "notebook_id") val notebookId: String?,
     val title: String,
     @ColumnInfo(name = "markdown_body") val markdownBody: String,
+    @ColumnInfo(name = "ai_assisted_summary") val aiAssistedSummary: String? = null,
     @ColumnInfo(name = "is_pinned") val isPinned: Boolean = false,
     @ColumnInfo(name = "is_archived") val isArchived: Boolean = false,
     @ColumnInfo(name = "deleted_at_epoch_ms") val deletedAtEpochMs: Long? = null,
@@ -211,4 +212,69 @@ data class VocabularyEntity(
     val repetitions: Int = 0,
     @ColumnInfo(name = "due_epoch_ms") val dueEpochMs: Long,
     @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
+)
+
+@Entity(
+    tableName = "tags",
+    indices = [Index(value = ["name"], unique = true)],
+)
+data class TagEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    @ColumnInfo(name = "color_token") val colorToken: String,
+)
+
+@Entity(
+    tableName = "note_tags",
+    primaryKeys = ["note_id", "tag_id"],
+    foreignKeys = [
+        ForeignKey(
+            entity = NoteEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["note_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = TagEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["tag_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("tag_id")],
+)
+data class NoteTagCrossRef(
+    @ColumnInfo(name = "note_id") val noteId: String,
+    @ColumnInfo(name = "tag_id") val tagId: String,
+)
+
+@Entity(tableName = "collections")
+data class CollectionEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String?,
+    @ColumnInfo(name = "rule_json") val ruleJson: String?,
+    @ColumnInfo(name = "is_smart") val isSmart: Boolean = false,
+    @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
+)
+
+@Entity(
+    tableName = "note_versions",
+    foreignKeys = [
+        ForeignKey(
+            entity = NoteEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["note_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["note_id", "saved_at_epoch_ms"])],
+)
+data class NoteVersionEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "note_id") val noteId: String,
+    val title: String,
+    @ColumnInfo(name = "markdown_body") val markdownBody: String,
+    @ColumnInfo(name = "saved_at_epoch_ms") val savedAtEpochMs: Long,
+    @ColumnInfo(name = "change_origin") val changeOrigin: String,
 )

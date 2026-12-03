@@ -107,6 +107,52 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    fun observeReaderPreferencesFor(scriptureId: String): Flow<Pair<ReaderPreferences, Boolean>> =
+        context.vedicSettingsDataStore.data.map { prefs ->
+            val globalPrefs = prefs[KEY_READER_PREFS]
+                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.getOrNull() }
+                ?: ReaderPreferences()
+            val overrides = prefs[KEY_SCRIPTURE_READER_OVERRIDES]
+                ?.let { runCatching { json.decodeFromString<Map<String, ReaderPreferences>>(it) }.getOrNull() }
+                .orEmpty()
+            val specific = overrides[scriptureId]
+            if (specific != null) specific to true else globalPrefs to false
+        }
+
+    suspend fun updateReaderPreferencesFor(
+        scriptureId: String,
+        useScriptureOverride: Boolean,
+        transform: (ReaderPreferences) -> ReaderPreferences,
+    ) {
+        if (!useScriptureOverride) {
+            updateReaderPreferences(transform)
+            return
+        }
+        context.vedicSettingsDataStore.edit { prefs ->
+            val globalPrefs = prefs[KEY_READER_PREFS]
+                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.getOrNull() }
+                ?: ReaderPreferences()
+            val overrides = prefs[KEY_SCRIPTURE_READER_OVERRIDES]
+                ?.let { runCatching { json.decodeFromString<Map<String, ReaderPreferences>>(it) }.getOrNull() }
+                ?.toMutableMap()
+                ?: mutableMapOf()
+            val base = overrides[scriptureId] ?: globalPrefs
+            overrides[scriptureId] = transform(base)
+            prefs[KEY_SCRIPTURE_READER_OVERRIDES] = json.encodeToString(overrides)
+        }
+    }
+
+    suspend fun clearScriptureOverride(scriptureId: String) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            val overrides = prefs[KEY_SCRIPTURE_READER_OVERRIDES]
+                ?.let { runCatching { json.decodeFromString<Map<String, ReaderPreferences>>(it) }.getOrNull() }
+                ?.toMutableMap()
+                ?: return@edit
+            overrides.remove(scriptureId)
+            prefs[KEY_SCRIPTURE_READER_OVERRIDES] = json.encodeToString(overrides)
+        }
+    }
+
     suspend fun setLocalOnlyAiMode(enabled: Boolean) {
         context.vedicSettingsDataStore.edit { prefs ->
             prefs[KEY_LOCAL_ONLY_AI] = enabled
@@ -117,6 +163,7 @@ class VedicSettingsStore @Inject constructor(
         val KEY_THEME_CONFIG = stringPreferencesKey("theme_config_json")
         val KEY_LANGUAGE_PREFS = stringPreferencesKey("language_prefs_json")
         val KEY_READER_PREFS = stringPreferencesKey("reader_prefs_json")
+        val KEY_SCRIPTURE_READER_OVERRIDES = stringPreferencesKey("scripture_reader_overrides_json")
         val KEY_LOCAL_ONLY_AI = booleanPreferencesKey("local_only_ai_mode")
     }
 }

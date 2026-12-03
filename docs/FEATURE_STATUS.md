@@ -1,6 +1,6 @@
 # Feature Status Registry — Vedic
 
-**Last Updated:** 2026-12-03 (End of Phase 3)
+**Last Updated:** 2026-12-03 (End of Phase 5)
 
 Status definitions:
 - **Implemented & Verified:** Code exists, compiles cleanly, and automated tests/builds ran and passed after final edit.
@@ -13,8 +13,8 @@ Status definitions:
 | Research & Docs | Repo, License, Source & Environment Audit + 26 Docs | **Implemented & Verified** | Phase 1 | Grounded in cloned repos & SDK checks |
 | Foundation | Multi-module Gradle, Hilt, Nav 3, Noto Fonts, Tink+DataStore, Dual Room DBs | **Implemented & Verified** | Phase 2 | `:app:assembleDebug` + unit tests pass across all `:core:*` and `:app` modules |
 | Data Pipeline | Python validation pipeline + Bhagavad Gita `vedic_corpus.db` | **Implemented & Verified** | Phase 3 | 701 Gita passages, 1,402 PD translations, 13 classical Sanskrit commentators + Sivananda; `pytest` (8/8) + Room `createFromAsset` Robolectric test pass |
-| Reader & Library | Home, Library, Scripture Details, 13-Mode Reader, Search | Designed / Planned | Phase 4 | Starting next |
-| Vedic Notes | Dual-DB Anchored Notes, Notebooks, Graph, Encrypted Backup | Designed / Planned | Phase 5 | — |
+| Reader & Library | Home, Library, Scripture Details, 13-Mode Reader, Search | **Implemented & Verified** | Phase 4 | `:core:localisation`, `:data:scripture`, `:feature:home`, `:feature:library`, `:feature:reader`, `:feature:search` compile cleanly & pass tests (`701` verses, 13 modes, 16 sections, 11-script transliterator, FTS search, dwell-verified completion) |
+| Vedic Notes | Dual-DB Anchored Notes, Notebooks, Graph, Encrypted Backup | **Implemented & Verified** | Phase 5 | `:data:notes`, `:feature:notes`, `VedicUserDatabase` v2 `MIGRATION_1_2`, `AnchorReconciler`, `NotesBackupSerializer` (AES-256-GCM + `SafeZipValidator`) verified by tests |
 | Personalisation | Liquid Glass, Frosted Glass, 12 Palettes, AMOLED, 10 Icons | Designed / Planned | Phase 6 | Base engine wired; full UI/palettes in Phase 6 |
 | Vedic AI & RAG | BYOK Cloud, Tink Keys, RAG Citation Validator, LiteRT-LM | Designed / Planned | Phase 7 | Tink AEAD `EncryptedCredentialStore` implemented & tested |
 | Learning & Odia | Word Sheet, Flashcards, Plans, Full `values-or` UI & Translit | Designed / Planned | Phase 8 | Verified PD/CC Odia Gita translation source still 0% (uses Odia script transliteration + optional labeled AI) |

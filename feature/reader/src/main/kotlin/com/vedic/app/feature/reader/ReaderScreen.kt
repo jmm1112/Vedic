@@ -1,0 +1,1064 @@
+package com.vedic.app.feature.reader
+
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.designsystem.VedicScriptFonts
+import com.vedic.app.core.localisation.IndicTransliterator
+import com.vedic.app.core.model.ExplanationClassification
+import com.vedic.app.core.model.ReaderMode
+import com.vedic.app.core.model.ReaderSectionType
+import com.vedic.app.core.model.ReadingSurfaceTheme
+import com.vedic.app.core.model.ScriptOption
+import com.vedic.app.core.ui.ProvenanceBadge
+import com.vedic.app.core.ui.VedicEmptyState
+import com.vedic.app.core.ui.VedicLoadingState
+import com.vedic.app.core.ui.VedicSurfaceCard
+import com.vedic.app.data.scripture.OfflineScriptureRepository
+import com.vedic.app.data.scripture.PassageStudyModel
+import com.vedic.app.data.scripture.SectionSummaryModel
+import com.vedic.app.data.scripture.WordMeaningToken
+import kotlinx.coroutines.delay
+
+private data class ReaderSurfaceColors(
+    val background: Color,
+    val cardBackground: Color,
+    val accentBorder: Color,
+    val primaryText: Color,
+    val mutedText: Color,
+    val sanskritHighlight: Color,
+)
+
+@Composable
+private fun rememberReaderSurfaceColors(theme: ReadingSurfaceTheme?): ReaderSurfaceColors =
+    when (theme ?: ReadingSurfaceTheme.WARM_PARCHMENT) {
+        ReadingSurfaceTheme.MATCH_APP -> ReaderSurfaceColors(
+            background = MaterialTheme.colorScheme.background,
+            cardBackground = MaterialTheme.colorScheme.surfaceContainerLow,
+            accentBorder = MaterialTheme.colorScheme.outlineVariant,
+            primaryText = MaterialTheme.colorScheme.onBackground,
+            mutedText = MaterialTheme.colorScheme.onSurfaceVariant,
+            sanskritHighlight = MaterialTheme.colorScheme.primary,
+        )
+        ReadingSurfaceTheme.PAPER_WHITE -> ReaderSurfaceColors(
+            background = Color(0xFFFCFCFA),
+            cardBackground = Color(0xFFF3F1EA),
+            accentBorder = Color(0xFFE0DDD2),
+            primaryText = Color(0xFF1F1B16),
+            mutedText = Color(0xFF5D534A),
+            sanskritHighlight = Color(0xFF8C3B0C),
+        )
+        ReadingSurfaceTheme.WARM_PARCHMENT -> ReaderSurfaceColors(
+            background = Color(0xFFFBF6EA),
+            cardBackground = Color(0xFFE9E2C8),
+            accentBorder = Color(0xFFD8CEA8),
+            primaryText = Color(0xFF2D1E10),
+            mutedText = Color(0xFF6B5B4A),
+            sanskritHighlight = Color(0xFF7A3512),
+        )
+        ReadingSurfaceTheme.SEPIA_MANUSCRIPT -> ReaderSurfaceColors(
+            background = Color(0xFFF2E6CE),
+            cardBackground = Color(0xFFE6D5B3),
+            accentBorder = Color(0xFFCBB48A),
+            primaryText = Color(0xFF33210D),
+            mutedText = Color(0xFF674F35),
+            sanskritHighlight = Color(0xFF6B2D0B),
+        )
+        ReadingSurfaceTheme.SOFT_SLATE -> ReaderSurfaceColors(
+            background = Color(0xFF161920),
+            cardBackground = Color(0xFF212631),
+            accentBorder = Color(0xFF353D4D),
+            primaryText = Color(0xFFECEEF3),
+            mutedText = Color(0xFFA7B0C0),
+            sanskritHighlight = Color(0xFFF2B679),
+        )
+        ReadingSurfaceTheme.AMOLED_INK -> ReaderSurfaceColors(
+            background = Color(0xFF000000),
+            cardBackground = Color(0xFF111216),
+            accentBorder = Color(0xFF282B33),
+            primaryText = Color(0xFFF1ECE1),
+            mutedText = Color(0xFF9F9A90),
+            sanskritHighlight = Color(0xFFF5BC73),
+        )
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReaderRouteScreen(
+    scriptureId: String,
+    passageUrn: String?,
+    onBack: () -> Unit,
+    onAskAiForPassage: (String) -> Unit,
+    onCreateNoteForPassage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ReaderViewModel = hiltViewModel(),
+) {
+    LaunchedEffect(scriptureId, passageUrn) {
+        viewModel.openPassage(scriptureId, passageUrn)
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val view = LocalView.current
+    var showSettingsSheet by remember { mutableStateOf(false) }
+
+    val activePassage = uiState.currentPassage
+    LaunchedEffect(activePassage?.passageUrn) {
+        val current = activePassage ?: return@LaunchedEffect
+        delay(OfflineScriptureRepository.MIN_VERIFIED_DWELL_MS)
+        viewModel.onDwellVerified(current, OfflineScriptureRepository.MIN_VERIFIED_DWELL_MS)
+    }
+
+    val keepScreenAwake = uiState.preferences.keepScreenAwake
+    DisposableEffect(keepScreenAwake) {
+        view.keepScreenOn = keepScreenAwake
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val colors = rememberReaderSurfaceColors(uiState.preferences.readingSurfaceTheme)
+    val isImmersive = uiState.preferences.readerMode == ReaderMode.FULLSCREEN_IMMERSIVE ||
+        uiState.preferences.readerMode == ReaderMode.FOCUS_CALM
+    val hideChrome = isImmersive && uiState.chromeHiddenInImmersive
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = colors.background,
+        topBar = {
+            if (!hideChrome) {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = colors.primaryText,
+                            )
+                        }
+                    },
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "BG ${activePassage?.canonicalRef ?: ""}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.sanskritHighlight,
+                            )
+                            Text(
+                                text = uiState.scripture?.romanTitle ?: "Bhagavad Gita",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.mutedText,
+                            )
+                        }
+                    },
+                    actions = {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.cardBackground,
+                            border = BorderStroke(1.dp, colors.accentBorder),
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .clickable { showSettingsSheet = true },
+                        ) {
+                            Text(
+                                text = "AA",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.primaryText,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            )
+                        }
+                        if (activePassage != null) {
+                            IconButton(onClick = { viewModel.toggleExplicitCompleted(activePassage) }) {
+                                Icon(
+                                    imageVector = if (activePassage.isCompleted) {
+                                        Icons.Filled.CheckCircle
+                                    } else {
+                                        Icons.Outlined.CheckCircle
+                                    },
+                                    contentDescription = "Mark verse complete",
+                                    tint = if (activePassage.isCompleted) colors.sanskritHighlight else colors.mutedText,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    val shareBody = buildString {
+                                        appendLine("Bhagavad Gita ${activePassage.canonicalRef}")
+                                        appendLine(activePassage.originalText)
+                                        activePassage.translations.firstOrNull()?.let {
+                                            appendLine()
+                                            appendLine("${it.text} — ${it.translatorName}")
+                                        }
+                                    }
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, shareBody)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Share Verse"))
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Share,
+                                    contentDescription = "Share Verse",
+                                    tint = colors.primaryText,
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+                )
+            }
+        },
+        bottomBar = {
+            if (!hideChrome && uiState.passages.isNotEmpty()) {
+                BottomAppBar(
+                    containerColor = colors.background,
+                    tonalElevation = 0.dp,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        IconButton(
+                            onClick = viewModel::previousPassage,
+                            enabled = uiState.currentIndex > 0,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous verse", tint = colors.primaryText)
+                        }
+                        Text(
+                            text = "${uiState.currentIndex + 1} / ${uiState.passages.size} · ${uiState.preferences.readerMode.shortLabel}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.mutedText,
+                            modifier = Modifier.clickable { showSettingsSheet = true },
+                        )
+                        IconButton(
+                            onClick = viewModel::nextPassage,
+                            enabled = uiState.currentIndex < uiState.passages.lastIndex,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next verse", tint = colors.primaryText)
+                        }
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        if (uiState.isLoading) {
+            VedicLoadingState("Opening sacred text…", Modifier.padding(padding))
+            return@Scaffold
+        }
+        if (uiState.passages.isEmpty() || activePassage == null) {
+            VedicEmptyState(
+                title = "No passages available",
+                description = "Ensure the scripture pack is installed.",
+                icon = Icons.Outlined.EditNote,
+                modifier = Modifier.padding(padding),
+            )
+            return@Scaffold
+        }
+
+        val sectionsByNumber = remember(uiState.sections) {
+            uiState.sections.associateBy { it.sectionNumber }
+        }
+
+        val containerModifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .let { mod ->
+                if (isImmersive) mod.clickable { viewModel.toggleImmersiveChrome() } else mod
+            }
+
+        when (uiState.preferences.readerMode) {
+            ReaderMode.PAGED_EBOOK -> {
+                val pagerState = rememberPagerState(
+                    initialPage = uiState.currentIndex,
+                    pageCount = { uiState.passages.size },
+                )
+                LaunchedEffect(uiState.currentIndex) {
+                    if (pagerState.currentPage != uiState.currentIndex) {
+                        pagerState.scrollToPage(uiState.currentIndex)
+                    }
+                }
+                LaunchedEffect(pagerState.currentPage) {
+                    if (pagerState.currentPage != uiState.currentIndex) {
+                        viewModel.selectIndex(pagerState.currentPage)
+                    }
+                }
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = containerModifier,
+                ) { pageIdx ->
+                    val passage = uiState.passages[pageIdx]
+                    SingleVerseStudyScroll(
+                        passage = passage,
+                        sectionMeta = sectionsByNumber[passage.canonicalRef.substringBefore('.').toIntOrNull()],
+                        uiState = uiState,
+                        colors = colors,
+                        onSelectChapter = viewModel::jumpToChapter,
+                        onSelectCommentary = viewModel::selectCommentaryAuthor,
+                        onWordClick = viewModel::openWordToken,
+                        onBookmark = { viewModel.toggleBookmark(passage) },
+                        onAskAi = { onAskAiForPassage(passage.passageUrn) },
+                        onCreateNote = { onCreateNoteForPassage(passage.passageUrn) },
+                    )
+                }
+            }
+
+            ReaderMode.CONTINUOUS_SCROLL,
+            ReaderMode.CHAPTER_FLOW,
+            ReaderMode.COMPACT_REFERENCE,
+            -> {
+                val activeChapter = activePassage.canonicalRef.substringBefore('.')
+                val scopePassages = remember(uiState.passages, uiState.preferences.readerMode, activeChapter) {
+                    if (uiState.preferences.readerMode == ReaderMode.CHAPTER_FLOW) {
+                        uiState.passages.filter { it.canonicalRef.substringBefore('.') == activeChapter }
+                    } else {
+                        uiState.passages
+                    }
+                }
+                LazyColumn(
+                    modifier = containerModifier,
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(
+                        items = scopePassages,
+                        key = { it.passageUrn },
+                        contentType = { "continuous_passage" },
+                    ) { passage ->
+                        val chNum = passage.canonicalRef.substringBefore('.').toIntOrNull()
+                        CompactContinuousPassageCard(
+                            passage = passage,
+                            sectionSummary = sectionsByNumber[chNum],
+                            uiState = uiState,
+                            colors = colors,
+                            isCompact = uiState.preferences.readerMode == ReaderMode.COMPACT_REFERENCE,
+                            onSelect = {
+                                val fullIndex = uiState.passages.indexOfFirst { it.passageUrn == passage.passageUrn }
+                                if (fullIndex >= 0) viewModel.selectIndex(fullIndex)
+                            },
+                            onWordClick = viewModel::openWordToken,
+                        )
+                    }
+                }
+            }
+
+            else -> {
+                SingleVerseStudyScroll(
+                    passage = activePassage,
+                    sectionMeta = sectionsByNumber[activePassage.canonicalRef.substringBefore('.').toIntOrNull()],
+                    uiState = uiState,
+                    colors = colors,
+                    modifier = containerModifier,
+                    onSelectChapter = viewModel::jumpToChapter,
+                    onSelectCommentary = viewModel::selectCommentaryAuthor,
+                    onWordClick = viewModel::openWordToken,
+                    onBookmark = { viewModel.toggleBookmark(activePassage) },
+                    onAskAi = { onAskAiForPassage(activePassage.passageUrn) },
+                    onCreateNote = { onCreateNoteForPassage(activePassage.passageUrn) },
+                )
+            }
+        }
+    }
+
+    if (showSettingsSheet) {
+        ReaderSettingsSheet(
+            uiState = uiState,
+            onDismiss = { showSettingsSheet = false },
+            onSetEditScriptureSpecific = viewModel::setEditScriptureSpecific,
+            onSelectReaderMode = viewModel::setReaderMode,
+            onSelectSurfaceTheme = viewModel::setReadingSurfaceTheme,
+            onSelectScript = viewModel::setDisplayScript,
+            onChangeSanskritSize = viewModel::setSanskritFontSize,
+            onChangeTranslationSize = viewModel::setTranslationFontSize,
+            onChangeLineHeight = viewModel::setLineHeight,
+            onToggleSerifSanskrit = viewModel::toggleSerifSanskrit,
+            onToggleSerifTranslation = viewModel::toggleSerifTranslation,
+            onToggleSectionVisible = viewModel::toggleSectionVisibility,
+            onMoveSection = viewModel::moveSectionOrder,
+        )
+    }
+
+    val tappedToken = uiState.selectedWordToken
+    if (tappedToken != null) {
+        WordStudyPreviewSheet(
+            token = tappedToken,
+            onDismiss = { viewModel.openWordToken(null) },
+            onAskAi = {
+                val urn = uiState.currentPassage?.passageUrn ?: "vedic:bg:1.1"
+                viewModel.openWordToken(null)
+                onAskAiForPassage(urn)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SingleVerseStudyScroll(
+    passage: PassageStudyModel,
+    sectionMeta: SectionSummaryModel?,
+    uiState: ReaderUiState,
+    colors: ReaderSurfaceColors,
+    modifier: Modifier = Modifier,
+    onSelectChapter: (Int) -> Unit,
+    onSelectCommentary: (String) -> Unit,
+    onWordClick: (WordMeaningToken) -> Unit,
+    onBookmark: () -> Unit,
+    onAskAi: () -> Unit,
+    onCreateNote: () -> Unit,
+) {
+    val visibleSections = remember(uiState.preferences) {
+        ReaderViewModel.visibleSectionsForMode(uiState.preferences)
+    }
+    val sanskritFont = rememberReaderSanskritFont(
+        scriptCode = passage.displayScriptCode,
+        useSerif = uiState.preferences.useSerifForSanskrit,
+    )
+    val translationFont = if (uiState.preferences.useSerifForTranslation) {
+        FontFamily.Serif
+    } else {
+        FontFamily.SansSerif
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (uiState.sections.isNotEmpty() &&
+            uiState.preferences.readerMode != ReaderMode.FOCUS_CALM &&
+            uiState.preferences.readerMode != ReaderMode.FULLSCREEN_IMMERSIVE
+        ) {
+            item(key = "chapter_strip") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(uiState.sections, key = { it.id }) { sec ->
+                        val selected = passage.sectionId == sec.id
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSelectChapter(sec.sectionNumber) },
+                            label = { Text("Ch ${sec.sectionNumber}") },
+                        )
+                    }
+                }
+            }
+        }
+
+        items(
+            items = visibleSections,
+            key = { "${passage.passageUrn}:${it.name}" },
+            contentType = { it.name },
+        ) { sectionType ->
+            when (sectionType) {
+                ReaderSectionType.VERSE_HEADER -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = sectionMeta?.titleEn?.uppercase() ?: "CHAPTER ${passage.canonicalRef.substringBefore('.')}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primaryText,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (passage.isVariantRecension) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                            ) {
+                                Text(
+                                    text = "701-Verse Variant Recension (Omitted in Shankaracharya 700 numbering)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.CONTEXTUAL_ARTWORK -> {
+                    if (uiState.preferences.showArtwork) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = colors.cardBackground,
+                            border = BorderStroke(1.dp, colors.accentBorder),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${sectionMeta?.titleEn ?: "Gita Study"} · Sacred Motif",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.primaryText,
+                                    )
+                                    Text(
+                                        text = "Open-access CC0 / PD museum artwork catalog arrives in Phase 9",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.mutedText,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.ORIGINAL_TEXT -> {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.cardBackground,
+                        border = BorderStroke(1.dp, colors.accentBorder),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            if (passage.displayScriptIsTransliterated) {
+                                Text(
+                                    text = "TRANSLITERATION (${ScriptOption.fromCode(passage.displayScriptCode).displayName.uppercase()} SCRIPT CONVERSION)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.mutedText,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            Text(
+                                text = passage.displayScriptText,
+                                fontFamily = sanskritFont,
+                                fontSize = uiState.preferences.sanskritFontSizeSp.sp,
+                                lineHeight = (uiState.preferences.sanskritFontSizeSp * uiState.preferences.lineHeightMultiplier).sp,
+                                color = colors.sanskritHighlight,
+                                textAlign = TextAlign.Center,
+                            )
+                            if (uiState.preferences.readerMode == ReaderMode.PARALLEL_COMPARISON &&
+                                passage.displayScriptIsTransliterated
+                            ) {
+                                HorizontalDivider(color = colors.accentBorder)
+                                Text(
+                                    text = passage.originalText,
+                                    fontFamily = VedicScriptFonts.DevanagariSerif,
+                                    fontSize = (uiState.preferences.sanskritFontSizeSp * 0.85f).sp,
+                                    color = colors.primaryText,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.TRANSLITERATION -> {
+                    val iast = passage.transliterationIast
+                    if (!iast.isNullOrBlank()) {
+                        Text(
+                            text = iast,
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic,
+                            fontSize = (uiState.preferences.translationFontSizeSp * 0.92f).sp,
+                            lineHeight = (uiState.preferences.translationFontSizeSp * 1.45f).sp,
+                            color = colors.mutedText,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                ReaderSectionType.WORD_BY_WORD -> {
+                    if (passage.wordTokens.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "WORD BY WORD · ${passage.wordTokens.size} TERMS",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                passage.wordTokens.forEach { token ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = colors.cardBackground,
+                                        border = BorderStroke(1.dp, colors.accentBorder),
+                                        modifier = Modifier.clickable { onWordClick(token) },
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                            Text(
+                                                text = token.sanskritTerm,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = colors.sanskritHighlight,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            Text(
+                                                text = token.meaning,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.primaryText,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.PRIMARY_TRANSLATION -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "ENGLISH TRANSLATION",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.sanskritHighlight,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        passage.translations.forEach { tr ->
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = tr.translatorName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colors.mutedText,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    ProvenanceBadge(classification = tr.classification)
+                                }
+                                Text(
+                                    text = tr.text,
+                                    fontFamily = translationFont,
+                                    fontSize = uiState.preferences.translationFontSizeSp.sp,
+                                    lineHeight = (uiState.preferences.translationFontSizeSp * uiState.preferences.lineHeightMultiplier).sp,
+                                    color = colors.primaryText,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.SECONDARY_TRANSLATIONS -> {
+                    val odiaTranslit = remember(passage.originalText) {
+                        IndicTransliterator.transliterateFromDevanagari(passage.originalText, ScriptOption.ODIA)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.cardBackground.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, colors.accentBorder),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "ଓଡ଼ିଆ · ODIA SCRIPT RENDERING & HINDI STATUS",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = odiaTranslit,
+                                fontFamily = VedicScriptFonts.OdiaSerif,
+                                fontSize = (uiState.preferences.translationFontSizeSp + 1f).sp,
+                                lineHeight = (uiState.preferences.translationFontSizeSp * 1.6f).sp,
+                                color = colors.primaryText,
+                            )
+                            Text(
+                                text = "Script conversion only. Verified open-licensed human Odia & Hindi Gita translations currently show 0% bundled coverage (restricted modern editions excluded); optional labeled AI explanations are supported in Phase 7/8.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.mutedText,
+                            )
+                        }
+                    }
+                }
+
+                ReaderSectionType.SIMPLE_MEANING,
+                ReaderSectionType.PRACTICAL_EXAMPLES,
+                ReaderSectionType.DETAILED_EXPLANATION,
+                ReaderSectionType.HISTORICAL_CONTEXT,
+                -> {
+                    val heading = when (sectionType) {
+                        ReaderSectionType.SIMPLE_MEANING -> "Simple Explanation"
+                        ReaderSectionType.PRACTICAL_EXAMPLES -> "Real-Life Application Notes"
+                        ReaderSectionType.DETAILED_EXPLANATION -> "Key Philosophical Themes"
+                        else -> "Historical & Textual Context"
+                    }
+                    val noteBody = when (sectionType) {
+                        ReaderSectionType.HISTORICAL_CONTEXT ->
+                            "Located in Chapter ${passage.canonicalRef.substringBefore('.')} (${sectionMeta?.titleEn ?: ""}) of the Bhagavad Gita within the Mahabharata Bhishma Parva dialogue between Sri Krishna and Arjuna."
+                        else ->
+                            "Use the verified translations and classical commentaries below, or ask Vedic AI for a scripture-grounded explanation anchored specifically to ${passage.passageUrn}."
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = heading,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            ProvenanceBadge(classification = ExplanationClassification.EDITORIAL)
+                        }
+                        Text(
+                            text = noteBody,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.mutedText,
+                        )
+                    }
+                }
+
+                ReaderSectionType.CHAPTER_CONTEXT -> {
+                    val summaryText = sectionMeta?.summary
+                    if (sectionMeta != null && !summaryText.isNullOrBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "CHAPTER CONTEXT · ${sectionMeta.titleEn}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                            )
+                            Text(
+                                text = summaryText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.mutedText,
+                            )
+                        }
+                    }
+                }
+
+                ReaderSectionType.TRADITIONAL_COMMENTARIES -> {
+                    if (passage.commentaries.isNotEmpty()) {
+                        val activeComment = passage.commentaries.firstOrNull {
+                            it.authorId == uiState.selectedCommentaryId
+                        } ?: passage.commentaries.first()
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "TRADITIONAL COMMENTARIES (${passage.commentaries.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(passage.commentaries, key = { it.id }) { cm ->
+                                    FilterChip(
+                                        selected = cm.id == activeComment.id,
+                                        onClick = { onSelectCommentary(cm.authorId) },
+                                        label = {
+                                            Text(
+                                                text = if (cm.tradition != null) {
+                                                    "${cm.authorName} (${cm.tradition})"
+                                                } else {
+                                                    cm.authorName
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.cardBackground,
+                                border = BorderStroke(1.dp, colors.accentBorder),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = "${activeComment.authorName} · ${activeComment.languageCode.uppercase()}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colors.sanskritHighlight,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = activeComment.text,
+                                        fontFamily = if (activeComment.languageCode == "sa") {
+                                            VedicScriptFonts.DevanagariSerif
+                                        } else {
+                                            translationFont
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.primaryText,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.CROSS_REFERENCES -> {
+                    if (passage.crossReferences.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "CROSS REFERENCES & RECENSION LINKS",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.sanskritHighlight,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            passage.crossReferences.forEach { xref ->
+                                Text(
+                                    text = "• ${xref.relationType}: ${xref.targetUrn} — ${xref.note.orEmpty()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.mutedText,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ReaderSectionType.PERSONAL_NOTES,
+                ReaderSectionType.AUDIO_AI_ACTIONS,
+                -> {
+                    if (sectionType == ReaderSectionType.AUDIO_AI_ACTIONS) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            ActionChipButton(
+                                icon = if (passage.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                label = if (passage.isBookmarked) "Bookmarked" else "Bookmark",
+                                textColor = colors.primaryText,
+                                onClick = onBookmark,
+                            )
+                            ActionChipButton(
+                                icon = Icons.Outlined.EditNote,
+                                label = "Note",
+                                textColor = colors.primaryText,
+                                onClick = onCreateNote,
+                            )
+                            ActionChipButton(
+                                icon = Icons.Outlined.AutoAwesome,
+                                label = "Ask AI",
+                                textColor = colors.sanskritHighlight,
+                                onClick = onAskAi,
+                            )
+                            ActionChipButton(
+                                icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                                label = "Listen",
+                                textColor = colors.mutedText,
+                                onClick = onAskAi,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "reader_bottom_pad") {
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun CompactContinuousPassageCard(
+    passage: PassageStudyModel,
+    sectionSummary: SectionSummaryModel?,
+    uiState: ReaderUiState,
+    colors: ReaderSurfaceColors,
+    isCompact: Boolean,
+    onSelect: () -> Unit,
+    onWordClick: (WordMeaningToken) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(if (isCompact) 12.dp else 18.dp),
+        color = colors.cardBackground,
+        border = BorderStroke(1.dp, colors.accentBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect),
+    ) {
+        Column(
+            modifier = Modifier.padding(if (isCompact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "BG ${passage.canonicalRef} · ${sectionSummary?.titleEn ?: ""}",
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.sanskritHighlight,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = passage.displayScriptText,
+                fontFamily = rememberReaderSanskritFont(
+                    scriptCode = passage.displayScriptCode,
+                    useSerif = uiState.preferences.useSerifForSanskrit,
+                ),
+                fontSize = if (isCompact) 18.sp else uiState.preferences.sanskritFontSizeSp.sp,
+                color = colors.primaryText,
+            )
+            if (!isCompact && passage.translations.isNotEmpty()) {
+                Text(
+                    text = passage.translations.first().text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.mutedText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionChipButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    textColor: Color,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = textColor)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = textColor,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WordStudyPreviewSheet(
+    token: WordMeaningToken,
+    onDismiss: () -> Unit,
+    onAskAi: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = token.sanskritTerm,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "Contextual Word Meaning",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = token.meaning,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            VedicSurfaceCard {
+                Text(
+                    text = "Sandhi split, root dhatu lookup, Save to Vocabulary, and SM-2 Flashcard scheduling are planned for Phase 8.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                ActionChipButton(
+                    icon = Icons.Outlined.AutoAwesome,
+                    label = "Ask Vedic AI",
+                    textColor = MaterialTheme.colorScheme.primary,
+                    onClick = onAskAi,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun rememberReaderSanskritFont(
+    scriptCode: String,
+    useSerif: Boolean,
+): FontFamily = when (ScriptOption.fromCode(scriptCode)) {
+    ScriptOption.ODIA -> if (useSerif) VedicScriptFonts.OdiaSerif else VedicScriptFonts.OdiaSans
+    ScriptOption.DEVANAGARI -> if (useSerif) VedicScriptFonts.DevanagariSerif else VedicScriptFonts.DevanagariSans
+    else -> if (useSerif) FontFamily.Serif else FontFamily.SansSerif
+}
