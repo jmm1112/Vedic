@@ -8,4 +8,21 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.detekt)
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    parallel = true
+    source.setFrom(
+        files(
+            subprojects.flatMap { sub ->
+                listOf(
+                    file("${sub.projectDir}/src/main/kotlin"),
+                    file("${sub.projectDir}/src/main/java"),
+                )
+            },
+        ),
+    )
 }

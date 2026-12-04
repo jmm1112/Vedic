@@ -1,8 +1,18 @@
 # Accessibility Report — Vedic
 
-**Current Status:** Phase 1 Design Specification (Verification via TalkBack, Accessibility Scanner, and 200% font-scale screenshot tests scheduled for Phases 4, 6, 8, and 11.)
+**Current Status:** Phase 11 Automated & Live Accessibility Verification Passing (Robolectric 200% `fontScale`, Roborazzi visual matrix, and API 37 `uiautomator` + visual audit).
 
-## 1. Accessibility Requirements & Design Commitments
+## 1. Phase 11 Verification Evidence
+
+- **200% Font-Scaling & Semantics (`AccessibilityAndScalingTest`, 2/2 passed):**
+  - `settingsAndSanskritReaderPreserveInteractiveSemanticsAt200PercentFontScale`: verifies `Appearance & Settings`, `"Back"` click action semantics, and `"Material 3 Expressive"` visibility at `fontScale = 2.0f`.
+  - `devanagariAndOdiaVerseTextRendersWithoutClippingAt200PercentScale`: verifies multi-line Devanagari (`धर्मक्षेत्रे...`) and Odia script text visibility alongside interactive controls at `fontScale = 2.0f`.
+- **Contrast & Theme Regression (`DesignSystemContrastTest` + `:app:verifyRoborazziDebug`):**
+  - All 12 `ThemePreset`s and arbitrary custom colors maintain WCAG AA `>= 4.5:1` contrast across Light, Dark, and pure `#000000` AMOLED modes; all 5 Roborazzi theme matrix baselines pass.
+- **Live Emulator Hierarchy & Screenshot Audit (`Medium_Phone_API_37.0`, API 37):**
+  - Inspected `uiautomator` tree + screenshots (`Home`, `Reader`, `Library`, `Notes`, `AI`, `Settings`) confirming accessible `content-desc` labels (`Back`, `Mark verse complete`, `Share Verse`, `Previous verse`, `Next verse`, `Artwork licence & attribution`), crisp Devanagari rendering, and zero control overlap.
+
+## 2. Accessibility Requirements & Design Commitments
 
 1. **Contrast Across All Palettes & Glass Modes:**
    - Every color role uses paired tokens (`primary` / `onPrimary`, `*Container` / `on*Container`) verified against WCAG AA (`>= 4.5:1` normal text, `>= 3.0:1` large text & icons).

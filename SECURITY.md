@@ -23,5 +23,8 @@ Vedic follows **OWASP MASVS (Mobile Application Security Verification Standard)*
 - **Log Redaction:** Custom `RedactingLogger` strips bearer tokens, `sk-*`, `AIza*`, `sk-ant-*`, and query API keys before Logcat or local diagnostic output; Crash/export diagnostics never include secrets or user notes.
 
 ## 5. Automated Security Verification (Phases 5, 7, 11)
-- Unit & Robolectric tests for: Tink AEAD round-trip & tamper failure, Zip-Slip path traversal rejection, PIN brute-force rate limiting, secret redaction in logs/exports, Local-Only AI Mode outbound network blocking, and RAG prompt-injection neutralization.
-- Tooling in CI: `gitleaks` (secret scanning), `osv-scanner` (CVE scanning), `CycloneDX` SBOM, and Android Lint security checks.
+- **Phase 11 Repository & Static Security Scan (`tools/security_scan.py` + `detekt`):**
+  - Scanned `255` source/config files cleanly: `0` credential/secret leaks, `0` deprecated `security-crypto` / `kapt` / `kotlin-android` plugin usages, `0` GPL-3.0 `com.wirelessalien` references, and verified OWASP MASVS manifest guards (`android:allowBackup="false"`, no global `usesCleartextTraffic="true"`).
+  - `detekt` static analysis executed cleanly across all Gradle modules with `0` findings; `LeakCanary 2.14` wired exclusively in `debugImplementation`.
+- Unit & Robolectric security tests pass for: Tink AEAD round-trip & tamper failure, Zip-Slip path traversal rejection (`SafeZipValidator`), PIN brute-force rate limiting, secret redaction in logs/exports (`RedactingLogger`), Local-Only AI Mode outbound network blocking (`NetworkPrivacyPolicyTest`), and RAG prompt-injection neutralization (`CitationValidatorAndGuardTest`).
+- CI pipeline (`.github/workflows/ci.yml` + CycloneDX SBOM in Phase 12) integrates `tools/security_scan.py`, `detekt`, `cyclonedxBom`, and Android Lint.

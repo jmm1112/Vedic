@@ -986,6 +986,7 @@ private fun SingleVerseStudyScroll(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompactContinuousPassageCard(
     passage: PassageStudyModel,
@@ -1009,7 +1010,7 @@ private fun CompactContinuousPassageCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "BG ${passage.canonicalRef} · ${sectionSummary?.titleEn ?: ""}",
+                text = "${passage.canonicalRef} · ${sectionSummary?.titleEn ?: ""}",
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.sanskritHighlight,
                 fontWeight = FontWeight.SemiBold,
@@ -1029,6 +1030,28 @@ private fun CompactContinuousPassageCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.mutedText,
                 )
+            }
+            if (!isCompact && passage.wordTokens.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    passage.wordTokens.take(6).forEach { token ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, colors.accentBorder),
+                            color = Color.Transparent,
+                            modifier = Modifier.clickable { onWordClick(token) },
+                        ) {
+                            Text(
+                                text = token.sanskritTerm,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.sanskritHighlight,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

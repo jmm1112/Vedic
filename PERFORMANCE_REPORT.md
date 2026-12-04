@@ -1,8 +1,22 @@
 # Performance Report — Vedic
 
-**Current Status:** Phase 1 Target Budgets & Tooling Baseline (No app code benchmarked yet; empirical measurements will be recorded in Phases 4, 6, and 11.)
+**Current Status:** Phase 11 Empirical Verification Complete (Debug Multi-Module + Live API 37 Emulator Telemetry; Release R8 Size/Startup Scheduled for Phase 12.)
 
-## 1. Performance Targets
+## 1. Phase 11 Measured Telemetry
+
+| Measurement | Observed Result | Test / Environment |
+| --- | --- | --- |
+| Offline FTS4 Verse Query | Passed `< 50.0 ms` budget (`0.353 s` full test setup + assertion) | `CorpusPerformanceTest.offlineFtsVerseQueryCompletesWithinFiftyMillisBudget` (700 verses) |
+| First-Launch Cold Start (DB Asset Copy) | `TotalTime: 9124 ms` (`LaunchState: COLD`) | `app-debug.apk` (`100,838,357` B) on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
+| Subsequent Cold Start (Debug + LeakCanary) | `TotalTime: 6078 ms`, `WaitTime: 6083 ms` (`LaunchState: COLD`) | `app-debug.apk` on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
+| Multi-Tab Memory Footprint (`dumpsys meminfo`) | Native Heap PSS `21,625` KB, Dalvik Heap PSS `58,621` KB, TOTAL PSS `218,110` KB, TOTAL RSS `348,544` KB | Live walkthrough across Home -> Reader -> Library -> Notes -> AI -> Settings (`com.vedic.app.debug`) |
+| Live Runtime Stability | `0` fatal `AndroidRuntime:E` crashes | `adb logcat -d -s AndroidRuntime:E` after multi-tab walkthrough |
+| Leak Detection & Static Complexity | `LeakCanary 2.14` wired in `debugImplementation`; `detekt` 0 findings | Gradle `detekt` + debug APK runtime |
+
+> [!NOTE]
+> Debug APK startup timings (`6078` ms) reflect unminified debug ART verification, `LeakCanary 2.14` heap instrumentation, bundled `vedic_corpus.db` (`26.8 MB`), 7 `.vpack` expansion archives, and multi-ABI `litertlm` native libraries. Release R8 APK/AAB footprint and Play-split sizing are measured in Phase 12.
+
+## 2. Performance Targets & Budgets
 
 | Metric | Target | Measurement Tool |
 | --- | --- | --- |

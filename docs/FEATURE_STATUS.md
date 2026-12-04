@@ -1,6 +1,6 @@
 # Feature Status Registry — Vedic
 
-**Last Updated:** 2026-12-04 (End of Phase 10)
+**Last Updated:** 2026-12-04 (End of Phase 11)
 
 Status definitions:
 - **Implemented & Verified:** Code exists, compiles cleanly, and automated tests/builds ran and passed after final edit.
@@ -21,4 +21,5 @@ Status definitions:
 | Artwork & Audio | CC0/PD Artwork Catalog, Canvas/Motion, Media3, Glance Widgets | **Implemented & Verified** | Phase 9 | `:core:artwork` (6 live-verified Met `CC0` / Wikimedia Commons `PD` & `CC BY-SA 4.0` artworks + procedural Konark mandala Canvas pausing under `REDUCED` motion & background lifecycle), `:core:audio` (`VedicMediaSessionService` Media3 `ExoPlayer` + Android `TextToSpeech` fallback strictly badged `SYNTHETIC_TTS` vs `AUTHENTIC_CHANT` with speed/repeat/sleep controls in Reader), `:feature:widgets` (Glance Daily Verse & Streak widgets, WorkManager `DailyVerseReminderWorker` + deep links in `MainActivity`, Settings toggle) verified cleanly (`:app:assembleDebug` + `testDebugUnitTest` exit 0) |
 | Corpus Expansion | Vedas, Epics, Upanishads, Puranas, Odia Bhagabata, Darshana | **Implemented & Verified** | Phase 10 | Generated & verified 7 compressed `.vpack` expansion packs (`63,379` new passages: `samaveda-griffith` `1,794`, `odia-bhagabata` `52,900` `CC BY-SA 4.0`, `ramcharitmanas` `2,247` `awa`, `principal-upanishads` `172`, `ashtavakra-gita` `298`, `vivekachudamani` `562`, `mahabharata-bhishma` `5,406` BORI CE + Gita cross-refs); built `ContentPackInstaller` (SHA-256 verification, `SafeZipValidator`, WorkManager resumable downloader, SAF `.vpack` import, transactional Room FTS sync, non-Devanagari preservation, section paging for large corpora, and anchor reconciliation) + Library install/uninstall UI; verified by `pytest` (`10/10`), `ContentPackInstallerTest`, and `CorpusAssetIntegrationTest`; excluded `vedicheritage.gov.in` scrapes pending written IGNCA permission |
 | Corpus Gap | *Narasaraopet Hora Sastra* | **Blocked / Unverified** | Phase 10 | Research shows localized Panchang Hora table for Narasaraopet, AP, not a verified classical treatise |
-| QA & Release | Tests, Roborazzi, Detekt, MASVS, Benchmarks, CI/CD, AAB, SBOM | Designed / Planned | Phases 11-12 | — |
+| QA & Security | Detekt, Security Scanner, LeakCanary, 200% Scaling, FTS Bench, Live API 37 Emulator | **Implemented & Verified** | Phase 11 | `detekt` (0 issues), `tools/security_scan.py` (255 files clean), `AccessibilityAndScalingTest` (200% `fontScale`), `CorpusPerformanceTest` (`< 50 ms` FTS), `verifyRoborazziDebug` (5/5), and live `Medium_Phone_API_37.0` walkthrough (`0` crashes) pass |
+| Release & Store | AboutLibraries UI, CycloneDX SBOM, GitHub CI, Play Store Drafts, R8 AAB/APK | Designed / Planned | Phase 12 | Scheduled for Phase 12 |

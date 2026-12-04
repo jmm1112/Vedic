@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Add
@@ -44,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -63,7 +65,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -93,7 +94,7 @@ fun NotesHomeRouteScreen(
     var showBackupSheet by remember { mutableStateOf(false) }
     var showCreateNotebookDialog by remember { mutableStateOf(false) }
     var passphraseDialogMode by remember { mutableStateOf<String?>(null) } // "EXPORT_ENC" or "IMPORT_ENC"
-    var pendingPassphrase by remember { mutableStateOf("") }
+    val passphraseState = rememberTextFieldState("")
     var pendingImportBytes by remember { mutableStateOf<ByteArray?>(null) }
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
@@ -132,8 +133,8 @@ fun NotesHomeRouteScreen(
     val exportEncLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri: Uri? ->
-        val pass = pendingPassphrase.toCharArray()
-        pendingPassphrase = ""
+        val pass = passphraseState.text.toString().toCharArray()
+        passphraseState.edit { replace(0, length, "") }
         if (uri != null && pass.size >= 6) {
             scope.launch {
                 val bytes = viewModel.exportEncryptedVaultBytes(pass)
@@ -562,16 +563,13 @@ fun NotesHomeRouteScreen(
             onDismissRequest = {
                 passphraseDialogMode = null
                 pendingImportBytes = null
-                pendingPassphrase = ""
+                passphraseState.edit { replace(0, length, "") }
             },
             title = { Text(if (isExport) "Encrypt Vault Backup" else "Decrypt Vault Backup") },
             text = {
-                OutlinedTextField(
-                    value = pendingPassphrase,
-                    onValueChange = { pendingPassphrase = it },
+                OutlinedSecureTextField(
+                    state = passphraseState,
                     label = { Text("Passphrase (min 6 chars)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
                 )
             },
             confirmButton = {
@@ -580,14 +578,14 @@ fun NotesHomeRouteScreen(
                         val mode = passphraseDialogMode
                         passphraseDialogMode = null
                         if (mode == "EXPORT_ENC") {
-                            if (pendingPassphrase.length >= 6) {
+                            if (passphraseState.text.length >= 6) {
                                 exportEncLauncher.launch("vedic_notes.vedicbackup")
                             }
                         } else {
                             val bytes = pendingImportBytes
-                            val pass = pendingPassphrase.toCharArray()
+                            val pass = passphraseState.text.toString().toCharArray()
                             pendingImportBytes = null
-                            pendingPassphrase = ""
+                            passphraseState.edit { replace(0, length, "") }
                             if (bytes != null) {
                                 viewModel.importBackupBytes(
                                     bytes = bytes,
@@ -604,7 +602,7 @@ fun NotesHomeRouteScreen(
                     onClick = {
                         passphraseDialogMode = null
                         pendingImportBytes = null
-                        pendingPassphrase = ""
+                        passphraseState.edit { replace(0, length, "") }
                     },
                 ) { Text("Cancel") }
             },

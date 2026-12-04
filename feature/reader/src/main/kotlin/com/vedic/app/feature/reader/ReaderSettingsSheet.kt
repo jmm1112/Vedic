@@ -25,10 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,10 @@ fun ReaderSettingsSheet(
     onToggleSectionVisible: (ReaderSectionType) -> Unit,
     onMoveSection: (ReaderSectionType, Int) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val orderedSections = ReaderViewModel.effectiveSectionOrder(uiState.preferences)
 
     ModalBottomSheet(
@@ -170,21 +175,27 @@ fun ReaderSettingsSheet(
                     )
                     Text("Sanskrit size: ${uiState.preferences.sanskritFontSizeSp.roundToInt()} sp")
                     Slider(
-                        value = uiState.preferences.sanskritFontSizeSp,
+                        state = rememberSliderState(
+                            value = uiState.preferences.sanskritFontSizeSp,
+                            trackRange = 18f..38f,
+                        ),
                         onValueChange = onChangeSanskritSize,
-                        valueRange = 18f..38f,
                     )
                     Text("Translation size: ${uiState.preferences.translationFontSizeSp.roundToInt()} sp")
                     Slider(
-                        value = uiState.preferences.translationFontSizeSp,
+                        state = rememberSliderState(
+                            value = uiState.preferences.translationFontSizeSp,
+                            trackRange = 14f..26f,
+                        ),
                         onValueChange = onChangeTranslationSize,
-                        valueRange = 14f..26f,
                     )
                     Text("Line spacing: ${"%.1f".format(uiState.preferences.lineHeightMultiplier)}x")
                     Slider(
-                        value = uiState.preferences.lineHeightMultiplier,
+                        state = rememberSliderState(
+                            value = uiState.preferences.lineHeightMultiplier,
+                            trackRange = 1.2f..2.2f,
+                        ),
                         onValueChange = onChangeLineHeight,
-                        valueRange = 1.2f..2.2f,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),

@@ -46,6 +46,7 @@ roborazzi = "1.80.0"
 truth = "1.4.4"
 
 detekt = "1.23.8"
+leakcanary = "2.14"
 spotless = "8.12.0"
 aboutLibraries = "15.3.0"
 cyclonedx = "3.6.1"
@@ -135,6 +136,7 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
+leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 # Build-logic dependencies
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }

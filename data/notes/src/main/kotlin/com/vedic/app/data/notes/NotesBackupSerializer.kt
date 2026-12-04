@@ -186,17 +186,14 @@ object NotesBackupSerializer {
                 SafeZipValidator.validateLimits(entryCount, totalBytes)
                 val safeTarget = SafeZipValidator.resolveSafeTarget(sandboxRoot, entry.name)
                 if (!entry.isDirectory) {
-                    val contentBaos = ByteArrayOutputStream()
-                    val buf = ByteArray(8192)
-                    while (true) {
-                        val read = zis.read(buf)
-                        if (read <= 0) break
-                        totalBytes += read
-                        SafeZipValidator.validateLimits(entryCount, totalBytes)
-                        contentBaos.write(buf, 0, read)
-                    }
+                    val (entryText, updatedTotal) = readValidatedEntryText(
+                        zis = zis,
+                        entryCount = entryCount,
+                        runningBytes = totalBytes,
+                    )
+                    totalBytes = updatedTotal
                     if (safeTarget.name == VAULT_ENTRY_NAME || safeTarget.name == "manifest.json") {
-                        vaultJson = contentBaos.toString(Charsets.UTF_8.name())
+                        vaultJson = entryText
                     }
                 }
                 zis.closeEntry()
@@ -204,6 +201,24 @@ object NotesBackupSerializer {
         }
         val raw = vaultJson ?: throw IOException("Backup archive contains no vedic_vault.json or manifest.json.")
         return decodeJson(raw)
+    }
+
+    private fun readValidatedEntryText(
+        zis: ZipInputStream,
+        entryCount: Int,
+        runningBytes: Long,
+    ): Pair<String, Long> {
+        var totalBytes = runningBytes
+        val contentBaos = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val read = zis.read(buf)
+            if (read <= 0) break
+            totalBytes += read
+            SafeZipValidator.validateLimits(entryCount, totalBytes)
+            contentBaos.write(buf, 0, read)
+        }
+        return contentBaos.toString(Charsets.UTF_8.name()) to totalBytes
     }
 
     private fun deriveAesKey(passphrase: CharArray, salt: ByteArray): SecretKeySpec {

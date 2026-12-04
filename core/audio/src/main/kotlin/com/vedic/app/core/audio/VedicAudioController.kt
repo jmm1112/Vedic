@@ -154,7 +154,9 @@ class VedicAudioController @Inject constructor(
                     ttsReady = true
                     tts?.setOnUtteranceProgressListener(
                         object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {}
+                            override fun onStart(utteranceId: String?) {
+                                // State already marked playing when speak() is queued
+                            }
                             override fun onDone(utteranceId: String?) {
                                 scope.launch { handleTrackCompleted() }
                             }
