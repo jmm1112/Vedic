@@ -1,0 +1,5 @@
+Initial verified build (v0.1.0-alpha / versionCode 1):
+- Offline Bhagavad Gita corpus (701 verses + 13 classical commentaries)
+- 7 verified offline expansion packs (63,379 passages incl. Odia Bhagabata, Samaveda, Ramcharitmanas, Upanishads, Ashtavakra Gita, Vivekachudamani & Mahabharata Bhishma Parva)
+- 13-mode scripture reader, Vedic Notes encrypted PKM, SM-2 Sanskrit flashcards, & Local-Only/LiteRT-LM + BYOK Vedic AI
+- Material 3 Expressive, Liquid Glass & Frosted Glass themes, Media3 audio & Glance home widgets

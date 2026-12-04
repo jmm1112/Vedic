@@ -4,6 +4,7 @@ plugins {
     id("vedic.android.hilt")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.aboutlibraries.android)
 }
 
 android {
@@ -84,6 +85,7 @@ dependencies {
     implementation(libs.compose.material3.adaptive.nav.suite)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
+    implementation(libs.aboutlibraries.compose.m3)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

@@ -38,6 +38,7 @@ import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.navigation.LearningRoute
 import com.vedic.app.core.navigation.NoteEditorRoute
+import com.vedic.app.core.navigation.OssLicensesRoute
 import com.vedic.app.core.navigation.PersonalisationRoute
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.ScriptureDetailsRoute
@@ -201,7 +202,13 @@ fun VedicAppShell(
                         )
                     }
                     entry<PersonalisationRoute> {
-                        SettingsRouteScreen(onBack = { navigator.goBack() })
+                        SettingsRouteScreen(
+                            onBack = { navigator.goBack() },
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                        )
+                    }
+                    entry<OssLicensesRoute> {
+                        OssLicensesScreen(onBack = { navigator.goBack() })
                     }
                     entry<LearningRoute> {
                         LearningRouteScreen(

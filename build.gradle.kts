@@ -8,6 +8,8 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.aboutlibraries.android) apply false
+    alias(libs.plugins.cyclonedx)
     alias(libs.plugins.detekt)
 }
 

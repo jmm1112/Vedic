@@ -50,3 +50,6 @@ data class NoteEditorRoute(
 
 @Serializable
 data object LearningRoute : NavKey
+
+@Serializable
+data object OssLicensesRoute : NavKey

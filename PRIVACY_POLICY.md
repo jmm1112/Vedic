@@ -28,5 +28,5 @@ Vedic connects to external servers **only when you explicitly initiate** one of 
 - `USE_BIOMETRIC` (optional): Only if you enable Biometric App Lock.
 
 ## 5. Data Control & Deletion
-- You can export all personal notes, highlights, bookmarks, and preferences at any time via JSON, Markdown, HTML, or encrypted backup (`Storage Access Framework`).
-- You can permanently delete all personal data, local AI models, downloaded packs, and stored API keys directly from **Settings > Privacy & Data**.
+- You can export all personal notes, highlights, bookmarks, and preferences at any time via JSON, Markdown, HTML, or encrypted `.vedicbackup` archives (`Storage Access Framework`).
+- You can manage or remove downloaded expansion packs in **Library**, clear local AI models or stored API keys in **Vedic AI -> Configure Models / API Keys**, or wipe all application storage through Android System App Info settings.

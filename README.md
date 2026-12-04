@@ -2,11 +2,10 @@
 
 Vedic is a native Android Hindu scriptures, Sanskrit learning, personal knowledge management, and scripture-grounded AI research platform built with Kotlin, Jetpack Compose, Material 3 Expressive, Liquid Glass (`backdrop`), and Frosted Glass (`haze`).
 
-- **Package ID:** `com.vedic.app`
-- **Minimum SDK:** Android 8.0 (API 26)
-- **Compile SDK:** Android 17 (API 37.1)
-- **Architecture:** Modular Clean MVVM + Unidirectional Data Flow, offline-first dual Room databases (`vedic_corpus.db` + `vedic_user.db`), Navigation 3, Hilt, KSP
-- **Project Status:** Phase 1 complete (Environment, source audit, architecture, schemas, and design specification). See [FEATURE_STATUS.md](docs/FEATURE_STATUS.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+- **Package ID:** `com.vedic.app` (`v0.1.0-alpha`, `versionCode 1`)
+- **SDK Levels:** Minimum Android 8.0 (`API 26`) · Target `API 36` · Compile `API 37.1`
+- **Architecture:** 26-module Clean MVVM + Unidirectional Data Flow, offline-first dual Room databases (`vedic_corpus.db` + `vedic_user.db`), Navigation 3, Hilt `2.60.1`, KSP, AGP `9.5.3`, R8 Full Mode
+- **Project Status:** Phases 1–12 Verified (`68` automated unit/Robolectric tests, `10/10` Python pipeline tests, `5/5` Roborazzi baselines, `detekt` 0 issues, live API 37 emulator verification, R8 AAB/APK & CycloneDX SBOM). See [FEATURE_STATUS.md](docs/FEATURE_STATUS.md) and [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 
 ## Key Capabilities
 

@@ -1,17 +1,12 @@
-# Release Notes — Vedic
+# Release Notes — Vedic (`v0.1.0-alpha` / `versionCode 1`)
 
-*Pre-release draft. Release notes will be populated from verified build and test milestones.*
-
-## Planned Categories (Vedic v0.1 -> v1.0)
+*Engineering-complete unsigned release candidate verified across Phases 1–12.*
 
 ### Highlights
-- **Phase 1 Complete:** Architectural blueprint, dual-database schema (`vedic_corpus.db` + `vedic_user.db`), content provenance & license registry, and Material 3 Expressive + Liquid Glass + Frosted Glass design engine specs established.
-
-### New
-- *(Upcoming in Phase 2+)* Native Kotlin + Jetpack Compose modular Android application, deterministic Python scripture pipeline, Bhagavad Gita starter corpus, multilingual reader, Vedic Notes PKM, Vedic AI + RAG, Sanskrit learning tools, contextual artwork, and Media3 audio.
-
-### Improved
-- *(To be recorded as incremental milestones ship)*
-
-### Fixed
-- *(To be recorded from verified QA and bug-fix commits)*
+- **64,080+ Verified Passages Offline:** Pre-bundled Srimad Bhagavad Gita (`701` passages including Ch 13.1, `1,402` Public Domain English translations, `13` classical Sanskrit commentators + Sivananda) plus 7 SHA-256 verified `.vpack` expansion packs (`63,379` additional passages spanning Samaveda Griffith PD, Jagannatha Dasa's Odia Bhagabata `CC BY-SA 4.0`, Tulsidas Ramcharitmanas in original Awadhi `awa`, Principal Upanishads, Ashtavakra Gita, Vivekachudamani, and Mahabharata Bhishma Parva BORI CE with Gita cross-references).
+- **Material 3 Expressive + Liquid Glass + Frosted Glass:** Seamless runtime switching across `MaterialExpressiveTheme`, `backdrop:2.0.1` refractive glass, and `haze:2.1.0` frosted blur, with 12 WCAG AA contrast-enforced colour palettes, AMOLED True Black mode, and 10 adaptive launcher icons.
+- **13-Mode Multilingual Reader & First-Class Odia Support:** Instant transliteration across 11 Indic scripts (Devanagari, IAST, ISO-15919, Odia ଓଡ଼ିଆ, Bengali, Gujarati, Telugu, Kannada, Malayalam, Tamil, Gurmukhi), 16 reorderable verse sections, full `values-or` & `values-hi` UI localisation, and transparent source provenance badges.
+- **Connected Vedic Notes PKM & Encrypted Backup:** Dual-database `PassageUrn` + SHA-256 anchored notes, highlights, bookmarks, `[[WikiLinks]]`, `#tags`, knowledge graph visualization, and AES-256-GCM + PBKDF2 encrypted `.vedicbackup` export/import with Zip-Slip protection.
+- **Privacy-First Vedic AI, RAG & LiteRT-LM (`0.18.0`):** Local-Only AI Mode blocking outbound network calls at the OkHttp interceptor layer, on-device LiteRT-LM CPU/GPU execution, localhost/LAN Ollama streaming, or optional user-supplied BYOK cloud keys protected by Hardware Keystore + Tink AEAD (`AES256_GCM`), paired with verified corpus citation checking.
+- **Sanskrit Learning, Artwork, Audio & Home Widgets:** Interactive word study, SM-2 spaced-repetition flashcards, structured reading plans, attribution-tracked museum `CC0`/PD artworks, `Media3` background audio playback badged `AUTHENTIC_CHANT` vs `SYNTHETIC_TTS`, and Jetpack Glance Home Widgets.
+- **Release Packaging & Supply-Chain Compliance:** R8 Full Mode release APK (`69,226,036` B) & AAB (`69,081,454` B), live Settings `AboutLibraries` (`193` OSS dependencies), `CycloneDX` SBOM (`874` components), `detekt` static analysis, and GitHub Actions CI.

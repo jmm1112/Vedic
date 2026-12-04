@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.LocalFlorist
@@ -58,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -98,12 +100,14 @@ import com.vedic.app.core.ui.VedicSurfaceCard
 @Composable
 fun SettingsRouteScreen(
     onBack: () -> Unit,
+    onOpenOssLicenses: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
         uiState = uiState,
         onBack = onBack,
+        onOpenOssLicenses = onOpenOssLicenses,
         onSelectDesignStyle = viewModel::selectDesignStyle,
         onSelectAppearanceMode = viewModel::selectAppearanceMode,
         onSelectThemePreset = viewModel::selectThemePreset,
@@ -133,6 +137,7 @@ fun SettingsRouteScreen(
 fun SettingsScreen(
     uiState: SettingsUiState,
     onBack: () -> Unit,
+    onOpenOssLicenses: () -> Unit = {},
     onSelectDesignStyle: (DesignStyle) -> Unit,
     onSelectAppearanceMode: (AppearanceMode) -> Unit,
     onSelectThemePreset: (ThemePreset) -> Unit,
@@ -761,6 +766,16 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = onOpenOssLicenses) {
+                        Icon(
+                            Icons.Outlined.Description,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Open-Source Library Licences")
+                    }
                 }
             }
 
