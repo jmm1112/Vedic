@@ -20,4 +20,8 @@
     <string name="lock_title">वैदिक लॉक है</string>
     <string name="lock_subtitle">आगे बढ़ने के लिए बायोमेट्रिक या डिवाइस पिन सत्यापित करें।</string>
     <string name="lock_unlock">अनलॉक करें</string>
+    <string name="widget_daily_verse_title">वैदिक दैनिक श्लोक</string>
+    <string name="widget_daily_verse_desc">आज का भगवद्गीता श्लोक और अनुवाद प्रदर्शित करता है</string>
+    <string name="widget_streak_title">वैदिक पठन क्रम</string>
+    <string name="widget_streak_desc">आपका अध्ययन क्रम और पूर्ण किए गए श्लोक दिखाता है</string>
 </resources>

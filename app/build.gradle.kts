@@ -58,6 +58,8 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.rag)
     implementation(projects.core.ai)
+    implementation(projects.core.artwork)
+    implementation(projects.core.audio)
     implementation(projects.data.scripture)
     implementation(projects.data.notes)
     implementation(projects.data.learning)
@@ -69,6 +71,7 @@ dependencies {
     implementation(projects.feature.settings)
     implementation(projects.feature.ai)
     implementation(projects.feature.learning)
+    implementation(projects.feature.widgets)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

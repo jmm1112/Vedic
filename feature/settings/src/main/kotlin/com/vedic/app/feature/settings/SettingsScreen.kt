@@ -1,8 +1,14 @@
 package com.vedic.app.feature.settings
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,6 +41,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.LocalFlorist
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Screenshot
@@ -42,6 +49,7 @@ import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -106,6 +114,7 @@ fun SettingsRouteScreen(
         onToggleReduceTransparency = viewModel::setReduceTransparency,
         onSelectAppIcon = viewModel::selectAppIcon,
         onToggleLocalOnlyAi = viewModel::setLocalOnlyAiMode,
+        onToggleDailyVerseReminder = viewModel::setDailyVerseReminderEnabled,
         onToggleBiometricLock = viewModel::setBiometricLockEnabled,
         onToggleScreenCaptureLock = viewModel::setScreenCaptureLockEnabled,
         onSelectUiLanguage = viewModel::setUiLanguage,
@@ -134,6 +143,7 @@ fun SettingsScreen(
     onToggleReduceTransparency: (Boolean) -> Unit,
     onSelectAppIcon: (VedicAppIcon) -> Unit,
     onToggleLocalOnlyAi: (Boolean) -> Unit,
+    onToggleDailyVerseReminder: (Boolean) -> Unit = {},
     onToggleBiometricLock: (Boolean) -> Unit,
     onToggleScreenCaptureLock: (Boolean) -> Unit,
     onSelectUiLanguage: (String) -> Unit = {},
@@ -156,6 +166,18 @@ fun SettingsScreen(
     }
     val biometricAvailable = biometricCapability == BiometricManager.BIOMETRIC_SUCCESS
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        onToggleDailyVerseReminder(granted)
+        if (!granted) {
+            Toast.makeText(
+                context,
+                "Notification permission denied; daily reminders remain off.",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
 
     var customHexInput by remember(uiState.themeConfig.customSeedArgb) {
         mutableStateOf(
@@ -632,6 +654,48 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item(key = "widgets_reminders") {
+                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Widgets, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Home Widgets & Daily Reminders",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Long-press your Android home screen to add the Vedic Daily Verse or Vedic Reading Streak Glance widgets.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SettingSwitchRow(
+                        icon = Icons.Outlined.NotificationsActive,
+                        title = "Daily Verse Wisdom Notification",
+                        subtitle = "Optional offline WorkManager reminder featuring today's Bhagavad Gita passage",
+                        checked = uiState.dailyVerseReminderEnabled,
+                        onCheckedChange = { enable ->
+                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    onToggleDailyVerseReminder(true)
+                                } else {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            } else {
+                                onToggleDailyVerseReminder(enable)
+                            }
+                        },
+                    )
                 }
             }
 

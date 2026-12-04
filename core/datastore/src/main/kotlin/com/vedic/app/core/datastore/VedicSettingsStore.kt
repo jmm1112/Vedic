@@ -69,6 +69,10 @@ class VedicSettingsStore @Inject constructor(
         prefs[KEY_LOCAL_ONLY_AI] ?: false
     }
 
+    val dailyVerseReminderEnabled: Flow<Boolean> = context.vedicSettingsDataStore.data.map { prefs ->
+        prefs[KEY_DAILY_VERSE_REMINDER] ?: false
+    }
+
     val securityConfig: Flow<UserSecurityConfig> = context.vedicSettingsDataStore.data.map { prefs ->
         val raw = prefs[KEY_SECURITY_CONFIG]
         if (raw.isNullOrBlank()) {
@@ -179,12 +183,19 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    suspend fun setDailyVerseReminderEnabled(enabled: Boolean) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            prefs[KEY_DAILY_VERSE_REMINDER] = enabled
+        }
+    }
+
     private companion object {
         val KEY_THEME_CONFIG = stringPreferencesKey("theme_config_json")
         val KEY_LANGUAGE_PREFS = stringPreferencesKey("language_prefs_json")
         val KEY_READER_PREFS = stringPreferencesKey("reader_prefs_json")
         val KEY_SCRIPTURE_READER_OVERRIDES = stringPreferencesKey("scripture_reader_overrides_json")
         val KEY_LOCAL_ONLY_AI = booleanPreferencesKey("local_only_ai_mode")
+        val KEY_DAILY_VERSE_REMINDER = booleanPreferencesKey("daily_verse_reminder_enabled")
         val KEY_SECURITY_CONFIG = stringPreferencesKey("security_config_json")
     }
 }

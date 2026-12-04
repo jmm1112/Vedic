@@ -34,8 +34,15 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -69,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.artwork.SacredArtworkBanner
+import com.vedic.app.core.audio.VedicAudioUiState
 import com.vedic.app.core.designsystem.VedicScriptFonts
 import com.vedic.app.core.localisation.IndicTransliterator
 import com.vedic.app.core.model.ExplanationClassification
@@ -76,6 +85,7 @@ import com.vedic.app.core.model.ReaderMode
 import com.vedic.app.core.model.ReaderSectionType
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
+import com.vedic.app.core.ui.AudioSourceBadge
 import com.vedic.app.core.ui.ProvenanceBadge
 import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicLoadingState
@@ -166,9 +176,11 @@ fun ReaderRouteScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val audioState by viewModel.audioState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val view = LocalView.current
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var audioDockDismissed by remember { mutableStateOf(false) }
 
     val activePassage = uiState.currentPassage
     LaunchedEffect(activePassage?.passageUrn) {
@@ -278,34 +290,76 @@ fun ReaderRouteScreen(
         },
         bottomBar = {
             if (!hideChrome && uiState.passages.isNotEmpty()) {
-                BottomAppBar(
-                    containerColor = colors.background,
-                    tonalElevation = 0.dp,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        IconButton(
-                            onClick = viewModel::previousPassage,
-                            enabled = uiState.currentIndex > 0,
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous verse", tint = colors.primaryText)
-                        }
-                        Text(
-                            text = "${uiState.currentIndex + 1} / ${uiState.passages.size} · ${uiState.preferences.readerMode.shortLabel}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.mutedText,
-                            modifier = Modifier.clickable { showSettingsSheet = true },
+                val showAudioBar = (!audioDockDismissed && audioState.currentUrn != null) ||
+                    (uiState.preferences.readerMode == ReaderMode.AUDIO_ASSISTED && !audioDockDismissed)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (showAudioBar) {
+                        ReaderAudioControlBar(
+                            audioState = audioState,
+                            colors = colors,
+                            onPlayOrStop = {
+                                if (audioState.isPlaying) {
+                                    viewModel.stopAudio()
+                                } else {
+                                    activePassage?.let(viewModel::playPassage)
+                                }
+                            },
+                            onPrevious = viewModel::previousAudioTrack,
+                            onNext = viewModel::nextAudioTrack,
+                            onCycleSpeed = {
+                                val nextSpeed = when {
+                                    audioState.playbackSpeed < 0.9f -> 1.0f
+                                    audioState.playbackSpeed < 1.15f -> 1.25f
+                                    audioState.playbackSpeed < 1.4f -> 1.5f
+                                    else -> 0.75f
+                                }
+                                viewModel.setAudioSpeed(nextSpeed)
+                            },
+                            onCycleRepeat = viewModel::cycleAudioRepeatMode,
+                            onCycleSleepTimer = {
+                                val remaining = audioState.sleepTimerRemainingSec
+                                val nextMinutes = when {
+                                    remaining == null -> 15
+                                    remaining > 15 * 60 -> null
+                                    else -> 30
+                                }
+                                viewModel.setSleepTimerMinutes(nextMinutes)
+                            },
+                            onDismiss = {
+                                viewModel.stopAudio()
+                                audioDockDismissed = true
+                            },
                         )
-                        IconButton(
-                            onClick = viewModel::nextPassage,
-                            enabled = uiState.currentIndex < uiState.passages.lastIndex,
+                    }
+                    BottomAppBar(
+                        containerColor = colors.background,
+                        tonalElevation = 0.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next verse", tint = colors.primaryText)
+                            IconButton(
+                                onClick = viewModel::previousPassage,
+                                enabled = uiState.currentIndex > 0,
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous verse", tint = colors.primaryText)
+                            }
+                            Text(
+                                text = "${uiState.currentIndex + 1} / ${uiState.passages.size} · ${uiState.preferences.readerMode.shortLabel}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.mutedText,
+                                modifier = Modifier.clickable { showSettingsSheet = true },
+                            )
+                            IconButton(
+                                onClick = viewModel::nextPassage,
+                                enabled = uiState.currentIndex < uiState.passages.lastIndex,
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next verse", tint = colors.primaryText)
+                            }
                         }
                     }
                 }
@@ -369,6 +423,10 @@ fun ReaderRouteScreen(
                         onBookmark = { viewModel.toggleBookmark(passage) },
                         onAskAi = { onAskAiForPassage(passage.passageUrn) },
                         onCreateNote = { onCreateNoteForPassage(passage.passageUrn) },
+                        onListen = {
+                            audioDockDismissed = false
+                            viewModel.playPassage(passage)
+                        },
                     )
                 }
             }
@@ -425,6 +483,10 @@ fun ReaderRouteScreen(
                     onBookmark = { viewModel.toggleBookmark(activePassage) },
                     onAskAi = { onAskAiForPassage(activePassage.passageUrn) },
                     onCreateNote = { onCreateNoteForPassage(activePassage.passageUrn) },
+                    onListen = {
+                        audioDockDismissed = false
+                        viewModel.playPassage(activePassage)
+                    },
                 )
             }
         }
@@ -483,6 +545,7 @@ private fun SingleVerseStudyScroll(
     onBookmark: () -> Unit,
     onAskAi: () -> Unit,
     onCreateNote: () -> Unit,
+    onListen: () -> Unit,
 ) {
     val visibleSections = remember(uiState.preferences) {
         ReaderViewModel.visibleSectionsForMode(uiState.preferences)
@@ -558,32 +621,11 @@ private fun SingleVerseStudyScroll(
 
                 ReaderSectionType.CONTEXTUAL_ARTWORK -> {
                     if (uiState.preferences.showArtwork) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = colors.cardBackground,
-                            border = BorderStroke(1.dp, colors.accentBorder),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "${sectionMeta?.titleEn ?: "Gita Study"} · Sacred Motif",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = colors.primaryText,
-                                    )
-                                    Text(
-                                        text = "Open-access CC0 / PD museum artwork catalog arrives in Phase 9",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.mutedText,
-                                    )
-                                }
-                            }
-                        }
+                        SacredArtworkBanner(
+                            chapterNumber = passage.canonicalRef.substringBefore('.').toIntOrNull(),
+                            sectionTitle = sectionMeta?.titleEn ?: "Bhagavad Gita Study",
+                            borderColor = colors.accentBorder,
+                        )
                     }
                 }
 
@@ -925,8 +967,8 @@ private fun SingleVerseStudyScroll(
                             ActionChipButton(
                                 icon = Icons.AutoMirrored.Outlined.VolumeUp,
                                 label = "Listen",
-                                textColor = colors.mutedText,
-                                onClick = onAskAi,
+                                textColor = colors.primaryText,
+                                onClick = onListen,
                             )
                         }
                     }
@@ -1108,4 +1150,130 @@ private fun rememberReaderSanskritFont(
     ScriptOption.ODIA -> if (useSerif) VedicScriptFonts.OdiaSerif else VedicScriptFonts.OdiaSans
     ScriptOption.DEVANAGARI -> if (useSerif) VedicScriptFonts.DevanagariSerif else VedicScriptFonts.DevanagariSans
     else -> if (useSerif) FontFamily.Serif else FontFamily.SansSerif
+}
+
+@Composable
+private fun ReaderAudioControlBar(
+    audioState: VedicAudioUiState,
+    colors: ReaderSurfaceColors,
+    onPlayOrStop: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onCycleSleepTimer: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Surface(
+        color = colors.cardBackground,
+        border = BorderStroke(1.dp, colors.accentBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = audioState.currentTitle ?: "Ready to Recite",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.primaryText,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    audioState.statusNote?.let { note ->
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.mutedText,
+                        )
+                    }
+                }
+                AudioSourceBadge(classification = audioState.sourceClassification)
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.Close, contentDescription = "Close audio player", tint = colors.mutedText)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onPrevious) {
+                        Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous audio verse", tint = colors.primaryText)
+                    }
+                    IconButton(onClick = onPlayOrStop) {
+                        Icon(
+                            imageVector = if (audioState.isPlaying) Icons.Outlined.Stop else Icons.Outlined.PlayArrow,
+                            contentDescription = if (audioState.isPlaying) "Stop playback" else "Play verse",
+                            tint = colors.sanskritHighlight,
+                        )
+                    }
+                    IconButton(onClick = onNext) {
+                        Icon(Icons.Outlined.SkipNext, contentDescription = "Next audio verse", tint = colors.primaryText)
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, colors.accentBorder),
+                        color = Color.Transparent,
+                        modifier = Modifier.clickable(onClick = onCycleSpeed),
+                    ) {
+                        Text(
+                            text = "${audioState.playbackSpeed}x",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.primaryText,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, colors.accentBorder),
+                        color = Color.Transparent,
+                        modifier = Modifier.clickable(onClick = onCycleRepeat),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Icon(Icons.Outlined.Repeat, contentDescription = null, tint = colors.primaryText, modifier = Modifier.width(12.dp))
+                            Text(audioState.repeatMode.label, style = MaterialTheme.typography.labelSmall, color = colors.primaryText)
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, colors.accentBorder),
+                        color = Color.Transparent,
+                        modifier = Modifier.clickable(onClick = onCycleSleepTimer),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Icon(Icons.Outlined.Timer, contentDescription = null, tint = colors.primaryText, modifier = Modifier.width(12.dp))
+                            val sec = audioState.sleepTimerRemainingSec
+                            val label = if (sec == null) "Sleep" else "${(sec + 59) / 60}m"
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.primaryText)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

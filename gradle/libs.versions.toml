@@ -106,6 +106,7 @@ androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "b
 androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
 
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workManager" }
+work-testing = { module = "androidx.work:work-testing", version.ref = "workManager" }
 paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
 paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }

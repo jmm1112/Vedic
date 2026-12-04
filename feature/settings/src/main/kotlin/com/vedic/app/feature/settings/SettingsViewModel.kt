@@ -13,6 +13,7 @@ import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +28,7 @@ data class SettingsUiState(
     val securityConfig: UserSecurityConfig = UserSecurityConfig(),
     val languagePreferences: LanguagePreferences = LanguagePreferences(),
     val localOnlyAiMode: Boolean = false,
+    val dailyVerseReminderEnabled: Boolean = false,
     val statusBanner: String? = null,
 )
 
@@ -34,6 +36,7 @@ data class SettingsUiState(
 class SettingsViewModel @Inject constructor(
     private val settingsStore: VedicSettingsStore,
     private val appIconManager: AppIconManager,
+    private val widgetCoordinator: WidgetAndReminderCoordinator,
 ) : ViewModel() {
 
     private val statusMessage = MutableStateFlow<String?>(null)
@@ -43,14 +46,16 @@ class SettingsViewModel @Inject constructor(
         settingsStore.securityConfig,
         settingsStore.languagePreferences,
         settingsStore.localOnlyAiMode,
+        settingsStore.dailyVerseReminderEnabled,
         statusMessage,
-    ) { themeConfig, securityConfig, langPrefs, localOnlyAi, status ->
+    ) { values ->
         SettingsUiState(
-            themeConfig = themeConfig,
-            securityConfig = securityConfig,
-            languagePreferences = langPrefs,
-            localOnlyAiMode = localOnlyAi,
-            statusBanner = status,
+            themeConfig = values[0] as UserThemeConfig,
+            securityConfig = values[1] as UserSecurityConfig,
+            languagePreferences = values[2] as LanguagePreferences,
+            localOnlyAiMode = values[3] as Boolean,
+            dailyVerseReminderEnabled = values[4] as Boolean,
+            statusBanner = values[5] as String?,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -130,6 +135,19 @@ class SettingsViewModel @Inject constructor(
     fun setLocalOnlyAiMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.setLocalOnlyAiMode(enabled)
+        }
+    }
+
+    fun setDailyVerseReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setDailyVerseReminderEnabled(enabled)
+            widgetCoordinator.setDailyVerseReminderEnabled(enabled)
+            widgetCoordinator.refreshWidgets()
+            statusMessage.value = if (enabled) {
+                "Daily Verse reminder scheduled via WorkManager."
+            } else {
+                "Daily Verse reminder disabled."
+            }
         }
     }
 

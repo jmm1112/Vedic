@@ -2,6 +2,9 @@ package com.vedic.app.feature.reader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vedic.app.core.audio.VedicAudioController
+import com.vedic.app.core.audio.VedicAudioTrack
+import com.vedic.app.core.audio.VedicAudioUiState
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.ReaderMode
@@ -15,6 +18,7 @@ import com.vedic.app.data.scripture.ScriptureDetailModel
 import com.vedic.app.data.scripture.ScriptureRepository
 import com.vedic.app.data.scripture.SectionSummaryModel
 import com.vedic.app.data.scripture.WordMeaningToken
+import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,7 +55,11 @@ class ReaderViewModel @Inject constructor(
     private val repository: ScriptureRepository,
     private val settingsStore: VedicSettingsStore,
     private val learningRepository: LearningRepository,
+    private val audioController: VedicAudioController,
+    private val widgetCoordinator: WidgetAndReminderCoordinator,
 ) : ViewModel() {
+
+    val audioState: StateFlow<VedicAudioUiState> = audioController.state
 
     private val scriptureIdFlow = MutableStateFlow("bhagavad-gita")
     private val requestedUrnFlow = MutableStateFlow<String?>(null)
@@ -180,6 +188,7 @@ class ReaderViewModel @Inject constructor(
                 sectionId = passage.sectionId,
                 dwellMs = dwellMs,
             )
+            widgetCoordinator.refreshWidgets()
         }
     }
 
@@ -193,6 +202,7 @@ class ReaderViewModel @Inject constructor(
                 dwellMs = 0L,
                 explicitComplete = !passage.isCompleted,
             )
+            widgetCoordinator.refreshWidgets()
         }
     }
 
@@ -283,6 +293,61 @@ class ReaderViewModel @Inject constructor(
                 passageUrn = passageUrn,
             )
         }
+    }
+
+    fun playCurrentPassage() {
+        uiState.value.currentPassage?.let(::playPassage)
+    }
+
+    fun playPassage(passage: PassageStudyModel) {
+        val snapshot = uiState.value
+        val audioLang = snapshot.languagePreferences.audioLanguageCode
+        val scriptureName = snapshot.scripture?.romanTitle ?: "Bhagavad Gita"
+        val sectionQueue = snapshot.passages
+            .filter { it.sectionId == passage.sectionId }
+            .ifEmpty { listOf(passage) }
+            .map { buildAudioTrack(it, scriptureName, audioLang) }
+        val target = sectionQueue.firstOrNull { it.passageUrn == passage.passageUrn }
+            ?: buildAudioTrack(passage, scriptureName, audioLang)
+        audioController.playTrack(track = target, chapterQueue = sectionQueue)
+    }
+
+    fun stopAudio() = audioController.stop()
+
+    fun nextAudioTrack() = audioController.nextTrack()
+
+    fun previousAudioTrack() = audioController.previousTrack()
+
+    fun setAudioSpeed(speed: Float) = audioController.setPlaybackSpeed(speed)
+
+    fun cycleAudioRepeatMode() = audioController.cycleRepeatMode()
+
+    fun setSleepTimerMinutes(minutes: Int?) = audioController.setSleepTimerMinutes(minutes)
+
+    private fun buildAudioTrack(
+        passage: PassageStudyModel,
+        scriptureName: String,
+        audioLang: String,
+    ): VedicAudioTrack {
+        val matchedTranslation = if (!audioLang.equals("sa", ignoreCase = true)) {
+            passage.translations.firstOrNull { it.languageCode.equals(audioLang, ignoreCase = true) }
+        } else {
+            null
+        }
+        val spokenText = matchedTranslation?.text ?: passage.originalText
+        val resolvedLang = matchedTranslation?.languageCode ?: "sa"
+        return VedicAudioTrack(
+            passageUrn = passage.passageUrn,
+            title = "$scriptureName ${passage.canonicalRef}",
+            subtitle = if (matchedTranslation != null) {
+                "Recitation (${matchedTranslation.languageCode.uppercase()})"
+            } else {
+                "Sanskrit Recitation"
+            },
+            spokenText = spokenText,
+            languageCode = resolvedLang,
+            audioUri = null,
+        )
     }
 
     private fun updatePrefs(transform: (ReaderPreferences) -> ReaderPreferences) {

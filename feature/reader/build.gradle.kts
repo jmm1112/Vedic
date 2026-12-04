@@ -15,6 +15,9 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
     implementation(projects.core.localisation)
+    implementation(projects.core.artwork)
+    implementation(projects.core.audio)
+    implementation(projects.feature.widgets)
     implementation(projects.data.scripture)
     implementation(projects.data.learning)
 

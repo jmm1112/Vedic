@@ -34,6 +34,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
+import com.vedic.app.core.model.AudioSourceClassification
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.ExplanationClassification
 import dev.chrisbanes.haze.HazeInput
@@ -194,6 +195,42 @@ fun ProvenanceBadge(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/**
+ * Transparent badge classifying recitation audio between authentic human chant recordings
+ * and device synthetic text-to-speech fallback.
+ */
+@Composable
+fun AudioSourceBadge(
+    classification: AudioSourceClassification,
+    modifier: Modifier = Modifier,
+) {
+    val (label, containerColor, contentColor) = when (classification) {
+        AudioSourceClassification.AUTHENTIC_CHANT -> Triple(
+            classification.displayLabel,
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer,
+        )
+        AudioSourceClassification.SYNTHETIC_TTS -> Triple(
+            classification.displayLabel,
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(50),
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
 }

@@ -34,6 +34,12 @@ enum class ExplanationClassification {
 }
 
 @Serializable
+enum class AudioSourceClassification(val displayLabel: String) {
+    AUTHENTIC_CHANT("Authentic Chant"),
+    SYNTHETIC_TTS("Synthetic TTS"),
+}
+
+@Serializable
 enum class ScriptureCategory {
     SHRUTI_VEDAS,
     UPANISHADS,

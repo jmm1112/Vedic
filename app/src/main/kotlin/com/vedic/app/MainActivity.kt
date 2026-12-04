@@ -1,6 +1,7 @@
 package com.vedic.app
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -42,7 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.designsystem.isDarkEffective
+import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.VedicNavigator
+import com.vedic.app.feature.widgets.WidgetNavigationExtras
 import com.vedic.app.ui.VedicAppShell
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -63,6 +66,9 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) {
+            handleDeepLinkIntent(intent)
+        }
 
         setContent {
             val shellState by mainViewModel.uiState.collectAsStateWithLifecycle()
@@ -148,6 +154,20 @@ class MainActivity : FragmentActivity() {
                     VedicAppShell(navigator = navigator)
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val scriptureId = intent?.getStringExtra(WidgetNavigationExtras.EXTRA_SCRIPTURE_ID)
+        val passageUrn = intent?.getStringExtra(WidgetNavigationExtras.EXTRA_PASSAGE_URN)
+        if (!scriptureId.isNullOrBlank()) {
+            navigator.navigateTo(ReaderRoute(scriptureId = scriptureId, passageUrn = passageUrn))
         }
     }
 }

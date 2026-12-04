@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
+    implementation(projects.feature.widgets)
 
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -31,4 +32,5 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.work.testing)
 }
