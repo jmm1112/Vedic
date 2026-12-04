@@ -7,4 +7,17 @@
     <string name="nav_search">Search</string>
     <string name="nav_notes">Notes</string>
     <string name="nav_ai">AI</string>
+    <string name="section_daily_verse">Today\'s Verse</string>
+    <string name="section_chapters_overview">Chapters Overview</string>
+    <string name="section_reading_plans">Structured Reading Plans</string>
+    <string name="section_sanskrit_learning">Sanskrit Learning Suite</string>
+    <string name="section_language_settings">Language &amp; Script (7-Way Controls)</string>
+    <string name="action_read_full_verse">Read full verse</string>
+    <string name="action_open_settings">Appearance &amp; Settings</string>
+    <string name="action_ask_vedic_ai">Ask Vedic AI</string>
+    <string name="badge_ai_generated">AI Generated</string>
+    <string name="badge_verified_source">Verified Source</string>
+    <string name="lock_title">Vedic is Locked</string>
+    <string name="lock_subtitle">Verify your biometric or device credential to continue.</string>
+    <string name="lock_unlock">Unlock</string>
 </resources>

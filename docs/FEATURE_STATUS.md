@@ -1,6 +1,6 @@
 # Feature Status Registry — Vedic
 
-**Last Updated:** 2026-12-04 (End of Phase 7)
+**Last Updated:** 2026-12-04 (End of Phase 8)
 
 Status definitions:
 - **Implemented & Verified:** Code exists, compiles cleanly, and automated tests/builds ran and passed after final edit.
@@ -17,7 +17,7 @@ Status definitions:
 | Vedic Notes | Dual-DB Anchored Notes, Notebooks, Graph, Encrypted Backup | **Implemented & Verified** | Phase 5 | `:data:notes`, `:feature:notes`, `VedicUserDatabase` v2 `MIGRATION_1_2`, `AnchorReconciler`, `NotesBackupSerializer` (AES-256-GCM + `SafeZipValidator`) verified by tests |
 | Personalisation | Liquid Glass, Frosted Glass, 12 Palettes, AMOLED, 10 Icons | **Implemented & Verified** | Phase 6 | `:core:designsystem` WCAG AA `>=4.5:1` verified (`DesignSystemContrastTest`), `LiquidGlass`/`FrostedGlass`/`M3E` adaptive chrome, `:feature:settings`, 10 adaptive launcher icons (`AppIconManagerTest`), Biometric/`FLAG_SECURE`, & 5 Roborazzi baselines verified |
 | Vedic AI & RAG | BYOK Cloud, Tink Keys, RAG Citation Validator, LiteRT-LM | **Implemented & Verified** | Phase 7 | `:core:network` (Local-Only & redacting OkHttp interceptors), `:core:rag` (`CitationValidator`, `PromptInjectionGuard`, passage+notes FTS retriever), `:core:ai` (16 modes, OpenAI/Gemini/Claude/Ollama streaming, LiteRT-LM `0.18.0` CPU/GPU), `:feature:ai` + `VedicUserDatabase` v3 `MIGRATION_2_3` verified by tests |
-| Learning & Odia | Word Sheet, Flashcards, Plans, Full `values-or` UI & Translit | Designed / Planned | Phase 8 | Verified PD/CC Odia Gita translation source still 0% (uses Odia script transliteration + optional labeled AI) |
+| Learning & Odia | Word Sheet, Flashcards, Plans, Full `values-or` UI & Translit | **Implemented & Verified** | Phase 8 | `:data:learning` (`Sm2Scheduler`, `SanskritGrammarAnalyzer` with explicit `CURATED_LEXICON` vs `HEURISTIC_MORPHOLOGY` provenance, 3 structured reading plans), `:feature:learning`, Reader word-save-to-flashcards, 7-way independent language settings, runtime `AppLocaleController`, & verified `values-or` / `values-hi` UI strings (`LocalisationResourcesTest`). Verified PD/CC0 human Odia Gita translation source still 0% (uses Odia script transliteration + optional labeled AI) |
 | Artwork & Audio | CC0/PD Artwork Catalog, Lottie/Parallax, Media3, Glance Widgets | Designed / Planned | Phase 9 | — |
 | Corpus Expansion | Vedas, Epics, Upanishads, Puranas, Odia Bhagabata, Darshana | Designed / Planned | Phase 10 | Excluded `vedicheritage.gov.in` scrapes pending written IGNCA permission |
 | Corpus Gap | *Narasaraopet Hora Sastra* | **Blocked / Unverified** | Phase 10 | Research shows localized Panchang Hora table for Narasaraopet, AP, not a verified classical treatise |

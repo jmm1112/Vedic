@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditNote
@@ -79,6 +80,8 @@ import com.vedic.app.core.ui.ProvenanceBadge
 import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicSurfaceCard
+import com.vedic.app.data.learning.GrammarProvenance
+import com.vedic.app.data.learning.SanskritGrammarAnalyzer
 import com.vedic.app.data.scripture.OfflineScriptureRepository
 import com.vedic.app.data.scripture.PassageStudyModel
 import com.vedic.app.data.scripture.SectionSummaryModel
@@ -450,6 +453,13 @@ fun ReaderRouteScreen(
         WordStudyPreviewSheet(
             token = tappedToken,
             onDismiss = { viewModel.openWordToken(null) },
+            onSaveToVocabulary = {
+                viewModel.saveWordTokenToVocabulary(
+                    token = tappedToken,
+                    passageUrn = uiState.currentPassage?.passageUrn,
+                )
+                viewModel.openWordToken(null)
+            },
             onAskAi = {
                 val urn = uiState.currentPassage?.passageUrn ?: "vedic:bg:1.1"
                 viewModel.openWordToken(null)
@@ -1006,8 +1016,12 @@ private fun ActionChipButton(
 private fun WordStudyPreviewSheet(
     token: WordMeaningToken,
     onDismiss: () -> Unit,
+    onSaveToVocabulary: () -> Unit,
     onAskAi: () -> Unit,
 ) {
+    val analysis = remember(token.sanskritTerm) {
+        SanskritGrammarAnalyzer.analyze(token.sanskritTerm, token.meaning)
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -1015,13 +1029,34 @@ private fun WordStudyPreviewSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = token.sanskritTerm,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (analysis.provenance == GrammarProvenance.CURATED_LEXICON) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                ) {
+                    Text(
+                        text = analysis.provenance.badgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
             Text(
-                text = token.sanskritTerm,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Contextual Word Meaning",
+                text = "IAST: ${analysis.iast} · ଓଡ଼ିଆ: ${analysis.odiaScript}",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -1031,16 +1066,28 @@ private fun WordStudyPreviewSheet(
             )
             VedicSurfaceCard {
                 Text(
-                    text = "Sandhi split, root dhatu lookup, Save to Vocabulary, and SM-2 Flashcard scheduling are planned for Phase 8.",
+                    text = "${analysis.partOfSpeech} · Stem: ${analysis.rootOrStem}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = analysis.morphologicalNotes,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
                 )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                ActionChipButton(
+                    icon = Icons.Outlined.BookmarkAdd,
+                    label = "Save to Flashcards",
+                    textColor = MaterialTheme.colorScheme.tertiary,
+                    onClick = onSaveToVocabulary,
+                )
                 ActionChipButton(
                     icon = Icons.Outlined.AutoAwesome,
                     label = "Ask Vedic AI",

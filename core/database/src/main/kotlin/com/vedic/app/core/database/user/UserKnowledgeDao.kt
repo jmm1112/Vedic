@@ -234,4 +234,16 @@ interface UserKnowledgeDao {
 
     @Query("DELETE FROM local_ai_models WHERE id = :modelId")
     suspend fun deleteLocalAiModel(modelId: String)
+
+    @Query("SELECT * FROM vocabulary_entries ORDER BY due_epoch_ms ASC, created_at_epoch_ms DESC")
+    fun observeVocabulary(): Flow<List<VocabularyEntity>>
+
+    @Query("SELECT * FROM vocabulary_entries WHERE due_epoch_ms <= :nowEpochMs ORDER BY due_epoch_ms ASC")
+    fun observeDueVocabulary(nowEpochMs: Long): Flow<List<VocabularyEntity>>
+
+    @Upsert
+    suspend fun upsertVocabulary(entry: VocabularyEntity)
+
+    @Query("DELETE FROM vocabulary_entries WHERE id = :id")
+    suspend fun deleteVocabulary(id: String)
 }

@@ -47,3 +47,6 @@ data class NoteEditorRoute(
     val noteId: String? = null,
     val initialPassageUrn: String? = null,
 ) : NavKey
+
+@Serializable
+data object LearningRoute : NavKey

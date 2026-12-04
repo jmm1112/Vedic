@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">वैदिक</string>
+    <string name="app_tagline">प्राचीन ज्ञान · आधुनिक समझ</string>
+    <string name="nav_home">मुखपृष्ठ</string>
+    <string name="nav_library">ग्रंथागार</string>
+    <string name="nav_search">खोजें</string>
+    <string name="nav_notes">टिप्पणी</string>
+    <string name="nav_ai">वैदिक AI</string>
+    <string name="section_daily_verse">आज का श्लोक</string>
+    <string name="section_chapters_overview">अध्याय विवरण</string>
+    <string name="section_reading_plans">पठन योजनाएँ</string>
+    <string name="section_sanskrit_learning">संस्कृत शिक्षण केंद्र</string>
+    <string name="section_language_settings">भाषा और लिपि (७-स्तरीय नियंत्रण)</string>
+    <string name="action_read_full_verse">पूरा श्लोक पढ़ें</string>
+    <string name="action_open_settings">स्वरूप और सेटिंग्स</string>
+    <string name="action_ask_vedic_ai">वैदिक AI से पूछें</string>
+    <string name="badge_ai_generated">AI जनित</string>
+    <string name="badge_verified_source">प्रमाणित मूल स्रोत</string>
+    <string name="lock_title">वैदिक लॉक है</string>
+    <string name="lock_subtitle">आगे बढ़ने के लिए बायोमेट्रिक या डिवाइस पिन सत्यापित करें।</string>
+    <string name="lock_unlock">अनलॉक करें</string>
+</resources>

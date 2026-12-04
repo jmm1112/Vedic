@@ -1,5 +1,6 @@
 package com.vedic.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,17 +23,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.vedic.app.R
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
 import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.navigation.LearningRoute
 import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.PersonalisationRoute
 import com.vedic.app.core.navigation.ReaderRoute
@@ -44,6 +48,7 @@ import com.vedic.app.core.ui.VedicFloatingGlassSideRail
 import com.vedic.app.core.ui.VedicNavItem
 import com.vedic.app.feature.ai.AiRouteScreen
 import com.vedic.app.feature.home.HomeRouteScreen
+import com.vedic.app.feature.learning.LearningRouteScreen
 import com.vedic.app.feature.library.LibraryRouteScreen
 import com.vedic.app.feature.library.ScriptureDetailsRouteScreen
 import com.vedic.app.feature.notes.NoteEditorRouteScreen
@@ -56,16 +61,16 @@ import dev.chrisbanes.haze.hazeSource
 private data class TopLevelTabSpec(
     val id: String,
     val route: VedicTopLevelRoute,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 )
 
 private val topLevelTabSpecs = listOf(
-    TopLevelTabSpec("home", VedicTopLevelRoute.Home, "Home", Icons.Outlined.Home),
-    TopLevelTabSpec("library", VedicTopLevelRoute.Library, "Library", Icons.AutoMirrored.Outlined.LibraryBooks),
-    TopLevelTabSpec("search", VedicTopLevelRoute.Search, "Search", Icons.Outlined.Search),
-    TopLevelTabSpec("notes", VedicTopLevelRoute.Notes, "Notes", Icons.Outlined.Book),
-    TopLevelTabSpec("ai", VedicTopLevelRoute.Ai, "AI", Icons.Outlined.AutoAwesome),
+    TopLevelTabSpec("home", VedicTopLevelRoute.Home, R.string.nav_home, Icons.Outlined.Home),
+    TopLevelTabSpec("library", VedicTopLevelRoute.Library, R.string.nav_library, Icons.AutoMirrored.Outlined.LibraryBooks),
+    TopLevelTabSpec("search", VedicTopLevelRoute.Search, R.string.nav_search, Icons.Outlined.Search),
+    TopLevelTabSpec("notes", VedicTopLevelRoute.Notes, R.string.nav_notes, Icons.Outlined.Book),
+    TopLevelTabSpec("ai", VedicTopLevelRoute.Ai, R.string.nav_ai, Icons.Outlined.AutoAwesome),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +98,7 @@ fun VedicAppShell(
         .let { base -> if (backdrop != null) base.layerBackdrop(backdrop) else base }
         .let { base -> if (hazeState != null) base.hazeSource(hazeState) else base }
 
-    val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, it.label, it.icon) }
+    val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
     val selectedTabId = topLevelTabSpecs.firstOrNull {
         it.route == navigator.currentTopLevelRoute
     }?.id ?: "home"
@@ -120,6 +125,7 @@ fun VedicAppShell(
                             onOpenLibrary = { navigator.selectTab(VedicTopLevelRoute.Library) },
                             onOpenAi = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                             onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                            onOpenLearning = { navigator.navigateTo(LearningRoute) },
                         )
                     }
                     entry<VedicTopLevelRoute.Library> {
@@ -197,6 +203,14 @@ fun VedicAppShell(
                     entry<PersonalisationRoute> {
                         SettingsRouteScreen(onBack = { navigator.goBack() })
                     }
+                    entry<LearningRoute> {
+                        LearningRouteScreen(
+                            onBack = { navigator.goBack() },
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
+                        )
+                    }
                 },
             )
         }
@@ -212,7 +226,7 @@ fun VedicAppShell(
                             selected = navigator.currentTopLevelRoute == tab.route,
                             onClick = { navigator.selectTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.labelRes)) },
                         )
                     }
                 },

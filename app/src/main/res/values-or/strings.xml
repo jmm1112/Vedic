@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ବୈଦିକ</string>
+    <string name="app_tagline">ପ୍ରାଚୀନ ଜ୍ଞାନ · ଆଧୁନିକ ଅବବୋଧ</string>
+    <string name="nav_home">ମୂଳ ପୃଷ୍ଠା</string>
+    <string name="nav_library">ଗ୍ରନ୍ଥାଗାର</string>
+    <string name="nav_search">ଖୋଜନ୍ତୁ</string>
+    <string name="nav_notes">ଟିପ୍ପଣୀ</string>
+    <string name="nav_ai">ବୈଦିକ AI</string>
+    <string name="section_daily_verse">ଆଜିର ଶ୍ଳୋକ</string>
+    <string name="section_chapters_overview">ଅଧ୍ୟାୟ ସୂଚୀ</string>
+    <string name="section_reading_plans">ପଠନ ଯୋଜନା</string>
+    <string name="section_sanskrit_learning">ସଂସ୍କୃତ ଶିକ୍ଷା କେନ୍ଦ୍ର</string>
+    <string name="section_language_settings">ଭାଷା ଓ ଲିପି (୭-ସ୍ତରୀୟ ନିୟନ୍ତ୍ରଣ)</string>
+    <string name="action_read_full_verse">ସମ୍ପୂର୍ଣ୍ଣ ଶ୍ଳୋକ ପଢ଼ନ୍ତୁ</string>
+    <string name="action_open_settings">ରୂପ ଓ ସଜାଣି</string>
+    <string name="action_ask_vedic_ai">ବୈଦିକ AI କୁ ପଚାରନ୍ତୁ</string>
+    <string name="badge_ai_generated">AI ଦ୍ୱାରା ପ୍ରସ୍ତୁତ</string>
+    <string name="badge_verified_source">ପ୍ରମାଣିତ ମୂଳ ଉତ୍ସ</string>
+    <string name="lock_title">ବୈଦିକ ଆପ୍ ତାଲାବନ୍ଦ ଅଛି</string>
+    <string name="lock_subtitle">ଆଗକୁ ଯିବା ପାଇଁ ବାୟୋମେଟ୍ରିକ୍ କିମ୍ବା ଡିଭାଇସ୍ ପିନ୍ ଯାଞ୍ଚ କରନ୍ତୁ ।</string>
+    <string name="lock_unlock">ଖୋଲନ୍ତୁ</string>
+</resources>

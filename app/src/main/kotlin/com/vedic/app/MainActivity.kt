@@ -1,5 +1,6 @@
 package com.vedic.app
 
+import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -32,11 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.designsystem.isDarkEffective
 import com.vedic.app.core.navigation.VedicNavigator
@@ -51,6 +54,10 @@ class MainActivity : FragmentActivity() {
     lateinit var navigator: VedicNavigator
 
     private val mainViewModel: MainViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleController.wrapContextWithSavedLocale(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -167,18 +174,18 @@ private fun BiometricLockGate(
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Vedic is Locked",
+                text = stringResource(R.string.lock_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Verify your biometric or device credential to continue.",
+                text = stringResource(R.string.lock_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
             Button(onClick = onUnlock) {
-                Text("Unlock")
+                Text(stringResource(R.string.lock_unlock))
             }
         }
     }

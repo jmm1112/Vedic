@@ -9,6 +9,7 @@ import com.vedic.app.core.model.ReaderPreferences
 import com.vedic.app.core.model.ReaderSectionType
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
+import com.vedic.app.data.learning.LearningRepository
 import com.vedic.app.data.scripture.PassageStudyModel
 import com.vedic.app.data.scripture.ScriptureDetailModel
 import com.vedic.app.data.scripture.ScriptureRepository
@@ -49,6 +50,7 @@ data class ReaderUiState(
 class ReaderViewModel @Inject constructor(
     private val repository: ScriptureRepository,
     private val settingsStore: VedicSettingsStore,
+    private val learningRepository: LearningRepository,
 ) : ViewModel() {
 
     private val scriptureIdFlow = MutableStateFlow("bhagavad-gita")
@@ -271,6 +273,16 @@ class ReaderViewModel @Inject constructor(
             list.add(newIdx, section)
         }
         prefs.copy(sectionOrder = list)
+    }
+
+    fun saveWordTokenToVocabulary(token: WordMeaningToken, passageUrn: String?) {
+        viewModelScope.launch {
+            learningRepository.saveVocabularyTerm(
+                termDevaOrIast = token.sanskritTerm,
+                meaningEn = token.meaning,
+                passageUrn = passageUrn,
+            )
+        }
     }
 
     private fun updatePrefs(transform: (ReaderPreferences) -> ReaderPreferences) {

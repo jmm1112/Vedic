@@ -1,5 +1,6 @@
 package com.vedic.app.feature.settings
 
+import android.app.Activity
 import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.compose.animation.AnimatedVisibility
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Screenshot
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
@@ -73,12 +75,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.VedicPalettes
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.ReadingSurfaceTheme
+import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.VedicAppIcon
 import com.vedic.app.core.ui.VedicSurfaceCard
@@ -104,6 +108,13 @@ fun SettingsRouteScreen(
         onToggleLocalOnlyAi = viewModel::setLocalOnlyAiMode,
         onToggleBiometricLock = viewModel::setBiometricLockEnabled,
         onToggleScreenCaptureLock = viewModel::setScreenCaptureLockEnabled,
+        onSelectUiLanguage = viewModel::setUiLanguage,
+        onSelectOriginalScript = viewModel::setOriginalScript,
+        onSelectPrimaryTranslationLang = viewModel::setPrimaryTranslationLanguage,
+        onToggleSecondaryTranslationLang = viewModel::toggleSecondaryTranslationLanguage,
+        onSelectExplanationLang = viewModel::setExplanationLanguage,
+        onSelectAiResponseLang = viewModel::setAiResponseLanguage,
+        onSelectAudioLang = viewModel::setAudioLanguage,
         onDismissBanner = viewModel::dismissBanner,
     )
 }
@@ -125,6 +136,13 @@ fun SettingsScreen(
     onToggleLocalOnlyAi: (Boolean) -> Unit,
     onToggleBiometricLock: (Boolean) -> Unit,
     onToggleScreenCaptureLock: (Boolean) -> Unit,
+    onSelectUiLanguage: (String) -> Unit = {},
+    onSelectOriginalScript: (ScriptOption) -> Unit = {},
+    onSelectPrimaryTranslationLang: (String) -> Unit = {},
+    onToggleSecondaryTranslationLang: (String) -> Unit = {},
+    onSelectExplanationLang: (String) -> Unit = {},
+    onSelectAiResponseLang: (String) -> Unit = {},
+    onSelectAudioLang: (String) -> Unit = {},
     onDismissBanner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -488,6 +506,130 @@ fun SettingsScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item(key = "language_script_matrix") {
+                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Translate, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Language & Script (7-Way Controls)",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Configure app interface, original scripture display script, primary & secondary translations, explanations, AI output, and chanting language independently.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    val langChoices = listOf(
+                        "en" to "English",
+                        "or" to "ଓଡ଼ିଆ (Odia)",
+                        "hi" to "हिन्दी (Hindi)",
+                    )
+
+                    Text("1. App UI Language", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        langChoices.forEach { (code, label) ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.uiLanguageCode == code,
+                                onClick = {
+                                    onSelectUiLanguage(code)
+                                    AppLocaleController.applyUiLocale(context, code)
+                                    (context as? Activity)?.recreate()
+                                },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("2. Original Scripture Display Script", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ScriptOption.entries.forEach { script ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.originalDisplayScriptCode == script.code,
+                                onClick = { onSelectOriginalScript(script) },
+                                label = { Text("${script.displayName} (${script.nativeLabel})") },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("3. Primary Translation Language", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        langChoices.forEach { (code, label) ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.primaryTranslationLanguageCode == code,
+                                onClick = { onSelectPrimaryTranslationLang(code) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("4. Secondary Parallel Languages", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        langChoices.forEach { (code, label) ->
+                            FilterChip(
+                                selected = code in uiState.languagePreferences.secondaryTranslationLanguageCodes,
+                                onClick = { onToggleSecondaryTranslationLang(code) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("5. Study Explanation Language", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        langChoices.forEach { (code, label) ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.explanationLanguageCode == code,
+                                onClick = { onSelectExplanationLang(code) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("6. Vedic AI Response Language", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (langChoices + ("sa" to "संस्कृतम्")).forEach { (code, label) ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.aiResponseLanguageCode == code,
+                                onClick = { onSelectAiResponseLang(code) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("7. Audio Recitation Language", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (listOf("sa" to "Sanskrit Chant") + langChoices).forEach { (code, label) ->
+                            FilterChip(
+                                selected = uiState.languagePreferences.audioLanguageCode == code,
+                                onClick = { onSelectAudioLang(code) },
+                                label = { Text(label) },
+                            )
                         }
                     }
                 }

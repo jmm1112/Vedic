@@ -60,6 +60,7 @@ dependencies {
     implementation(projects.core.ai)
     implementation(projects.data.scripture)
     implementation(projects.data.notes)
+    implementation(projects.data.learning)
     implementation(projects.feature.home)
     implementation(projects.feature.library)
     implementation(projects.feature.reader)
@@ -67,6 +68,7 @@ dependencies {
     implementation(projects.feature.notes)
     implementation(projects.feature.settings)
     implementation(projects.feature.ai)
+    implementation(projects.feature.learning)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

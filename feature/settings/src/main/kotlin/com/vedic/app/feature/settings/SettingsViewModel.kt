@@ -8,6 +8,7 @@ import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.ReadingSurfaceTheme
+import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
@@ -146,5 +147,51 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissBanner() {
         statusMessage.value = null
+    }
+
+    fun setUiLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(uiLanguageCode = code) }
+        }
+    }
+
+    fun setOriginalScript(script: ScriptOption) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(originalDisplayScriptCode = script.code) }
+        }
+    }
+
+    fun setPrimaryTranslationLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(primaryTranslationLanguageCode = code) }
+        }
+    }
+
+    fun toggleSecondaryTranslationLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { prefs ->
+                val updated = prefs.secondaryTranslationLanguageCodes.toMutableList()
+                if (code in updated) updated.remove(code) else updated.add(code)
+                prefs.copy(secondaryTranslationLanguageCodes = updated)
+            }
+        }
+    }
+
+    fun setExplanationLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(explanationLanguageCode = code) }
+        }
+    }
+
+    fun setAiResponseLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(aiResponseLanguageCode = code) }
+        }
+    }
+
+    fun setAudioLanguage(code: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(audioLanguageCode = code) }
+        }
     }
 }
