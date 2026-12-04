@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.VedicScriptFonts
 import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicLoadingState
@@ -68,11 +69,17 @@ fun SearchRouteScreen(
             )
         },
     ) { padding ->
+        val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 16.dp + floatingBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "search_input") {

@@ -1,15 +1,41 @@
 package com.vedic.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.designsystem.isDarkEffective
@@ -19,7 +45,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var navigator: VedicNavigator
@@ -35,6 +61,58 @@ class MainActivity : ComponentActivity() {
             val shellState by mainViewModel.uiState.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
             val darkEffective = shellState.themeConfig.isDarkEffective(systemDark)
+            val lockRequired = shellState.securityConfig.biometricLockEnabled
+            var isUnlocked by rememberSaveable { mutableStateOf(false) }
+
+            val canAuthenticateWithDevice = remember {
+                BiometricManager.from(this).canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                ) == BiometricManager.BIOMETRIC_SUCCESS
+            }
+
+            fun triggerUnlockPrompt() {
+                if (!canAuthenticateWithDevice) {
+                    isUnlocked = true
+                    return
+                }
+                val executor = ContextCompat.getMainExecutor(this)
+                val prompt = BiometricPrompt(
+                    this,
+                    executor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            isUnlocked = true
+                        }
+                    },
+                )
+                val info = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Unlock Vedic")
+                    .setSubtitle("Authenticate to access your sacred library and private notes")
+                    .setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                    )
+                    .build()
+                prompt.authenticate(info)
+            }
+
+            LaunchedEffect(shellState.securityConfig.screenCaptureLockEnabled) {
+                if (shellState.securityConfig.screenCaptureLockEnabled) {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                    )
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            LaunchedEffect(lockRequired) {
+                if (lockRequired && !isUnlocked) {
+                    triggerUnlockPrompt()
+                }
+            }
 
             DisposableEffect(darkEffective) {
                 enableEdgeToEdge(
@@ -57,14 +135,50 @@ class MainActivity : ComponentActivity() {
             }
 
             VedicTheme(themeConfig = shellState.themeConfig) {
-                VedicAppShell(
-                    navigator = navigator,
-                    uiState = shellState,
-                    onSelectDesignStyle = mainViewModel::selectDesignStyle,
-                    onSelectThemePreset = mainViewModel::selectThemePreset,
-                    onSelectAppearanceMode = mainViewModel::selectAppearanceMode,
-                    onToggleReduceTransparency = mainViewModel::setReduceTransparency,
-                )
+                if (lockRequired && !isUnlocked) {
+                    BiometricLockGate(onUnlock = ::triggerUnlockPrompt)
+                } else {
+                    VedicAppShell(navigator = navigator)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BiometricLockGate(
+    onUnlock: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "Vedic is Locked",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Verify your biometric or device credential to continue.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onUnlock) {
+                Text("Unlock")
             }
         }
     }

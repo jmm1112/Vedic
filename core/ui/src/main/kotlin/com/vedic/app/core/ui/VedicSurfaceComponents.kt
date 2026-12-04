@@ -1,6 +1,9 @@
 package com.vedic.app.core.ui
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -18,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
@@ -34,6 +39,7 @@ import com.vedic.app.core.model.ExplanationClassification
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
 
 /**
  * Design-engine-aware surface container that renders identically across Material 3 Expressive,
@@ -51,10 +57,20 @@ fun VedicSurfaceCard(
     val backdrop = LocalVedicLayerBackdrop.current
     val hazeState = LocalVedicHazeState.current
     val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val specularHighlight = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.28f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+        ),
+    )
+
+    val isRobolectricHost = remember {
+        Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+    }
 
     when {
-        style == DesignStyle.LIQUID_GLASS && backdrop != null -> {
-            val tint = containerColor.copy(alpha = 0.48f)
+        style == DesignStyle.LIQUID_GLASS && backdrop != null && !isRobolectricHost -> {
+            val tint = containerColor.copy(alpha = 0.44f)
             Box(
                 modifier = modifier
                     .clip(shape)
@@ -63,20 +79,35 @@ fun VedicSurfaceCard(
                         shape = { shape },
                         effects = {
                             vibrancy()
-                            blur(10.dp.toPx())
-                            lens(12.dp.toPx(), 20.dp.toPx())
+                            blur(12.dp.toPx())
+                            lens(14.dp.toPx(), 24.dp.toPx())
                         },
                         onDrawSurface = { drawRect(tint) },
                     )
+                    .border(width = 0.85.dp, brush = specularHighlight, shape = shape)
                     .padding(contentPadding),
             ) {
                 Column(content = content)
             }
         }
+        style == DesignStyle.LIQUID_GLASS && isRobolectricHost -> {
+            Surface(
+                modifier = modifier
+                    .clip(shape)
+                    .border(width = 1.dp, brush = specularHighlight, shape = shape),
+                shape = shape,
+                color = containerColor.copy(alpha = 0.60f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(contentPadding),
+                    content = content,
+                )
+            }
+        }
         style == DesignStyle.FROSTED_GLASS && hazeState != null -> {
             val hazeStyle = remember(containerColor) {
                 HazeBlurStyle {
-                    blurRadius(20.dp)
+                    blurRadius(22.dp)
                 }
             }
             Surface(
@@ -167,10 +198,34 @@ fun ProvenanceBadge(
     }
 }
 
+/**
+ * Provides a clean full-bleed ambient gradient + Liquid Glass / Frosted Glass backdrop source
+ * for standalone screens, modal overlays, and deterministic screenshot previews.
+ */
 @Composable
 fun GlassSourceBackdropContainer(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier, content = content)
+    val backdrop = LocalVedicLayerBackdrop.current
+    val hazeState = LocalVedicHazeState.current
+    val ambientBrush = Brush.verticalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.surfaceContainerLowest,
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.20f),
+        ),
+    )
+
+    val isRobolectricHost = remember {
+        Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+    }
+
+    val sourceModifier = modifier
+        .background(MaterialTheme.colorScheme.background)
+        .background(ambientBrush)
+        .let { base -> if (backdrop != null && !isRobolectricHost) base.layerBackdrop(backdrop) else base }
+        .let { base -> if (hazeState != null) base.hazeSource(hazeState) else base }
+
+    Box(modifier = sourceModifier, content = content)
 }

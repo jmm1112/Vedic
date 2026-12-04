@@ -1,66 +1,58 @@
 package com.vedic.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.vedic.app.AppShellUiState
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
+import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
-import com.vedic.app.core.designsystem.VedicScriptFonts
-import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
-import com.vedic.app.core.model.ExplanationClassification
-import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.PersonalisationRoute
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.ScriptureDetailsRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
+import com.vedic.app.core.ui.VedicEmptyState
+import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
+import com.vedic.app.core.ui.VedicFloatingGlassSideRail
+import com.vedic.app.core.ui.VedicNavItem
 import com.vedic.app.feature.home.HomeRouteScreen
 import com.vedic.app.feature.library.LibraryRouteScreen
 import com.vedic.app.feature.library.ScriptureDetailsRouteScreen
@@ -68,34 +60,28 @@ import com.vedic.app.feature.notes.NoteEditorRouteScreen
 import com.vedic.app.feature.notes.NotesHomeRouteScreen
 import com.vedic.app.feature.reader.ReaderRouteScreen
 import com.vedic.app.feature.search.SearchRouteScreen
-import com.vedic.app.core.ui.ProvenanceBadge
-import com.vedic.app.core.ui.VedicEmptyState
-import com.vedic.app.core.ui.VedicSurfaceCard
+import com.vedic.app.feature.settings.SettingsRouteScreen
 import dev.chrisbanes.haze.hazeSource
 
 private data class TopLevelTabSpec(
+    val id: String,
     val route: VedicTopLevelRoute,
     val label: String,
     val icon: ImageVector,
 )
 
 private val topLevelTabSpecs = listOf(
-    TopLevelTabSpec(VedicTopLevelRoute.Home, "Home", Icons.Outlined.Home),
-    TopLevelTabSpec(VedicTopLevelRoute.Library, "Library", Icons.AutoMirrored.Outlined.LibraryBooks),
-    TopLevelTabSpec(VedicTopLevelRoute.Search, "Search", Icons.Outlined.Search),
-    TopLevelTabSpec(VedicTopLevelRoute.Notes, "Notes", Icons.Outlined.Book),
-    TopLevelTabSpec(VedicTopLevelRoute.Ai, "AI", Icons.Outlined.AutoAwesome),
+    TopLevelTabSpec("home", VedicTopLevelRoute.Home, "Home", Icons.Outlined.Home),
+    TopLevelTabSpec("library", VedicTopLevelRoute.Library, "Library", Icons.AutoMirrored.Outlined.LibraryBooks),
+    TopLevelTabSpec("search", VedicTopLevelRoute.Search, "Search", Icons.Outlined.Search),
+    TopLevelTabSpec("notes", VedicTopLevelRoute.Notes, "Notes", Icons.Outlined.Book),
+    TopLevelTabSpec("ai", VedicTopLevelRoute.Ai, "AI", Icons.Outlined.AutoAwesome),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VedicAppShell(
     navigator: VedicNavigator,
-    uiState: AppShellUiState,
-    onSelectDesignStyle: (DesignStyle) -> Unit,
-    onSelectThemePreset: (ThemePreset) -> Unit,
-    onSelectAppearanceMode: (AppearanceMode) -> Unit,
-    onToggleReduceTransparency: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backdrop = LocalVedicLayerBackdrop.current
@@ -106,30 +92,25 @@ fun VedicAppShell(
         colors = listOf(
             MaterialTheme.colorScheme.background,
             MaterialTheme.colorScheme.surfaceContainerLowest,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f),
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
         ),
     )
 
     val sourceModifier = Modifier
         .fillMaxSize()
+        .background(MaterialTheme.colorScheme.background)
         .background(backgroundBrush)
         .let { base -> if (backdrop != null) base.layerBackdrop(backdrop) else base }
         .let { base -> if (hazeState != null) base.hazeSource(hazeState) else base }
 
-    NavigationSuiteScaffold(
-        modifier = modifier,
-        navigationSuiteItems = {
-            topLevelTabSpecs.forEach { tab ->
-                item(
-                    selected = navigator.currentTopLevelRoute == tab.route,
-                    onClick = { navigator.selectTab(tab.route) },
-                    icon = { Icon(tab.icon, contentDescription = null) },
-                    label = { Text(tab.label) },
-                )
-            }
-        },
-    ) {
-        Box(modifier = sourceModifier) {
+    val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, it.label, it.icon) }
+    val selectedTabId = topLevelTabSpecs.firstOrNull {
+        it.route == navigator.currentTopLevelRoute
+    }?.id ?: "home"
+    val showTopLevelChrome = navigator.activeBackStack.size <= 1
+
+    val navDisplayContent: @Composable (Modifier) -> Unit = { containerModifier ->
+        Box(modifier = containerModifier) {
             NavDisplay(
                 backStack = navigator.activeBackStack,
                 onBack = { navigator.goBack() },
@@ -222,18 +203,68 @@ fun VedicAppShell(
                         )
                     }
                     entry<PersonalisationRoute> {
-                        PersonalisationFoundationScreen(
-                            uiState = uiState,
-                            effectiveStyle = effectiveStyle,
-                            onBack = { navigator.goBack() },
-                            onSelectDesignStyle = onSelectDesignStyle,
-                            onSelectThemePreset = onSelectThemePreset,
-                            onSelectAppearanceMode = onSelectAppearanceMode,
-                            onToggleReduceTransparency = onToggleReduceTransparency,
-                        )
+                        SettingsRouteScreen(onBack = { navigator.goBack() })
                     }
                 },
             )
+        }
+    }
+
+    if (effectiveStyle == DesignStyle.MATERIAL_EXPRESSIVE) {
+        CompositionLocalProvider(LocalVedicFloatingNavBottomPadding provides 0.dp) {
+            NavigationSuiteScaffold(
+                modifier = modifier,
+                navigationSuiteItems = {
+                    topLevelTabSpecs.forEach { tab ->
+                        item(
+                            selected = navigator.currentTopLevelRoute == tab.route,
+                            onClick = { navigator.selectTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                },
+            ) {
+                navDisplayContent(sourceModifier)
+            }
+        }
+    } else {
+        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+            val isWideWindow = maxWidth >= 600.dp
+            val bottomOverlapPadding = if (!isWideWindow && showTopLevelChrome) 92.dp else 0.dp
+            val startRailPadding = if (isWideWindow && showTopLevelChrome) 104.dp else 0.dp
+
+            CompositionLocalProvider(
+                LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    navDisplayContent(
+                        sourceModifier.padding(start = startRailPadding),
+                    )
+                    if (showTopLevelChrome) {
+                        val onSelectId: (String) -> Unit = { id ->
+                            topLevelTabSpecs.firstOrNull { it.id == id }?.let {
+                                navigator.selectTab(it.route)
+                            }
+                        }
+                        if (isWideWindow) {
+                            VedicFloatingGlassSideRail(
+                                items = navItems,
+                                selectedId = selectedTabId,
+                                onSelect = onSelectId,
+                                modifier = Modifier.align(Alignment.CenterStart),
+                            )
+                        } else {
+                            VedicFloatingGlassBottomBar(
+                                items = navItems,
+                                selectedId = selectedTabId,
+                                onSelect = onSelectId,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -247,131 +278,27 @@ private fun SectionFoundationScreen(
     onOpenPersonalisation: () -> Unit,
 ) {
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                actions = {
-                    IconButton(onClick = onOpenPersonalisation) {
-                        Icon(Icons.Outlined.Palette, contentDescription = "Personalisation")
-                    }
-                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
-    ) { innerPadding ->
-        VedicEmptyState(
-            title = statusTitle,
-            description = description,
-            actionLabel = "Open Theme & Design Engine",
-            onActionClick = onOpenPersonalisation,
-            modifier = Modifier.padding(innerPadding),
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun PersonalisationFoundationScreen(
-    uiState: AppShellUiState,
-    effectiveStyle: DesignStyle,
-    onBack: () -> Unit,
-    onSelectDesignStyle: (DesignStyle) -> Unit,
-    onSelectThemePreset: (ThemePreset) -> Unit,
-    onSelectAppearanceMode: (AppearanceMode) -> Unit,
-    onToggleReduceTransparency: (Boolean) -> Unit,
-) {
-    Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = { Text("Design Engine & Themes") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp),
         ) {
-            item(key = "style-picker", contentType = "picker") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("UI Design Style (Effective: ${effectiveStyle.displayName})", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DesignStyle.entries.forEach { style ->
-                            FilterChip(
-                                selected = uiState.themeConfig.designStyle == style,
-                                onClick = { onSelectDesignStyle(style) },
-                                label = { Text(style.displayName) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "appearance-picker", contentType = "picker") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("Appearance Mode", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppearanceMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = uiState.themeConfig.appearanceMode == mode,
-                                onClick = { onSelectAppearanceMode(mode) },
-                                label = { Text(mode.displayName) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "palette-picker", contentType = "picker") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("Colour Palettes", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemePreset.entries.forEach { preset ->
-                            FilterChip(
-                                selected = uiState.themeConfig.themePreset == preset,
-                                onClick = { onSelectThemePreset(preset) },
-                                label = { Text(preset.displayName) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "a11y-transparency", contentType = "toggle") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Reduce Transparency", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Forces opaque Material 3 Expressive surfaces over Glass blur effects",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = uiState.themeConfig.reduceTransparency,
-                            onCheckedChange = onToggleReduceTransparency,
-                        )
-                    }
-                }
+            VedicEmptyState(
+                title = statusTitle,
+                description = description,
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onOpenPersonalisation) {
+                Text("Open Appearance & Settings")
             }
         }
     }

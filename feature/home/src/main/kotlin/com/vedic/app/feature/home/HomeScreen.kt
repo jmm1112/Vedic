@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.VedicScriptFonts
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicSurfaceCard
@@ -96,11 +97,17 @@ fun HomeRouteScreen(
         }
 
         val scripture = uiState.primaryScripture
+        val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 16.dp + floatingBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Sacred Hero Header inspired by dark amber manuscript motif

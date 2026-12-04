@@ -6,14 +6,90 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.ThemePreset
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 object VedicPalettes {
+
+    private data class PaletteProfile(
+        val primarySeed: Color,
+        val secondarySeed: Color,
+        val tertiarySeed: Color,
+        val neutralTint: Color,
+        val chromaScale: Float = 1f,
+    )
+
+    private val profiles: Map<ThemePreset, PaletteProfile> = mapOf(
+        ThemePreset.SAFFRON to PaletteProfile(
+            primarySeed = Color(0xFFC85A17),
+            secondarySeed = Color(0xFF7B573C),
+            tertiarySeed = Color(0xFF286958),
+            neutralTint = Color(0xFF9C7A5B),
+        ),
+        ThemePreset.SACRED_GOLD to PaletteProfile(
+            primarySeed = Color(0xFF9E6B08),
+            secondarySeed = Color(0xFF6F5C39),
+            tertiarySeed = Color(0xFF3E6856),
+            neutralTint = Color(0xFF9C895D),
+        ),
+        ThemePreset.MAROON to PaletteProfile(
+            primarySeed = Color(0xFF7B1E2B),
+            secondarySeed = Color(0xFF78565A),
+            tertiarySeed = Color(0xFF7A592F),
+            neutralTint = Color(0xFF8C666B),
+        ),
+        ThemePreset.LOTUS_PINK to PaletteProfile(
+            primarySeed = Color(0xFFAD3168),
+            secondarySeed = Color(0xFF765665),
+            tertiarySeed = Color(0xFF6B5C3E),
+            neutralTint = Color(0xFF936D7E),
+        ),
+        ThemePreset.EMERALD_GREEN to PaletteProfile(
+            primarySeed = Color(0xFF1B6B4F),
+            secondarySeed = Color(0xFF4B665A),
+            tertiarySeed = Color(0xFF3A627A),
+            neutralTint = Color(0xFF5D7F70),
+        ),
+        ThemePreset.KRISHNA_BLUE to PaletteProfile(
+            primarySeed = Color(0xFF1D5C96),
+            secondarySeed = Color(0xFF4F6074),
+            tertiarySeed = Color(0xFF6B577B),
+            neutralTint = Color(0xFF60748B),
+        ),
+        ThemePreset.HIMALAYAN_WHITE to PaletteProfile(
+            primarySeed = Color(0xFF475569),
+            secondarySeed = Color(0xFF5A6577),
+            tertiarySeed = Color(0xFF3F6575),
+            neutralTint = Color(0xFF78869B),
+            chromaScale = 0.55f,
+        ),
+        ThemePreset.SANDALWOOD to PaletteProfile(
+            primarySeed = Color(0xFF8A5A36),
+            secondarySeed = Color(0xFF735A46),
+            tertiarySeed = Color(0xFF4A6852),
+            neutralTint = Color(0xFF94775E),
+        ),
+        ThemePreset.ROYAL_INDIGO to PaletteProfile(
+            primarySeed = Color(0xFF3F3D8F),
+            secondarySeed = Color(0xFF5A5878),
+            tertiarySeed = Color(0xFF784E70),
+            neutralTint = Color(0xFF66648D),
+        ),
+        ThemePreset.MONOCHROME to PaletteProfile(
+            primarySeed = Color(0xFF262626),
+            secondarySeed = Color(0xFF525252),
+            tertiarySeed = Color(0xFF404040),
+            neutralTint = Color(0xFF737373),
+            chromaScale = 0f,
+        ),
+    )
 
     fun resolveColorScheme(
         context: Context,
@@ -21,6 +97,7 @@ object VedicPalettes {
         appearanceMode: AppearanceMode,
         systemDark: Boolean,
         customSeedArgb: Long,
+        sdkInt: Int = Build.VERSION.SDK_INT,
     ): ColorScheme {
         val isDark = when (appearanceMode) {
             AppearanceMode.FOLLOW_SYSTEM -> systemDark
@@ -31,199 +108,333 @@ object VedicPalettes {
 
         val baseScheme = when (preset) {
             ThemePreset.MATERIAL_YOU -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (sdkInt >= Build.VERSION_CODES.S) {
                     if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 } else {
-                    schemeFromSeed(Color(ThemePreset.SAFFRON.seedHex), isDark)
+                    schemeForPreset(ThemePreset.SAFFRON, isDark, customSeedArgb)
                 }
             }
-            ThemePreset.SAFFRON -> if (isDark) SaffronDark else SaffronLight
-            ThemePreset.MONOCHROME -> if (isDark) MonochromeDark else MonochromeLight
-            ThemePreset.CUSTOM -> schemeFromSeed(Color(customSeedArgb), isDark)
-            else -> schemeFromSeed(Color(preset.seedHex), isDark)
+            else -> schemeForPreset(preset, isDark, customSeedArgb)
         }
 
         return if (isAmoled) {
-            baseScheme.copy(
-                background = Color.Black,
-                surface = Color.Black,
-                surfaceDim = Color.Black,
-                surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = Color(0xFF0A0A0D),
-                surfaceContainer = Color(0xFF121216),
-                surfaceContainerHigh = Color(0xFF1A1A20),
-                surfaceContainerHighest = Color(0xFF22222A),
-                surfaceBright = Color(0xFF282830),
-                outlineVariant = Color(0xFF2C2C34),
-            )
+            applyAmoledOverlay(baseScheme)
         } else {
             baseScheme
         }
     }
 
-    private fun schemeFromSeed(seed: Color, isDark: Boolean): ColorScheme {
-        val secondarySeed = lerp(seed, Color(0xFF6B5B45), 0.45f)
-        val tertiarySeed = lerp(seed, Color(0xFF2E6F5E), 0.55f)
-        return if (isDark) {
-            val primary = lerp(seed, Color.White, 0.45f)
-            val onPrimary = lerp(seed, Color.Black, 0.72f)
-            val primaryContainer = lerp(seed, Color.Black, 0.42f)
-            val onPrimaryContainer = lerp(seed, Color.White, 0.85f)
-            darkColorScheme(
+    /**
+     * Pure-Kotlin theme resolution suitable for deterministic screenshot rendering
+     * and JVM contrast audits across all presets, dark/light, and AMOLED modes.
+     */
+    fun schemeForPreset(
+        preset: ThemePreset,
+        isDark: Boolean,
+        customSeedArgb: Long = preset.seedHex,
+        isAmoled: Boolean = false,
+    ): ColorScheme {
+        val profile = when (preset) {
+            ThemePreset.CUSTOM -> deriveCustomProfile(Color(customSeedArgb.toInt()))
+            ThemePreset.MATERIAL_YOU -> profiles.getValue(ThemePreset.SAFFRON)
+            else -> profiles[preset] ?: profiles.getValue(ThemePreset.SAFFRON)
+        }
+        val scheme = buildAccessibleScheme(profile = profile, isDark = isDark)
+        return if (isAmoled) applyAmoledOverlay(scheme) else scheme
+    }
+
+    private fun deriveCustomProfile(seed: Color): PaletteProfile {
+        val (h, s, _) = rgbToHsl(seed)
+        val dampedSat = s.coerceIn(0.18f, 0.85f)
+        return PaletteProfile(
+            primarySeed = hslToColor(h, max(s, 0.25f), 0.44f),
+            secondarySeed = hslToColor((h + 28f) % 360f, dampedSat * 0.65f, 0.44f),
+            tertiarySeed = hslToColor((h + 150f) % 360f, dampedSat * 0.7f, 0.42f),
+            neutralTint = hslToColor(h, min(dampedSat, 0.28f), 0.55f),
+            chromaScale = if (s < 0.08f) 0f else 1f,
+        )
+    }
+
+    private fun applyAmoledOverlay(base: ColorScheme): ColorScheme {
+        val pureBlack = Color.Black
+        val onSurface = ensureContrastOn(pureBlack, base.onSurface, preferDark = false, minRatio = 10.0)
+        val onVariant = ensureContrastOn(
+            Color(0xFF1A1A20),
+            base.onSurfaceVariant,
+            preferDark = false,
+            minRatio = 5.0,
+        )
+        return base.copy(
+            background = pureBlack,
+            onBackground = onSurface,
+            surface = pureBlack,
+            onSurface = onSurface,
+            onSurfaceVariant = onVariant,
+            surfaceDim = pureBlack,
+            surfaceContainerLowest = pureBlack,
+            surfaceContainerLow = Color(0xFF0A0A0D),
+            surfaceContainer = Color(0xFF121216),
+            surfaceContainerHigh = Color(0xFF1A1A20),
+            surfaceContainerHighest = Color(0xFF23232B),
+            surfaceBright = Color(0xFF292932),
+            outlineVariant = Color(0xFF2E2E37),
+        )
+    }
+
+    private fun buildAccessibleScheme(profile: PaletteProfile, isDark: Boolean): ColorScheme {
+        val neutralWeight = 0.08f * profile.chromaScale
+        val (neutralH, neutralS, _) = rgbToHsl(profile.neutralTint)
+
+        if (!isDark) {
+            val background = lerp(Color(0xFFFCFAF7), hslToColor(neutralH, neutralS, 0.96f), neutralWeight * 2.2f)
+            val surface = background
+            val surfaceLowest = Color.White
+            val surfaceLow = lerp(Color(0xFFF6F2EC), hslToColor(neutralH, neutralS, 0.93f), neutralWeight * 2.4f)
+            val surfaceContainer = lerp(Color(0xFFEFE9E0), hslToColor(neutralH, neutralS, 0.89f), neutralWeight * 2.6f)
+            val surfaceHigh = lerp(Color(0xFFE8E0D4), hslToColor(neutralH, neutralS, 0.85f), neutralWeight * 2.8f)
+            val surfaceHighest = lerp(Color(0xFFE0D7C8), hslToColor(neutralH, neutralS, 0.81f), neutralWeight * 3.0f)
+            val surfaceVariant = lerp(Color(0xFFE5DDD2), hslToColor(neutralH, neutralS, 0.84f), neutralWeight * 2.8f)
+
+            val onSurface = ensureContrastOn(surfaceHighest, Color(0xFF1B1917), preferDark = true, minRatio = 7.0)
+            val onSurfaceVariant = ensureContrastOn(surfaceHighest, Color(0xFF47423B), preferDark = true, minRatio = 4.8)
+
+            val primary = tuneLightAccent(profile.primarySeed, surfaceContainer, minBgRatio = 3.2)
+            val onPrimary = bestOnColor(primary, minRatio = 4.8)
+            val primaryContainer = hslTint(profile.primarySeed, lightness = 0.90f, maxSat = if (profile.chromaScale == 0f) 0f else 0.55f)
+            val onPrimaryContainer = ensureContrastOn(primaryContainer, hslTint(profile.primarySeed, lightness = 0.16f), preferDark = true, minRatio = 6.0)
+
+            val secondary = tuneLightAccent(profile.secondarySeed, surfaceContainer, minBgRatio = 3.0)
+            val onSecondary = bestOnColor(secondary, minRatio = 4.8)
+            val secondaryContainer = hslTint(profile.secondarySeed, lightness = 0.91f, maxSat = if (profile.chromaScale == 0f) 0f else 0.40f)
+            val onSecondaryContainer = ensureContrastOn(secondaryContainer, hslTint(profile.secondarySeed, lightness = 0.17f), preferDark = true, minRatio = 6.0)
+
+            val tertiary = tuneLightAccent(profile.tertiarySeed, surfaceContainer, minBgRatio = 3.0)
+            val onTertiary = bestOnColor(tertiary, minRatio = 4.8)
+            val tertiaryContainer = hslTint(profile.tertiarySeed, lightness = 0.90f, maxSat = if (profile.chromaScale == 0f) 0f else 0.45f)
+            val onTertiaryContainer = ensureContrastOn(tertiaryContainer, hslTint(profile.tertiarySeed, lightness = 0.16f), preferDark = true, minRatio = 6.0)
+
+            val error = Color(0xFFB3261E)
+            val onError = Color.White
+            val errorContainer = Color(0xFFF9DEDC)
+            val onErrorContainer = Color(0xFF410E0B)
+
+            return lightColorScheme(
                 primary = primary,
                 onPrimary = onPrimary,
                 primaryContainer = primaryContainer,
                 onPrimaryContainer = onPrimaryContainer,
-                secondary = lerp(secondarySeed, Color.White, 0.45f),
-                onSecondary = lerp(secondarySeed, Color.Black, 0.72f),
-                secondaryContainer = lerp(secondarySeed, Color.Black, 0.45f),
-                onSecondaryContainer = lerp(secondarySeed, Color.White, 0.85f),
-                tertiary = lerp(tertiarySeed, Color.White, 0.45f),
-                onTertiary = lerp(tertiarySeed, Color.Black, 0.72f),
-                tertiaryContainer = lerp(tertiarySeed, Color.Black, 0.45f),
-                onTertiaryContainer = lerp(tertiarySeed, Color.White, 0.85f),
-                background = Color(0xFF151311),
-                onBackground = Color(0xFFEDE8E1),
-                surface = Color(0xFF151311),
-                onSurface = Color(0xFFEDE8E1),
-                surfaceContainerLowest = Color(0xFF0F0E0C),
-                surfaceContainerLow = Color(0xFF1D1A17),
-                surfaceContainer = Color(0xFF231F1C),
-                surfaceContainerHigh = Color(0xFF2D2824),
-                surfaceContainerHighest = Color(0xFF38322D),
-                outline = Color(0xFF9C8F84),
-                outlineVariant = Color(0xFF4C433B),
+                secondary = secondary,
+                onSecondary = onSecondary,
+                secondaryContainer = secondaryContainer,
+                onSecondaryContainer = onSecondaryContainer,
+                tertiary = tertiary,
+                onTertiary = onTertiary,
+                tertiaryContainer = tertiaryContainer,
+                onTertiaryContainer = onTertiaryContainer,
+                background = background,
+                onBackground = onSurface,
+                surface = surface,
+                onSurface = onSurface,
+                surfaceVariant = surfaceVariant,
+                onSurfaceVariant = onSurfaceVariant,
+                surfaceContainerLowest = surfaceLowest,
+                surfaceContainerLow = surfaceLow,
+                surfaceContainer = surfaceContainer,
+                surfaceContainerHigh = surfaceHigh,
+                surfaceContainerHighest = surfaceHighest,
+                outline = ensureContrastOn(surfaceContainer, Color(0xFF776F66), preferDark = true, minRatio = 3.2),
+                outlineVariant = lerp(Color(0xFFD0C7BC), hslToColor(neutralH, neutralS, 0.78f), neutralWeight * 2f),
+                error = error,
+                onError = onError,
+                errorContainer = errorContainer,
+                onErrorContainer = onErrorContainer,
             )
         } else {
-            expressiveLightColorScheme().copy(
-                primary = seed,
-                onPrimary = Color.White,
-                primaryContainer = lerp(seed, Color.White, 0.82f),
-                onPrimaryContainer = lerp(seed, Color.Black, 0.65f),
-                secondary = secondarySeed,
-                onSecondary = Color.White,
-                secondaryContainer = lerp(secondarySeed, Color.White, 0.84f),
-                onSecondaryContainer = lerp(secondarySeed, Color.Black, 0.65f),
-                tertiary = tertiarySeed,
-                onTertiary = Color.White,
-                tertiaryContainer = lerp(tertiarySeed, Color.White, 0.84f),
-                onTertiaryContainer = lerp(tertiarySeed, Color.Black, 0.65f),
-                background = Color(0xFFFBF7F0),
-                onBackground = Color(0xFF1D1A16),
-                surface = Color(0xFFFBF7F0),
-                onSurface = Color(0xFF1D1A16),
-                surfaceContainerLowest = Color(0xFFFFFFFF),
-                surfaceContainerLow = Color(0xFFF6EFE4),
-                surfaceContainer = Color(0xFFF0E7D9),
-                surfaceContainerHigh = Color(0xFFE9DECE),
-                surfaceContainerHighest = Color(0xFFE1D5C3),
-                outline = Color(0xFF847566),
-                outlineVariant = Color(0xFFD5C6B5),
+            val background = lerp(Color(0xFF131210), hslToColor(neutralH, neutralS, 0.08f), neutralWeight * 2.5f)
+            val surface = background
+            val surfaceLowest = lerp(Color(0xFF0C0B0A), hslToColor(neutralH, neutralS, 0.05f), neutralWeight * 2.2f)
+            val surfaceLow = lerp(Color(0xFF1A1815), hslToColor(neutralH, neutralS, 0.11f), neutralWeight * 2.6f)
+            val surfaceContainer = lerp(Color(0xFF211E1A), hslToColor(neutralH, neutralS, 0.14f), neutralWeight * 2.8f)
+            val surfaceHigh = lerp(Color(0xFF2B2722), hslToColor(neutralH, neutralS, 0.18f), neutralWeight * 3.0f)
+            val surfaceHighest = lerp(Color(0xFF35302B), hslToColor(neutralH, neutralS, 0.22f), neutralWeight * 3.0f)
+            val surfaceVariant = surfaceHigh
+
+            val onSurface = ensureContrastOn(surfaceHighest, Color(0xFFEFECE8), preferDark = false, minRatio = 7.0)
+            val onSurfaceVariant = ensureContrastOn(surfaceHighest, Color(0xFFCFC7BE), preferDark = false, minRatio = 4.8)
+
+            val primary = tuneDarkAccent(profile.primarySeed, surfaceContainer, minBgRatio = 4.8)
+            val onPrimary = bestOnColor(primary, minRatio = 4.8)
+            val primaryContainer = hslTint(profile.primarySeed, lightness = 0.25f, maxSat = if (profile.chromaScale == 0f) 0f else 0.58f)
+            val onPrimaryContainer = ensureContrastOn(primaryContainer, hslTint(profile.primarySeed, lightness = 0.92f), preferDark = false, minRatio = 6.0)
+
+            val secondary = tuneDarkAccent(profile.secondarySeed, surfaceContainer, minBgRatio = 4.6)
+            val onSecondary = bestOnColor(secondary, minRatio = 4.8)
+            val secondaryContainer = hslTint(profile.secondarySeed, lightness = 0.24f, maxSat = if (profile.chromaScale == 0f) 0f else 0.42f)
+            val onSecondaryContainer = ensureContrastOn(secondaryContainer, hslTint(profile.secondarySeed, lightness = 0.91f), preferDark = false, minRatio = 6.0)
+
+            val tertiary = tuneDarkAccent(profile.tertiarySeed, surfaceContainer, minBgRatio = 4.6)
+            val onTertiary = bestOnColor(tertiary, minRatio = 4.8)
+            val tertiaryContainer = hslTint(profile.tertiarySeed, lightness = 0.25f, maxSat = if (profile.chromaScale == 0f) 0f else 0.45f)
+            val onTertiaryContainer = ensureContrastOn(tertiaryContainer, hslTint(profile.tertiarySeed, lightness = 0.91f), preferDark = false, minRatio = 6.0)
+
+            val error = Color(0xFFF2B8B5)
+            val onError = Color(0xFF601410)
+            val errorContainer = Color(0xFF8C1D18)
+            val onErrorContainer = Color(0xFFF9DEDC)
+
+            return darkColorScheme(
+                primary = primary,
+                onPrimary = onPrimary,
+                primaryContainer = primaryContainer,
+                onPrimaryContainer = onPrimaryContainer,
+                secondary = secondary,
+                onSecondary = onSecondary,
+                secondaryContainer = secondaryContainer,
+                onSecondaryContainer = onSecondaryContainer,
+                tertiary = tertiary,
+                onTertiary = onTertiary,
+                tertiaryContainer = tertiaryContainer,
+                onTertiaryContainer = onTertiaryContainer,
+                background = background,
+                onBackground = onSurface,
+                surface = surface,
+                onSurface = onSurface,
+                surfaceVariant = surfaceVariant,
+                onSurfaceVariant = onSurfaceVariant,
+                surfaceContainerLowest = surfaceLowest,
+                surfaceContainerLow = surfaceLow,
+                surfaceContainer = surfaceContainer,
+                surfaceContainerHigh = surfaceHigh,
+                surfaceContainerHighest = surfaceHighest,
+                outline = ensureContrastOn(surfaceContainer, Color(0xFF9E948A), preferDark = false, minRatio = 3.2),
+                outlineVariant = surfaceHigh,
+                error = error,
+                onError = onError,
+                errorContainer = errorContainer,
+                onErrorContainer = onErrorContainer,
             )
         }
     }
 
-    private val SaffronLight: ColorScheme = lightColorScheme(
-        primary = Color(0xFFAC4A12),
-        onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFFBE1D1),
-        onPrimaryContainer = Color(0xFF341200),
-        secondary = Color(0xFF745845),
-        onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFF2E2D7),
-        onSecondaryContainer = Color(0xFF2A180D),
-        tertiary = Color(0xFF2A6957),
-        onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFD4EFE5),
-        onTertiaryContainer = Color(0xFF0A2A20),
-        background = Color(0xFFFBF7F0),
-        onBackground = Color(0xFF1F1B16),
-        surface = Color(0xFFFBF7F0),
-        onSurface = Color(0xFF1F1B16),
-        surfaceVariant = Color(0xFFEBE0D3),
-        onSurfaceVariant = Color(0xFF4F453B),
-        surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF6EFE4),
-        surfaceContainer = Color(0xFFF0E7D9),
-        surfaceContainerHigh = Color(0xFFEAE0D0),
-        surfaceContainerHighest = Color(0xFFE3D7C5),
-        outline = Color(0xFF817467),
-        outlineVariant = Color(0xFFD2C4B4),
-        error = Color(0xFFB3261E),
-        onError = Color(0xFFFFFFFF),
-        errorContainer = Color(0xFFF9DEDC),
-        onErrorContainer = Color(0xFF410E0B),
-    )
+    private fun tuneLightAccent(seed: Color, containerBg: Color, minBgRatio: Double): Color {
+        val (h, s, l) = rgbToHsl(seed)
+        var candidateL = l.coerceIn(0.14f, 0.44f)
+        var candidate = hslToColor(h, s, candidateL)
+        repeat(24) {
+            val bgOk = contrastRatio(candidate, containerBg) >= minBgRatio
+            val textOk = max(contrastRatio(Color.White, candidate), contrastRatio(Color(0xFF14110F), candidate)) >= 4.8
+            if (bgOk && textOk) return candidate
+            candidateL = (candidateL - 0.025f).coerceAtLeast(0.08f)
+            candidate = hslToColor(h, s, candidateL)
+        }
+        return candidate
+    }
 
-    private val SaffronDark: ColorScheme = darkColorScheme(
-        primary = Color(0xFFFFB58B),
-        onPrimary = Color(0xFF562000),
-        primaryContainer = Color(0xFF7A3106),
-        onPrimaryContainer = Color(0xFFFFDCC8),
-        secondary = Color(0xFFE2C0AA),
-        onSecondary = Color(0xFF412B1D),
-        secondaryContainer = Color(0xFF5A4131),
-        onSecondaryContainer = Color(0xFFFFEDE1),
-        tertiary = Color(0xFF9CD3BE),
-        onTertiary = Color(0xFF05382B),
-        tertiaryContainer = Color(0xFF1A5142),
-        onTertiaryContainer = Color(0xFFBDF0DC),
-        background = Color(0xFF16130F),
-        onBackground = Color(0xFFECE2D8),
-        surface = Color(0xFF16130F),
-        onSurface = Color(0xFFECE2D8),
-        surfaceVariant = Color(0xFF4D443B),
-        onSurfaceVariant = Color(0xFFD0C3B7),
-        surfaceContainerLowest = Color(0xFF100E0B),
-        surfaceContainerLow = Color(0xFF1E1A15),
-        surfaceContainer = Color(0xFF231F19),
-        surfaceContainerHigh = Color(0xFF2E2923),
-        surfaceContainerHighest = Color(0xFF39332C),
-        outline = Color(0xFF998C80),
-        outlineVariant = Color(0xFF4D443B),
-        error = Color(0xFFF2B8B5),
-        onError = Color(0xFF601410),
-        errorContainer = Color(0xFF8C1D18),
-        onErrorContainer = Color(0xFFF9DEDC),
-    )
+    private fun tuneDarkAccent(seed: Color, containerBg: Color, minBgRatio: Double): Color {
+        val (h, s, _) = rgbToHsl(seed)
+        var candidateL = 0.74f
+        var candidate = hslToColor(h, min(s, 0.85f), candidateL)
+        repeat(20) {
+            val bgOk = contrastRatio(candidate, containerBg) >= minBgRatio
+            val textOk = max(contrastRatio(Color.White, candidate), contrastRatio(Color(0xFF11100E), candidate)) >= 4.8
+            if (bgOk && textOk) return candidate
+            candidateL = (candidateL + 0.02f).coerceAtMost(0.92f)
+            candidate = hslToColor(h, min(s, 0.85f), candidateL)
+        }
+        return candidate
+    }
 
-    private val MonochromeLight: ColorScheme = lightColorScheme(
-        primary = Color(0xFF1F1F1F),
-        onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFE4E4E4),
-        onPrimaryContainer = Color(0xFF141414),
-        secondary = Color(0xFF525252),
-        onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFEAEAEA),
-        onSecondaryContainer = Color(0xFF1A1A1A),
-        background = Color(0xFFFAFAFA),
-        onBackground = Color(0xFF141414),
-        surface = Color(0xFFFAFAFA),
-        onSurface = Color(0xFF141414),
-        surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF4F4F4),
-        surfaceContainer = Color(0xFFEEEEEE),
-        surfaceContainerHigh = Color(0xFFE6E6E6),
-        surfaceContainerHighest = Color(0xFFDFDFDF),
-    )
+    private fun bestOnColor(bg: Color, minRatio: Double): Color {
+        val (h, s, _) = rgbToHsl(bg)
+        val darkInk = hslToColor(h, min(s, 0.45f), 0.10f)
+        val white = Color.White
+        val darkContrast = contrastRatio(darkInk, bg)
+        val lightContrast = contrastRatio(white, bg)
+        return when {
+            lightContrast >= minRatio && lightContrast >= darkContrast -> white
+            darkContrast >= minRatio -> darkInk
+            lightContrast >= darkContrast -> white
+            else -> Color(0xFF0A0A0A)
+        }
+    }
 
-    private val MonochromeDark: ColorScheme = darkColorScheme(
-        primary = Color(0xFFE5E5E5),
-        onPrimary = Color(0xFF171717),
-        primaryContainer = Color(0xFF333333),
-        onPrimaryContainer = Color(0xFFF5F5F5),
-        secondary = Color(0xFFBDBDBD),
-        onSecondary = Color(0xFF1F1F1F),
-        secondaryContainer = Color(0xFF2B2B2B),
-        onSecondaryContainer = Color(0xFFE0E0E0),
-        background = Color(0xFF121212),
-        onBackground = Color(0xFFEDEDED),
-        surface = Color(0xFF121212),
-        onSurface = Color(0xFFEDEDED),
-        surfaceContainerLowest = Color(0xFF0A0A0A),
-        surfaceContainerLow = Color(0xFF1A1A1A),
-        surfaceContainer = Color(0xFF202020),
-        surfaceContainerHigh = Color(0xFF2A2A2A),
-        surfaceContainerHighest = Color(0xFF343434),
-    )
+    private fun ensureContrastOn(
+        bg: Color,
+        candidate: Color,
+        preferDark: Boolean,
+        minRatio: Double,
+    ): Color {
+        if (contrastRatio(candidate, bg) >= minRatio) return candidate
+        val (h, s, l) = rgbToHsl(candidate)
+        var stepL = l
+        repeat(40) {
+            stepL = if (preferDark) (stepL - 0.03f).coerceAtLeast(0f) else (stepL + 0.03f).coerceAtMost(1f)
+            val trial = hslToColor(h, s * 0.75f, stepL)
+            if (contrastRatio(trial, bg) >= minRatio) return trial
+        }
+        return if (preferDark) Color(0xFF090909) else Color.White
+    }
+
+    private fun hslTint(seed: Color, lightness: Float, maxSat: Float = 0.75f): Color {
+        val (h, s, _) = rgbToHsl(seed)
+        return hslToColor(h, min(s, maxSat), lightness.coerceIn(0f, 1f))
+    }
+
+    fun contrastRatio(foreground: Color, background: Color): Double {
+        val l1 = relativeLuminance(foreground)
+        val l2 = relativeLuminance(background)
+        val lighter = max(l1, l2)
+        val darker = min(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    fun relativeLuminance(color: Color): Double {
+        fun linearize(channel: Float): Double {
+            val c = channel.toDouble().coerceIn(0.0, 1.0)
+            return if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * linearize(color.red) +
+            0.7152 * linearize(color.green) +
+            0.0722 * linearize(color.blue)
+    }
+
+    private fun rgbToHsl(color: Color): Triple<Float, Float, Float> {
+        val r = color.red.coerceIn(0f, 1f)
+        val g = color.green.coerceIn(0f, 1f)
+        val b = color.blue.coerceIn(0f, 1f)
+        val maxC = max(r, max(g, b))
+        val minC = min(r, min(g, b))
+        val l = (maxC + minC) / 2f
+        if (maxC == minC) return Triple(0f, 0f, l)
+        val d = maxC - minC
+        val s = if (l > 0.5f) d / (2f - maxC - minC) else d / (maxC + minC)
+        val h = when (maxC) {
+            r -> ((g - b) / d + (if (g < b) 6f else 0f)) * 60f
+            g -> ((b - r) / d + 2f) * 60f
+            else -> ((r - g) / d + 4f) * 60f
+        }
+        return Triple((h + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))
+    }
+
+    private fun hslToColor(hue: Float, saturation: Float, lightness: Float): Color {
+        val h = ((hue % 360f) + 360f) % 360f
+        val s = saturation.coerceIn(0f, 1f)
+        val l = lightness.coerceIn(0f, 1f)
+        val c = (1f - abs(2f * l - 1f)) * s
+        val x = c * (1f - abs((h / 60f) % 2f - 1f))
+        val m = l - c / 2f
+        val (r1, g1, b1) = when {
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        return Color(
+            red = (r1 + m).coerceIn(0f, 1f),
+            green = (g1 + m).coerceIn(0f, 1f),
+            blue = (b1 + m).coerceIn(0f, 1f),
+        )
+    }
 }

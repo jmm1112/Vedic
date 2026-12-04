@@ -115,6 +115,12 @@ data class UserThemeConfig(
 )
 
 @Serializable
+data class UserSecurityConfig(
+    val biometricLockEnabled: Boolean = false,
+    val screenCaptureLockEnabled: Boolean = false,
+)
+
+@Serializable
 data class LanguagePreferences(
     val uiLanguageCode: String = "en",
     val originalDisplayScriptCode: String = "Deva",

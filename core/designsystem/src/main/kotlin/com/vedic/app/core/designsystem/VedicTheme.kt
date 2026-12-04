@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.vedic.app.core.model.AnimationIntensity
@@ -25,6 +26,8 @@ val LocalVedicEffectiveDesignStyle = staticCompositionLocalOf { DesignStyle.MATE
 val LocalVedicLayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 val LocalVedicHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+val LocalVedicFloatingNavBottomPadding = staticCompositionLocalOf { 0.dp }
 
 /**
  * Resolves the effective rendering mode after applying device hardware capabilities

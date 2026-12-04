@@ -1,0 +1,150 @@
+package com.vedic.app.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.AnimationIntensity
+import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.model.LanguagePreferences
+import com.vedic.app.core.model.ReadingSurfaceTheme
+import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.model.UserSecurityConfig
+import com.vedic.app.core.model.UserThemeConfig
+import com.vedic.app.core.model.VedicAppIcon
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class SettingsUiState(
+    val themeConfig: UserThemeConfig = UserThemeConfig(),
+    val securityConfig: UserSecurityConfig = UserSecurityConfig(),
+    val languagePreferences: LanguagePreferences = LanguagePreferences(),
+    val localOnlyAiMode: Boolean = false,
+    val statusBanner: String? = null,
+)
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settingsStore: VedicSettingsStore,
+    private val appIconManager: AppIconManager,
+) : ViewModel() {
+
+    private val statusMessage = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        settingsStore.themeConfig,
+        settingsStore.securityConfig,
+        settingsStore.languagePreferences,
+        settingsStore.localOnlyAiMode,
+        statusMessage,
+    ) { themeConfig, securityConfig, langPrefs, localOnlyAi, status ->
+        SettingsUiState(
+            themeConfig = themeConfig,
+            securityConfig = securityConfig,
+            languagePreferences = langPrefs,
+            localOnlyAiMode = localOnlyAi,
+            statusBanner = status,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SettingsUiState(),
+    )
+
+    fun selectDesignStyle(style: DesignStyle) {
+        viewModelScope.launch {
+            settingsStore.setDesignStyle(style)
+        }
+    }
+
+    fun selectThemePreset(preset: ThemePreset) {
+        viewModelScope.launch {
+            settingsStore.setThemePreset(preset)
+        }
+    }
+
+    fun selectAppearanceMode(mode: AppearanceMode) {
+        viewModelScope.launch {
+            settingsStore.setAppearanceMode(mode)
+        }
+    }
+
+    fun selectReadingSurfaceTheme(surface: ReadingSurfaceTheme) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig { it.copy(readingSurfaceTheme = surface) }
+        }
+    }
+
+    fun setCustomSeedArgb(argb: Long) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig {
+                it.copy(
+                    themePreset = ThemePreset.CUSTOM,
+                    customSeedArgb = argb,
+                )
+            }
+        }
+    }
+
+    fun setCustomSeedHex(rawHex: String): Boolean {
+        val cleaned = rawHex.trim().removePrefix("#").removePrefix("0x").removePrefix("0X")
+        if (cleaned.length != 6 && cleaned.length != 8) return false
+        val parsed = cleaned.toLongOrNull(16) ?: return false
+        val fullArgb = if (cleaned.length == 6) (0xFF000000L or parsed) else parsed
+        setCustomSeedArgb(fullArgb)
+        return true
+    }
+
+    fun setAnimationIntensity(intensity: AnimationIntensity) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig { it.copy(animationIntensity = intensity) }
+        }
+    }
+
+    fun setReduceTransparency(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig { it.copy(reduceTransparency = enabled) }
+        }
+    }
+
+    fun selectAppIcon(icon: VedicAppIcon) {
+        viewModelScope.launch {
+            settingsStore.setAppIcon(icon)
+            runCatching { appIconManager.applyAppIcon(icon) }
+                .onSuccess {
+                    statusMessage.value = "App icon updated to ${icon.displayName}. Your launcher may take a few seconds to refresh."
+                }
+                .onFailure {
+                    statusMessage.value = "Saved ${icon.displayName}, but launcher alias update failed."
+                }
+        }
+    }
+
+    fun setLocalOnlyAiMode(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setLocalOnlyAiMode(enabled)
+        }
+    }
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateSecurityConfig { it.copy(biometricLockEnabled = enabled) }
+        }
+    }
+
+    fun setScreenCaptureLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateSecurityConfig { it.copy(screenCaptureLockEnabled = enabled) }
+        }
+    }
+
+    fun dismissBanner() {
+        statusMessage.value = null
+    }
+}

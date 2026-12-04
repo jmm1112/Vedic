@@ -3,11 +3,14 @@ package com.vedic.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
+import com.vedic.app.core.model.VedicAppIcon
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +23,7 @@ data class AppShellUiState(
     val themeConfig: UserThemeConfig = UserThemeConfig(),
     val languagePreferences: LanguagePreferences = LanguagePreferences(),
     val localOnlyAiMode: Boolean = false,
+    val securityConfig: UserSecurityConfig = UserSecurityConfig(),
 )
 
 @HiltViewModel
@@ -31,11 +35,13 @@ class MainViewModel @Inject constructor(
         settingsStore.themeConfig,
         settingsStore.languagePreferences,
         settingsStore.localOnlyAiMode,
-    ) { themeConfig, langPrefs, localOnlyAi ->
+        settingsStore.securityConfig,
+    ) { themeConfig, langPrefs, localOnlyAi, securityConfig ->
         AppShellUiState(
             themeConfig = themeConfig,
             languagePreferences = langPrefs,
             localOnlyAiMode = localOnlyAi,
+            securityConfig = securityConfig,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -61,6 +67,29 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setCustomSeedArgb(argb: Long) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig {
+                it.copy(
+                    themePreset = ThemePreset.CUSTOM,
+                    customSeedArgb = argb,
+                )
+            }
+        }
+    }
+
+    fun setAnimationIntensity(intensity: AnimationIntensity) {
+        viewModelScope.launch {
+            settingsStore.updateThemeConfig { it.copy(animationIntensity = intensity) }
+        }
+    }
+
+    fun setSelectedAppIcon(icon: VedicAppIcon) {
+        viewModelScope.launch {
+            settingsStore.setAppIcon(icon)
+        }
+    }
+
     fun setReduceTransparency(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.updateThemeConfig { it.copy(reduceTransparency = enabled) }
@@ -70,6 +99,18 @@ class MainViewModel @Inject constructor(
     fun setLocalOnlyAiMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.setLocalOnlyAiMode(enabled)
+        }
+    }
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateSecurityConfig { it.copy(biometricLockEnabled = enabled) }
+        }
+    }
+
+    fun setScreenCaptureLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateSecurityConfig { it.copy(screenCaptureLockEnabled = enabled) }
         }
     }
 }

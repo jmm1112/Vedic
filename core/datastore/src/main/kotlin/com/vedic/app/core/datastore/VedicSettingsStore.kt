@@ -12,6 +12,7 @@ import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.ReaderPreferences
 import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -66,6 +67,25 @@ class VedicSettingsStore @Inject constructor(
 
     val localOnlyAiMode: Flow<Boolean> = context.vedicSettingsDataStore.data.map { prefs ->
         prefs[KEY_LOCAL_ONLY_AI] ?: false
+    }
+
+    val securityConfig: Flow<UserSecurityConfig> = context.vedicSettingsDataStore.data.map { prefs ->
+        val raw = prefs[KEY_SECURITY_CONFIG]
+        if (raw.isNullOrBlank()) {
+            UserSecurityConfig()
+        } else {
+            runCatching { json.decodeFromString<UserSecurityConfig>(raw) }
+                .getOrDefault(UserSecurityConfig())
+        }
+    }
+
+    suspend fun updateSecurityConfig(transform: (UserSecurityConfig) -> UserSecurityConfig) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            val current = prefs[KEY_SECURITY_CONFIG]
+                ?.let { runCatching { json.decodeFromString<UserSecurityConfig>(it) }.getOrNull() }
+                ?: UserSecurityConfig()
+            prefs[KEY_SECURITY_CONFIG] = json.encodeToString(transform(current))
+        }
     }
 
     suspend fun updateThemeConfig(transform: (UserThemeConfig) -> UserThemeConfig) {
@@ -165,5 +185,6 @@ class VedicSettingsStore @Inject constructor(
         val KEY_READER_PREFS = stringPreferencesKey("reader_prefs_json")
         val KEY_SCRIPTURE_READER_OVERRIDES = stringPreferencesKey("scripture_reader_overrides_json")
         val KEY_LOCAL_ONLY_AI = booleanPreferencesKey("local_only_ai_mode")
+        val KEY_SECURITY_CONFIG = stringPreferencesKey("security_config_json")
     }
 }
