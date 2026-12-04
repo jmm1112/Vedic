@@ -108,7 +108,48 @@ class ThemeMatrixScreenshotTest {
             config = UserThemeConfig(
                 designStyle = DesignStyle.MATERIAL_EXPRESSIVE,
                 themePreset = ThemePreset.SACRED_GOLD,
-                appearanceMode = AppearanceMode.AMOLED_BLACK,
+                appearanceMode = AppearanceMode.DARK,
+                amoledDarkEnabled = true,
+            ),
+        )
+    }
+
+    @Test
+    fun m3eSaffronModernFloatingPill() {
+        captureVariant(
+            fileName = "src/test/snapshots/m3e_saffron_modern_pill.png",
+            config = UserThemeConfig(
+                designStyle = DesignStyle.MATERIAL_EXPRESSIVE,
+                navigationBarStyle = com.vedic.app.core.model.NavigationBarStyle.MODERN,
+                themePreset = ThemePreset.SAFFRON,
+                appearanceMode = AppearanceMode.LIGHT,
+            ),
+        )
+    }
+
+    @Test
+    fun frostedGlassDarkContrastFixed() {
+        captureVariant(
+            fileName = "src/test/snapshots/frosted_glass_dark_modern.png",
+            config = UserThemeConfig(
+                designStyle = DesignStyle.FROSTED_GLASS,
+                navigationBarStyle = com.vedic.app.core.model.NavigationBarStyle.MODERN,
+                themePreset = ThemePreset.SAFFRON,
+                appearanceMode = AppearanceMode.DARK,
+            ),
+        )
+    }
+
+    @Test
+    fun liquidGlassAmoledModernPill() {
+        captureVariant(
+            fileName = "src/test/snapshots/liquid_glass_amoled_modern.png",
+            config = UserThemeConfig(
+                designStyle = DesignStyle.LIQUID_GLASS,
+                navigationBarStyle = com.vedic.app.core.model.NavigationBarStyle.MODERN,
+                themePreset = ThemePreset.ROYAL_INDIGO,
+                appearanceMode = AppearanceMode.DARK,
+                amoledDarkEnabled = true,
             ),
         )
     }

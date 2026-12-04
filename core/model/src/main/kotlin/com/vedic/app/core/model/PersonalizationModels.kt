@@ -38,11 +38,16 @@ enum class ThemePreset(
 }
 
 @Serializable
+enum class NavigationBarStyle(val displayName: String, val description: String) {
+    CLASSIC("Classic", "Docked standard navigation bar"),
+    MODERN("Modern", "Use a floating pill-shaped navigation bar with fluid animations."),
+}
+
+@Serializable
 enum class AppearanceMode(val displayName: String) {
     FOLLOW_SYSTEM("Follow System"),
     LIGHT("Light"),
     DARK("Dark"),
-    AMOLED_BLACK("AMOLED True Black"),
 }
 
 @Serializable
@@ -105,14 +110,27 @@ enum class ScriptOption(
 @Serializable
 data class UserThemeConfig(
     val designStyle: DesignStyle = DesignStyle.MATERIAL_EXPRESSIVE,
+    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.CLASSIC,
     val themePreset: ThemePreset = ThemePreset.SAFFRON,
     val appearanceMode: AppearanceMode = AppearanceMode.FOLLOW_SYSTEM,
+    val amoledDarkEnabled: Boolean = false,
     val readingSurfaceTheme: ReadingSurfaceTheme = ReadingSurfaceTheme.WARM_PARCHMENT,
     val customSeedArgb: Long = 0xFFC85A17,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FULL,
     val reduceTransparency: Boolean = false,
     val selectedAppIcon: VedicAppIcon = VedicAppIcon.MINIMAL_VEDIC,
-)
+    val navBarHideOnScroll: Boolean = true,
+    val navBarSelectedLabelBesideIcon: Boolean = true,
+) {
+    fun isDarkEffective(isSystemDark: Boolean): Boolean = when (appearanceMode) {
+        AppearanceMode.FOLLOW_SYSTEM -> isSystemDark
+        AppearanceMode.LIGHT -> false
+        AppearanceMode.DARK -> true
+    }
+
+    fun isAmoledEffective(isSystemDark: Boolean): Boolean =
+        amoledDarkEnabled && isDarkEffective(isSystemDark)
+}
 
 @Serializable
 data class UserSecurityConfig(

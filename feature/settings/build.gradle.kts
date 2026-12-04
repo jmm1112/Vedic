@@ -15,6 +15,9 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
+    implementation(projects.core.ai)
+    implementation(projects.data.scripture)
+    implementation(projects.data.notes)
     implementation(projects.feature.widgets)
 
     implementation(libs.androidx.biometric)

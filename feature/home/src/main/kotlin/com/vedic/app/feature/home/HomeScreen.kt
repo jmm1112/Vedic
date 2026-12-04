@@ -23,8 +23,8 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.VedicEditorialTypography
 import com.vedic.app.core.designsystem.VedicScriptFonts
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicSurfaceCard
@@ -63,7 +64,7 @@ fun HomeRouteScreen(
     onOpenScriptureDetails: (scriptureId: String) -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenAi: () -> Unit,
-    onOpenPersonalisation: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenLearning: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -80,10 +81,10 @@ fun HomeRouteScreen(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 actions = {
-                    IconButton(onClick = onOpenPersonalisation) {
+                    IconButton(onClick = onOpenSettings) {
                         Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = "Theme & Design Style",
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = "Settings",
                         )
                     }
                 },
@@ -225,7 +226,7 @@ fun HomeRouteScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = "Today's Verse",
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = VedicEditorialTypography.sectionTitle,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
@@ -384,14 +385,14 @@ fun HomeRouteScreen(
                     VedicSurfaceCard(
                         modifier = Modifier
                             .weight(1f)
-                            .clickable(onClick = onOpenPersonalisation),
+                            .clickable(onClick = onOpenSettings),
                     ) {
-                        Icon(Icons.Outlined.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Outlined.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(6.dp))
-                        Text(uiState.currentDesignStyle.displayName, style = MaterialTheme.typography.titleMedium)
+                        Text("Settings", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Switch M3E, Liquid Glass & Frosted Glass live",
+                            "${uiState.currentDesignStyle.displayName} · Appearance & Controls",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

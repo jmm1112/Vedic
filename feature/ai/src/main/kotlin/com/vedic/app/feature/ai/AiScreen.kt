@@ -86,7 +86,7 @@ fun AiRouteScreen(
     initialPassageUrn: String?,
     onConsumeInitialPassage: () -> Unit,
     onOpenReader: (scriptureId: String, passageUrn: String) -> Unit,
-    onOpenPersonalisation: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AiChatViewModel = hiltViewModel(),
 ) {
@@ -316,7 +316,7 @@ fun AiRouteScreen(
                             OutlinedButton(onClick = { showProvidersSheet = true }) {
                                 Text("Configure Models / API Keys")
                             }
-                            TextButton(onClick = onOpenPersonalisation) {
+                            TextButton(onClick = onOpenSettings) {
                                 Text("Privacy Settings")
                             }
                         }

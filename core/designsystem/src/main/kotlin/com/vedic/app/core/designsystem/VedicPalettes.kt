@@ -7,9 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.ThemePreset
 import kotlin.math.abs
 import kotlin.math.max
@@ -97,14 +100,15 @@ object VedicPalettes {
         appearanceMode: AppearanceMode,
         systemDark: Boolean,
         customSeedArgb: Long,
+        amoledDarkEnabled: Boolean = false,
         sdkInt: Int = Build.VERSION.SDK_INT,
     ): ColorScheme {
         val isDark = when (appearanceMode) {
             AppearanceMode.FOLLOW_SYSTEM -> systemDark
             AppearanceMode.LIGHT -> false
-            AppearanceMode.DARK, AppearanceMode.AMOLED_BLACK -> true
+            AppearanceMode.DARK -> true
         }
-        val isAmoled = appearanceMode == AppearanceMode.AMOLED_BLACK
+        val isAmoled = isDark && amoledDarkEnabled
 
         val baseScheme = when (preset) {
             ThemePreset.MATERIAL_YOU -> {
@@ -358,7 +362,7 @@ object VedicPalettes {
         }
     }
 
-    private fun ensureContrastOn(
+    fun ensureContrastOn(
         bg: Color,
         candidate: Color,
         preferDark: Boolean,
@@ -378,6 +382,149 @@ object VedicPalettes {
     private fun hslTint(seed: Color, lightness: Float, maxSat: Float = 0.75f): Color {
         val (h, s, _) = rgbToHsl(seed)
         return hslToColor(h, min(s, maxSat), lightness.coerceIn(0f, 1f))
+    }
+
+    /**
+     * Blends a translucent [foreground] over an opaque [background] in sRGB space
+     * so contrast checks reflect the actual effective background luminance.
+     */
+    fun compositeOver(foreground: Color, background: Color): Color {
+        val alpha = foreground.alpha.coerceIn(0f, 1f)
+        val invAlpha = 1f - alpha
+        return Color(
+            red = foreground.red * alpha + background.red * invAlpha,
+            green = foreground.green * alpha + background.green * invAlpha,
+            blue = foreground.blue * alpha + background.blue * invAlpha,
+            alpha = 1f,
+        )
+    }
+
+    /**
+     * Resolves engine-aware surface and navigation chrome tokens with guaranteed WCAG contrast
+     * against the composited effective glass background in Light, Dark, and AMOLED Dark modes.
+     */
+    fun resolveGlassPalette(
+        effectiveStyle: DesignStyle,
+        colorScheme: ColorScheme,
+        isDark: Boolean,
+        isAmoled: Boolean,
+    ): VedicGlassSurfacePalette {
+        val preferDarkInk = !isDark
+        val backdrop = if (isAmoled) Color.Black else colorScheme.background
+        return when (effectiveStyle) {
+            DesignStyle.MATERIAL_EXPRESSIVE -> {
+                val cardBg = if (isAmoled) Color(0xFF0A0A0D) else colorScheme.surfaceContainerLow
+                val cardFg = ensureContrastOn(cardBg, colorScheme.onSurface, preferDark = preferDarkInk, minRatio = 7.0)
+                val cardSub = ensureContrastOn(cardBg, colorScheme.onSurfaceVariant, preferDark = preferDarkInk, minRatio = 4.6)
+                val navBg = if (isAmoled) Color(0xFF0D0D11) else colorScheme.surfaceContainerHigh
+                val navFg = ensureContrastOn(navBg, colorScheme.onSurface, preferDark = preferDarkInk, minRatio = 7.0)
+                val navUnselected = ensureContrastOn(navBg, colorScheme.onSurfaceVariant, preferDark = preferDarkInk, minRatio = 4.6)
+                val indicator = colorScheme.secondaryContainer
+                val selectedFg = ensureContrastOn(indicator, colorScheme.onSecondaryContainer, preferDark = !isDark && relativeLuminance(indicator) > 0.35, minRatio = 4.8)
+                VedicGlassSurfacePalette(
+                    cardContainer = cardBg,
+                    cardContent = cardFg,
+                    cardSecondaryContent = cardSub,
+                    cardTopRim = colorScheme.outlineVariant.copy(alpha = if (isAmoled) 0.85f else 0.45f),
+                    cardBottomRim = colorScheme.outlineVariant.copy(alpha = if (isAmoled) 0.70f else 0.30f),
+                    navContainer = navBg,
+                    navScrimOverlay = navBg,
+                    navContent = navFg,
+                    navUnselectedContent = navUnselected,
+                    navIndicator = indicator,
+                    navSelectedContent = selectedFg,
+                    navBorderTop = colorScheme.outlineVariant.copy(alpha = if (isAmoled) 0.85f else 0.40f),
+                    navBorderBottom = colorScheme.outlineVariant.copy(alpha = if (isAmoled) 0.75f else 0.25f),
+                    navGlow = colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f),
+                )
+            }
+            DesignStyle.FROSTED_GLASS -> {
+                val cardBase = when {
+                    isAmoled -> Color(0xFF0D0D11).copy(alpha = 0.88f)
+                    isDark -> colorScheme.surfaceContainer.copy(alpha = 0.86f)
+                    else -> colorScheme.surfaceContainerLowest.copy(alpha = 0.88f)
+                }
+                val effCard = compositeOver(cardBase, backdrop)
+                val cardFg = ensureContrastOn(effCard, if (isDark) Color(0xFFF6F5F3) else Color(0xFF14110F), preferDark = preferDarkInk, minRatio = 7.0)
+                val cardSub = ensureContrastOn(effCard, if (isDark) Color(0xFFD0CBC4) else Color(0xFF4B443E), preferDark = preferDarkInk, minRatio = 4.8)
+                val navBase = when {
+                    isAmoled -> Color(0xFF0E0E13).copy(alpha = 0.88f)
+                    isDark -> colorScheme.surfaceContainerHigh.copy(alpha = 0.84f)
+                    else -> colorScheme.surfaceContainerLowest.copy(alpha = 0.88f)
+                }
+                val effNav = compositeOver(navBase, backdrop)
+                val navFg = ensureContrastOn(effNav, if (isDark) Color(0xFFF6F5F3) else Color(0xFF14110F), preferDark = preferDarkInk, minRatio = 7.0)
+                val navUnselected = ensureContrastOn(effNav, if (isDark) Color(0xFFD0CBC4) else Color(0xFF4B443E), preferDark = preferDarkInk, minRatio = 4.8)
+                val indicator = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.90f else 0.94f)
+                val effIndicator = compositeOver(indicator, effNav)
+                val selectedFg = ensureContrastOn(effIndicator, colorScheme.onPrimaryContainer, preferDark = relativeLuminance(effIndicator) > 0.35, minRatio = 4.8)
+                VedicGlassSurfacePalette(
+                    cardContainer = cardBase,
+                    cardContent = cardFg,
+                    cardSecondaryContent = cardSub,
+                    cardTopRim = if (isDark) Color.White.copy(alpha = if (isAmoled) 0.18f else 0.15f) else Color.White.copy(alpha = 0.78f),
+                    cardBottomRim = if (isDark) Color.White.copy(alpha = 0.08f) else colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    navContainer = navBase,
+                    navScrimOverlay = when {
+                        isAmoled -> Color(0xFF0A0A0E).copy(alpha = 0.76f)
+                        isDark -> colorScheme.surfaceContainerHigh.copy(alpha = 0.68f)
+                        else -> colorScheme.surfaceContainerLowest.copy(alpha = 0.72f)
+                    },
+                    navContent = navFg,
+                    navUnselectedContent = navUnselected,
+                    navIndicator = indicator,
+                    navSelectedContent = selectedFg,
+                    navBorderTop = if (isDark) Color.White.copy(alpha = if (isAmoled) 0.24f else 0.20f) else Color.White.copy(alpha = 0.84f),
+                    navBorderBottom = if (isDark) Color.White.copy(alpha = 0.08f) else colorScheme.outlineVariant.copy(alpha = 0.40f),
+                    navGlow = colorScheme.primary.copy(alpha = if (isDark) 0.24f else 0.16f),
+                )
+            }
+            DesignStyle.LIQUID_GLASS -> {
+                val cardBase = when {
+                    isAmoled -> Color(0xFF0A0A0E).copy(alpha = 0.86f)
+                    isDark -> colorScheme.surfaceContainerLow.copy(alpha = 0.84f)
+                    else -> Color(0xFFFFFDFA).copy(alpha = 0.85f)
+                }
+                val effCard = compositeOver(cardBase, backdrop)
+                val cardFg = ensureContrastOn(effCard, if (isDark) Color(0xFFF8F6F2) else Color(0xFF14110F), preferDark = preferDarkInk, minRatio = 7.0)
+                val cardSub = ensureContrastOn(effCard, if (isDark) Color(0xFFD5CFC7) else Color(0xFF47403A), preferDark = preferDarkInk, minRatio = 4.8)
+                val navBase = when {
+                    isAmoled -> Color(0xFF0C0C12).copy(alpha = 0.84f)
+                    isDark -> colorScheme.surfaceContainer.copy(alpha = 0.82f)
+                    else -> Color(0xFFFFFFFF).copy(alpha = 0.80f)
+                }
+                val effNav = compositeOver(navBase, backdrop)
+                val navFg = ensureContrastOn(effNav, if (isDark) Color(0xFFF8F6F2) else Color(0xFF14110F), preferDark = preferDarkInk, minRatio = 7.0)
+                val navUnselected = ensureContrastOn(effNav, if (isDark) Color(0xFFD2CCC4) else Color(0xFF49413A), preferDark = preferDarkInk, minRatio = 4.8)
+                val indicator = if (isDark) {
+                    lerp(colorScheme.primaryContainer, colorScheme.primary, 0.22f).copy(alpha = 0.90f)
+                } else {
+                    lerp(colorScheme.primaryContainer, Color.White, 0.18f).copy(alpha = 0.92f)
+                }
+                val effIndicator = compositeOver(indicator, effNav)
+                val selectedFg = ensureContrastOn(effIndicator, colorScheme.onPrimaryContainer, preferDark = relativeLuminance(effIndicator) > 0.35, minRatio = 4.8)
+                VedicGlassSurfacePalette(
+                    cardContainer = cardBase,
+                    cardContent = cardFg,
+                    cardSecondaryContent = cardSub,
+                    cardTopRim = if (isDark) Color.White.copy(alpha = if (isAmoled) 0.26f else 0.22f) else Color.White.copy(alpha = 0.92f),
+                    cardBottomRim = if (isDark) Color.White.copy(alpha = 0.08f) else colorScheme.outlineVariant.copy(alpha = 0.34f),
+                    navContainer = navBase,
+                    navScrimOverlay = when {
+                        isAmoled -> Color(0xFF0A0A10).copy(alpha = 0.82f)
+                        isDark -> colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                        else -> Color.White.copy(alpha = 0.78f)
+                    },
+                    navContent = navFg,
+                    navUnselectedContent = navUnselected,
+                    navIndicator = indicator,
+                    navSelectedContent = selectedFg,
+                    navBorderTop = if (isDark) Color.White.copy(alpha = if (isAmoled) 0.28f else 0.24f) else Color.White.copy(alpha = 0.92f),
+                    navBorderBottom = if (isDark) Color.White.copy(alpha = 0.09f) else colorScheme.outlineVariant.copy(alpha = 0.30f),
+                    navGlow = colorScheme.primary.copy(alpha = if (isDark) 0.34f else 0.22f),
+                )
+            }
+        }
     }
 
     fun contrastRatio(foreground: Color, background: Color): Double {
@@ -438,3 +585,23 @@ object VedicPalettes {
         )
     }
 }
+
+@Immutable
+data class VedicGlassSurfacePalette(
+    val cardContainer: Color,
+    val cardContent: Color,
+    val cardSecondaryContent: Color,
+    val cardTopRim: Color,
+    val cardBottomRim: Color,
+    val navContainer: Color,
+    val navScrimOverlay: Color,
+    val navContent: Color,
+    val navUnselectedContent: Color,
+    val navIndicator: Color,
+    val navSelectedContent: Color,
+    val navBorderTop: Color,
+    val navBorderBottom: Color,
+    val navGlow: Color,
+)
+
+val LocalVedicGlassPalette = staticCompositionLocalOf<VedicGlassSurfacePalette?> { null }

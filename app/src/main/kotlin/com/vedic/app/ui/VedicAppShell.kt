@@ -1,10 +1,14 @@
 package com.vedic.app.ui
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
@@ -13,40 +17,62 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.vedic.app.BuildConfig
 import com.vedic.app.R
+import com.vedic.app.core.designsystem.LocalVedicAmbientBackdrop
+import com.vedic.app.core.designsystem.LocalVedicAmbientHazeState
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
+import com.vedic.app.core.designsystem.LocalVedicThemeConfig
 import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.navigation.LearningRoute
 import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.OssLicensesRoute
-import com.vedic.app.core.navigation.PersonalisationRoute
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.ScriptureDetailsRoute
+import com.vedic.app.core.navigation.SettingsAboutRoute
+import com.vedic.app.core.navigation.SettingsAccessibilityRoute
+import com.vedic.app.core.navigation.SettingsAiRoute
+import com.vedic.app.core.navigation.SettingsAppIconRoute
+import com.vedic.app.core.navigation.SettingsAppearanceRoute
+import com.vedic.app.core.navigation.SettingsBackupRestoreRoute
+import com.vedic.app.core.navigation.SettingsDesignNavigationRoute
+import com.vedic.app.core.navigation.SettingsDownloadsStorageRoute
+import com.vedic.app.core.navigation.SettingsLanguageScriptRoute
+import com.vedic.app.core.navigation.SettingsLicencesProvenanceRoute
+import com.vedic.app.core.navigation.SettingsNotificationsWidgetsRoute
+import com.vedic.app.core.navigation.SettingsPrivacySecurityRoute
+import com.vedic.app.core.navigation.SettingsReadingPreferencesRoute
+import com.vedic.app.core.navigation.SettingsRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
+import com.vedic.app.core.ui.LocalVedicNavigationScrollState
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
 import com.vedic.app.core.ui.VedicFloatingGlassSideRail
 import com.vedic.app.core.ui.VedicNavItem
+import com.vedic.app.core.ui.rememberVedicNavigationScrollState
 import com.vedic.app.feature.ai.AiRouteScreen
 import com.vedic.app.feature.home.HomeRouteScreen
 import com.vedic.app.feature.learning.LearningRouteScreen
@@ -56,7 +82,10 @@ import com.vedic.app.feature.notes.NoteEditorRouteScreen
 import com.vedic.app.feature.notes.NotesHomeRouteScreen
 import com.vedic.app.feature.reader.ReaderRouteScreen
 import com.vedic.app.feature.search.SearchRouteScreen
-import com.vedic.app.feature.settings.SettingsRouteScreen
+import com.vedic.app.feature.settings.SettingsAppMetadata
+import com.vedic.app.feature.settings.SettingsCategory
+import com.vedic.app.feature.settings.SettingsCategoryRouteScreen
+import com.vedic.app.feature.settings.SettingsDashboardRouteScreen
 import dev.chrisbanes.haze.hazeSource
 
 private data class TopLevelTabSpec(
@@ -80,30 +109,61 @@ fun VedicAppShell(
     navigator: VedicNavigator,
     modifier: Modifier = Modifier,
 ) {
-    val backdrop = LocalVedicLayerBackdrop.current
-    val hazeState = LocalVedicHazeState.current
+    val themeConfig = LocalVedicThemeConfig.current
     val effectiveStyle = LocalVedicEffectiveDesignStyle.current
+    val ambientBackdrop = LocalVedicAmbientBackdrop.current
+    val chromeBackdrop = LocalVedicLayerBackdrop.current
+    val ambientHazeState = LocalVedicAmbientHazeState.current
+    val chromeHazeState = LocalVedicHazeState.current
 
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.surfaceContainerLowest,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
-        ),
+    val systemDark = isSystemInDarkTheme()
+    val isDark = themeConfig.isDarkEffective(systemDark)
+    val isAmoled = themeConfig.isAmoledEffective(systemDark)
+    val isRobolectricHost = remember {
+        Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
+    }
+
+    val navScrollState = rememberVedicNavigationScrollState(
+        enabled = themeConfig.navigationBarStyle == NavigationBarStyle.MODERN && themeConfig.navBarHideOnScroll,
     )
+    LaunchedEffect(navigator.currentTopLevelRoute, navigator.activeBackStack.size) {
+        navScrollState.reveal()
+    }
 
-    val sourceModifier = Modifier
-        .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
-        .background(backgroundBrush)
-        .let { base -> if (backdrop != null) base.layerBackdrop(backdrop) else base }
-        .let { base -> if (hazeState != null) base.hazeSource(hazeState) else base }
+    val backgroundBrush = if (isAmoled) {
+        Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                MaterialTheme.colorScheme.background,
+                MaterialTheme.colorScheme.surfaceContainerLowest,
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.14f else 0.16f),
+            ),
+        )
+    }
 
+    val selectedTabId = topLevelTabSpecs.firstOrNull { it.route == navigator.currentTopLevelRoute }?.id ?: "home"
     val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
-    val selectedTabId = topLevelTabSpecs.firstOrNull {
-        it.route == navigator.currentTopLevelRoute
-    }?.id ?: "home"
-    val showTopLevelChrome = navigator.activeBackStack.size <= 1
+    val showTopLevelChrome = navigator.activeBackStack.size <= 1 &&
+        navigator.activeBackStack.lastOrNull() is VedicTopLevelRoute
+
+    val appMetadata = remember {
+        SettingsAppMetadata(
+            versionName = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE.toLong(),
+            applicationId = BuildConfig.APPLICATION_ID,
+        )
+    }
+
+    val navigateToSettingsCategory: (SettingsCategory) -> Unit = { category ->
+        navigator.navigateTo(category.toRoute())
+    }
+
+    val contentSourceModifier = Modifier
+        .fillMaxSize()
+        .nestedScroll(navScrollState.nestedScrollConnection)
+        .let { base -> if (!isRobolectricHost && chromeBackdrop != null) base.layerBackdrop(chromeBackdrop) else base }
+        .let { base -> if (!isRobolectricHost && chromeHazeState != null) base.hazeSource(chromeHazeState) else base }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { containerModifier ->
         Box(modifier = containerModifier) {
@@ -117,35 +177,25 @@ fun VedicAppShell(
                 entryProvider = entryProvider {
                     entry<VedicTopLevelRoute.Home> {
                         HomeRouteScreen(
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
-                            onOpenScriptureDetails = { scId ->
-                                navigator.navigateTo(ScriptureDetailsRoute(scId))
-                            },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenScriptureDetails = { scId -> navigator.navigateTo(ScriptureDetailsRoute(scId)) },
                             onOpenLibrary = { navigator.selectTab(VedicTopLevelRoute.Library) },
                             onOpenAi = { navigator.selectTab(VedicTopLevelRoute.Ai) },
-                            onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                            onOpenSettings = { navigator.navigateTo(SettingsRoute) },
                             onOpenLearning = { navigator.navigateTo(LearningRoute) },
                         )
                     }
                     entry<VedicTopLevelRoute.Library> {
                         LibraryRouteScreen(
-                            onOpenScriptureDetails = { scId ->
-                                navigator.navigateTo(ScriptureDetailsRoute(scId))
-                            },
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenScriptureDetails = { scId -> navigator.navigateTo(ScriptureDetailsRoute(scId)) },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<ScriptureDetailsRoute> { route ->
                         ScriptureDetailsRouteScreen(
                             scriptureId = route.scriptureId,
                             onBack = { navigator.goBack() },
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<ReaderRoute> { route ->
@@ -153,29 +203,19 @@ fun VedicAppShell(
                             scriptureId = route.scriptureId,
                             passageUrn = route.passageUrn,
                             onBack = { navigator.goBack() },
-                            onAskAiForPassage = { urn ->
-                                navigator.openAiWithPassage(urn)
-                            },
-                            onCreateNoteForPassage = { urn ->
-                                navigator.navigateTo(NoteEditorRoute(noteId = null, initialPassageUrn = urn))
-                            },
+                            onAskAiForPassage = { urn -> navigator.openAiWithPassage(urn) },
+                            onCreateNoteForPassage = { urn -> navigator.navigateTo(NoteEditorRoute(null, urn)) },
                         )
                     }
                     entry<VedicTopLevelRoute.Search> {
                         SearchRouteScreen(
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<VedicTopLevelRoute.Notes> {
                         NotesHomeRouteScreen(
-                            onOpenNoteEditor = { id ->
-                                navigator.navigateTo(NoteEditorRoute(noteId = id))
-                            },
-                            onOpenVerseInReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenNoteEditor = { id -> navigator.navigateTo(NoteEditorRoute(noteId = id)) },
+                            onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<NoteEditorRoute> { route ->
@@ -183,28 +223,153 @@ fun VedicAppShell(
                             noteId = route.noteId,
                             initialPassageUrn = route.initialPassageUrn,
                             onBack = { navigator.goBack() },
-                            onOpenLinkedNote = { targetNoteId ->
-                                navigator.navigateTo(NoteEditorRoute(noteId = targetNoteId))
-                            },
-                            onOpenVerseInReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenLinkedNote = { targetNoteId -> navigator.navigateTo(NoteEditorRoute(targetNoteId)) },
+                            onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<VedicTopLevelRoute.Ai> {
                         AiRouteScreen(
                             initialPassageUrn = navigator.pendingAiPassageUrn,
                             onConsumeInitialPassage = { navigator.consumePendingAiPassageUrn() },
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
-                            onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSettings = { navigator.navigateTo(SettingsPrivacySecurityRoute) },
                         )
                     }
-                    entry<PersonalisationRoute> {
-                        SettingsRouteScreen(
+                    entry<SettingsRoute> {
+                        SettingsDashboardRouteScreen(
+                            appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                        )
+                    }
+                    entry<SettingsAppearanceRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.APPEARANCE,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
                             onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsDesignNavigationRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.DESIGN_NAVIGATION,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsReadingPreferencesRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.READING_PREFERENCES,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsLanguageScriptRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.LANGUAGE_SCRIPT,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsAiRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.VEDIC_AI,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsAppIconRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.APP_ICON,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsNotificationsWidgetsRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.NOTIFICATIONS_WIDGETS,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsDownloadsStorageRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.DOWNLOADS_STORAGE,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsPrivacySecurityRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.PRIVACY_SECURITY,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsBackupRestoreRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.BACKUP_RESTORE,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsAccessibilityRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.ACCESSIBILITY,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsAboutRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.ABOUT_VEDIC,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsLicencesProvenanceRoute> {
+                        SettingsCategoryRouteScreen(
+                            category = SettingsCategory.LICENCES_PROVENANCE,
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
+                            onOpenCategory = navigateToSettingsCategory,
+                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
                     entry<OssLicensesRoute> {
@@ -213,9 +378,7 @@ fun VedicAppShell(
                     entry<LearningRoute> {
                         LearningRouteScreen(
                             onBack = { navigator.goBack() },
-                            onOpenReader = { scId, urn ->
-                                navigator.navigateTo(ReaderRoute(scId, urn))
-                            },
+                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                 },
@@ -223,43 +386,56 @@ fun VedicAppShell(
         }
     }
 
-    if (effectiveStyle == DesignStyle.MATERIAL_EXPRESSIVE) {
-        CompositionLocalProvider(LocalVedicFloatingNavBottomPadding provides 0.dp) {
-            NavigationSuiteScaffold(
-                modifier = modifier,
-                navigationSuiteItems = {
-                    topLevelTabSpecs.forEach { tab ->
-                        item(
-                            selected = navigator.currentTopLevelRoute == tab.route,
-                            onClick = { navigator.selectTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.labelRes)) },
-                        )
-                    }
-                },
-            ) {
-                navDisplayContent(sourceModifier)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isWideWindow = maxWidth >= 600.dp
+        val isDockedM3eClassic = !isWideWindow &&
+            showTopLevelChrome &&
+            themeConfig.navigationBarStyle == NavigationBarStyle.CLASSIC &&
+            effectiveStyle == DesignStyle.MATERIAL_EXPRESSIVE
+
+        val bottomOverlapPadding = when {
+            !showTopLevelChrome || isWideWindow || isDockedM3eClassic -> 0.dp
+            themeConfig.navigationBarStyle == NavigationBarStyle.MODERN -> 92.dp
+            else -> 78.dp
+        }
+        val startRailPadding = if (isWideWindow && showTopLevelChrome) 98.dp else 0.dp
+        val onSelectId: (String) -> Unit = { id ->
+            topLevelTabSpecs.firstOrNull { it.id == id }?.let {
+                navigator.selectTab(it.route)
             }
         }
-    } else {
-        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-            val isWideWindow = maxWidth >= 600.dp
-            val bottomOverlapPadding = if (!isWideWindow && showTopLevelChrome) 92.dp else 0.dp
-            val startRailPadding = if (isWideWindow && showTopLevelChrome) 104.dp else 0.dp
 
-            CompositionLocalProvider(
-                LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
-            ) {
+        // Layer 1: Independent Ambient Backdrop Layer (recorded ONLY for child surface cards -> ZERO RenderNode cycle)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (isAmoled) Color.Black else MaterialTheme.colorScheme.background)
+                .let { base -> if (isAmoled) base else base.background(backgroundBrush) }
+                .let { base -> if (!isRobolectricHost && ambientBackdrop != null) base.layerBackdrop(ambientBackdrop) else base }
+                .let { base -> if (!isRobolectricHost && ambientHazeState != null) base.hazeSource(ambientHazeState) else base },
+        )
+
+        // Layer 2 & Layer 3: Acyclic Screen Content + Sibling Navigation Overlay Chrome
+        CompositionLocalProvider(
+            LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
+            LocalVedicNavigationScrollState provides navScrollState,
+        ) {
+            if (isDockedM3eClassic) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    navDisplayContent(contentSourceModifier.weight(1f))
+                    VedicFloatingGlassBottomBar(
+                        items = navItems,
+                        selectedId = selectedTabId,
+                        onSelect = onSelectId,
+                        navBarStyle = NavigationBarStyle.CLASSIC,
+                    )
+                }
+            } else {
                 Box(modifier = Modifier.fillMaxSize()) {
                     navDisplayContent(
-                        sourceModifier.padding(start = startRailPadding),
+                        contentSourceModifier.padding(start = startRailPadding),
                     )
                     if (showTopLevelChrome) {
-                        val onSelectId: (String) -> Unit = { id ->
-                            topLevelTabSpecs.firstOrNull { it.id == id }?.let {
-                                navigator.selectTab(it.route)
-                            }
-                        }
                         if (isWideWindow) {
                             VedicFloatingGlassSideRail(
                                 items = navItems,
@@ -272,6 +448,9 @@ fun VedicAppShell(
                                 items = navItems,
                                 selectedId = selectedTabId,
                                 onSelect = onSelectId,
+                                navBarStyle = themeConfig.navigationBarStyle,
+                                selectedLabelBesideIcon = themeConfig.navBarSelectedLabelBesideIcon,
+                                hideFraction = navScrollState.hiddenFraction,
                                 modifier = Modifier.align(Alignment.BottomCenter),
                             )
                         }
@@ -280,4 +459,20 @@ fun VedicAppShell(
             }
         }
     }
+}
+
+private fun SettingsCategory.toRoute(): NavKey = when (this) {
+    SettingsCategory.APPEARANCE -> SettingsAppearanceRoute
+    SettingsCategory.DESIGN_NAVIGATION -> SettingsDesignNavigationRoute
+    SettingsCategory.READING_PREFERENCES -> SettingsReadingPreferencesRoute
+    SettingsCategory.LANGUAGE_SCRIPT -> SettingsLanguageScriptRoute
+    SettingsCategory.VEDIC_AI -> SettingsAiRoute
+    SettingsCategory.APP_ICON -> SettingsAppIconRoute
+    SettingsCategory.NOTIFICATIONS_WIDGETS -> SettingsNotificationsWidgetsRoute
+    SettingsCategory.DOWNLOADS_STORAGE -> SettingsDownloadsStorageRoute
+    SettingsCategory.PRIVACY_SECURITY -> SettingsPrivacySecurityRoute
+    SettingsCategory.BACKUP_RESTORE -> SettingsBackupRestoreRoute
+    SettingsCategory.ACCESSIBILITY -> SettingsAccessibilityRoute
+    SettingsCategory.ABOUT_VEDIC -> SettingsAboutRoute
+    SettingsCategory.LICENCES_PROVENANCE -> SettingsLicencesProvenanceRoute
 }

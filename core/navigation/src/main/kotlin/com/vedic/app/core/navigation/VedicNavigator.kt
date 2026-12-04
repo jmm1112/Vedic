@@ -64,7 +64,7 @@ class VedicNavigator @Inject constructor() {
     fun navigateTo(destination: NavKey) {
         if (destination is VedicTopLevelRoute) {
             selectTab(destination)
-        } else {
+        } else if (activeBackStack.lastOrNull() != destination) {
             activeBackStack.add(destination)
         }
     }

@@ -203,6 +203,7 @@ fun ReaderRouteScreen(
     Scaffold(
         modifier = modifier,
         containerColor = colors.background,
+        contentColor = colors.primaryText,
         topBar = {
             if (!hideChrome) {
                 TopAppBar(

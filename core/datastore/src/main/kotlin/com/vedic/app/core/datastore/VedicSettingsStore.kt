@@ -10,7 +10,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
+import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.model.ReaderPreferences
+import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
@@ -19,6 +21,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,23 +33,49 @@ private val Context.vedicSettingsDataStore: DataStore<Preferences> by preference
     name = "vedic_user_settings",
 )
 
+private val legacyMigrationJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
+/**
+ * Migrates stored legacy `UserThemeConfig` JSON safely without losing user preferences:
+ * - Maps deprecated `AppearanceMode.AMOLED_BLACK` -> `AppearanceMode.DARK` + `amoledDarkEnabled = true`.
+ * - Preserves `NavigationBarStyle.MODERN` when upgrading pre-decoupling Glass configurations.
+ */
+fun migrateLegacyThemeConfigJson(
+    raw: String?,
+    json: Json = legacyMigrationJson,
+): UserThemeConfig {
+    if (raw.isNullOrBlank()) return UserThemeConfig()
+    val obj = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
+        ?: return runCatching { json.decodeFromString<UserThemeConfig>(raw) }.getOrDefault(UserThemeConfig())
+
+    val mutable = obj.toMutableMap()
+    val storedMode = mutable["appearanceMode"]?.jsonPrimitive?.contentOrNull
+    if (storedMode == "AMOLED_BLACK") {
+        mutable["appearanceMode"] = JsonPrimitive(AppearanceMode.DARK.name)
+        mutable["amoledDarkEnabled"] = JsonPrimitive(true)
+    }
+    if (!mutable.containsKey("navigationBarStyle")) {
+        val storedStyle = mutable["designStyle"]?.jsonPrimitive?.contentOrNull
+        if (storedStyle == DesignStyle.LIQUID_GLASS.name || storedStyle == DesignStyle.FROSTED_GLASS.name) {
+            mutable["navigationBarStyle"] = JsonPrimitive(NavigationBarStyle.MODERN.name)
+        }
+    }
+    return runCatching {
+        json.decodeFromJsonElement<UserThemeConfig>(JsonObject(mutable))
+    }.getOrDefault(UserThemeConfig())
+}
+
 @Singleton
 class VedicSettingsStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    private val json = legacyMigrationJson
 
     val themeConfig: Flow<UserThemeConfig> = context.vedicSettingsDataStore.data.map { prefs ->
-        val raw = prefs[KEY_THEME_CONFIG]
-        if (raw.isNullOrBlank()) {
-            UserThemeConfig()
-        } else {
-            runCatching { json.decodeFromString<UserThemeConfig>(raw) }
-                .getOrDefault(UserThemeConfig())
-        }
+        migrateLegacyThemeConfigJson(prefs[KEY_THEME_CONFIG], json)
     }
 
     val languagePreferences: Flow<LanguagePreferences> = context.vedicSettingsDataStore.data.map { prefs ->
@@ -94,9 +127,7 @@ class VedicSettingsStore @Inject constructor(
 
     suspend fun updateThemeConfig(transform: (UserThemeConfig) -> UserThemeConfig) {
         context.vedicSettingsDataStore.edit { prefs ->
-            val current = prefs[KEY_THEME_CONFIG]
-                ?.let { runCatching { json.decodeFromString<UserThemeConfig>(it) }.getOrNull() }
-                ?: UserThemeConfig()
+            val current = migrateLegacyThemeConfigJson(prefs[KEY_THEME_CONFIG], json)
             prefs[KEY_THEME_CONFIG] = json.encodeToString(transform(current))
         }
     }
@@ -104,11 +135,26 @@ class VedicSettingsStore @Inject constructor(
     suspend fun setDesignStyle(style: DesignStyle) =
         updateThemeConfig { it.copy(designStyle = style) }
 
+    suspend fun setNavigationBarStyle(style: NavigationBarStyle) =
+        updateThemeConfig { it.copy(navigationBarStyle = style) }
+
+    suspend fun setNavBarHideOnScroll(enabled: Boolean) =
+        updateThemeConfig { it.copy(navBarHideOnScroll = enabled) }
+
+    suspend fun setNavBarSelectedLabelBesideIcon(enabled: Boolean) =
+        updateThemeConfig { it.copy(navBarSelectedLabelBesideIcon = enabled) }
+
     suspend fun setThemePreset(preset: ThemePreset) =
         updateThemeConfig { it.copy(themePreset = preset) }
 
     suspend fun setAppearanceMode(mode: AppearanceMode) =
         updateThemeConfig { it.copy(appearanceMode = mode) }
+
+    suspend fun setAmoledDarkEnabled(enabled: Boolean) =
+        updateThemeConfig { it.copy(amoledDarkEnabled = enabled) }
+
+    suspend fun setReadingSurfaceTheme(theme: ReadingSurfaceTheme) =
+        updateThemeConfig { it.copy(readingSurfaceTheme = theme) }
 
     suspend fun setAppIcon(icon: VedicAppIcon) =
         updateThemeConfig { it.copy(selectedAppIcon = icon) }

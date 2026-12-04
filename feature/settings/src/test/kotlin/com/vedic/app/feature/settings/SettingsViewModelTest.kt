@@ -11,6 +11,7 @@ import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.VedicAppIcon
 import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
@@ -52,7 +53,11 @@ class SettingsViewModelTest {
         val vm = SettingsViewModel(store, iconManager, widgetCoordinator)
 
         vm.selectDesignStyle(DesignStyle.LIQUID_GLASS)
-        vm.selectAppearanceMode(AppearanceMode.AMOLED_BLACK)
+        vm.selectNavigationBarStyle(NavigationBarStyle.MODERN)
+        vm.setNavBarHideOnScroll(false)
+        vm.setNavBarSelectedLabelBesideIcon(true)
+        vm.selectAppearanceMode(AppearanceMode.DARK)
+        vm.setAmoledDarkEnabled(true)
         assertThat(vm.setCustomSeedHex("#3B82F6")).isTrue()
         assertThat(vm.setCustomSeedHex("invalid")).isFalse()
         vm.setAnimationIntensity(AnimationIntensity.REDUCED)
@@ -65,13 +70,25 @@ class SettingsViewModelTest {
         val theme = withTimeout(5_000) {
             store.themeConfig.first {
                 it.designStyle == DesignStyle.LIQUID_GLASS &&
-                    it.appearanceMode == AppearanceMode.AMOLED_BLACK &&
+                    it.navigationBarStyle == NavigationBarStyle.MODERN &&
+                    !it.navBarHideOnScroll &&
+                    it.appearanceMode == AppearanceMode.DARK &&
+                    it.amoledDarkEnabled &&
                     it.themePreset == ThemePreset.CUSTOM &&
                     it.customSeedArgb == 0xFF3B82F6L &&
                     it.animationIntensity == AnimationIntensity.REDUCED &&
                     it.selectedAppIcon == VedicAppIcon.LOTUS_GEOMETRY
             }
         }
+        // Switching engine must NOT reset navigationBarStyle or amoledDarkEnabled!
+        vm.selectDesignStyle(DesignStyle.MATERIAL_EXPRESSIVE)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val decoupledTheme = withTimeout(5_000) {
+            store.themeConfig.first { it.designStyle == DesignStyle.MATERIAL_EXPRESSIVE }
+        }
+        assertThat(decoupledTheme.navigationBarStyle).isEqualTo(NavigationBarStyle.MODERN)
+        assertThat(decoupledTheme.amoledDarkEnabled).isTrue()
+
         val security = withTimeout(5_000) {
             store.securityConfig.first { it.screenCaptureLockEnabled }
         }
@@ -87,5 +104,8 @@ class SettingsViewModelTest {
         assertThat(security.screenCaptureLockEnabled).isTrue()
         assertThat(localAi).isTrue()
         assertThat(dailyReminder).isTrue()
+
+        val hits = SettingsSearchIndex.filterEntries("floating pill")
+        assertThat(hits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
     }
 }

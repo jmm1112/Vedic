@@ -40,7 +40,43 @@ data class ReaderRoute(
 data object SettingsRoute : NavKey
 
 @Serializable
-data object PersonalisationRoute : NavKey
+data object SettingsAppearanceRoute : NavKey
+
+@Serializable
+data object SettingsDesignNavigationRoute : NavKey
+
+@Serializable
+data object SettingsReadingPreferencesRoute : NavKey
+
+@Serializable
+data object SettingsLanguageScriptRoute : NavKey
+
+@Serializable
+data object SettingsAiRoute : NavKey
+
+@Serializable
+data object SettingsAppIconRoute : NavKey
+
+@Serializable
+data object SettingsNotificationsWidgetsRoute : NavKey
+
+@Serializable
+data object SettingsDownloadsStorageRoute : NavKey
+
+@Serializable
+data object SettingsPrivacySecurityRoute : NavKey
+
+@Serializable
+data object SettingsBackupRestoreRoute : NavKey
+
+@Serializable
+data object SettingsAccessibilityRoute : NavKey
+
+@Serializable
+data object SettingsAboutRoute : NavKey
+
+@Serializable
+data object SettingsLicencesProvenanceRoute : NavKey
 
 @Serializable
 data class NoteEditorRoute(

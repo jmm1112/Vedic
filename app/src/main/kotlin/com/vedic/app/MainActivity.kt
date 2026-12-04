@@ -42,7 +42,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
-import com.vedic.app.core.designsystem.isDarkEffective
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.feature.widgets.WidgetNavigationExtras
@@ -127,9 +126,27 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            DisposableEffect(darkEffective) {
+            val amoledEffective = shellState.themeConfig.isAmoledEffective(systemDark)
+            DisposableEffect(darkEffective, amoledEffective) {
+                window.setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(
+                        when {
+                            amoledEffective -> android.graphics.Color.BLACK
+                            darkEffective -> 0xFF140F0C.toInt()
+                            else -> 0xFFFCFAF7.toInt()
+                        },
+                    ),
+                )
                 enableEdgeToEdge(
                     statusBarStyle = if (darkEffective) {
+                        androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        androidx.activity.SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT,
+                        )
+                    },
+                    navigationBarStyle = if (darkEffective) {
                         androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     } else {
                         androidx.activity.SystemBarStyle.light(

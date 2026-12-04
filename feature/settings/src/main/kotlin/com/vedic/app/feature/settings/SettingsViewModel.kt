@@ -7,6 +7,9 @@ import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
+import com.vedic.app.core.model.NavigationBarStyle
+import com.vedic.app.core.model.ReaderMode
+import com.vedic.app.core.model.ReaderPreferences
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.model.ThemePreset
@@ -27,6 +30,7 @@ data class SettingsUiState(
     val themeConfig: UserThemeConfig = UserThemeConfig(),
     val securityConfig: UserSecurityConfig = UserSecurityConfig(),
     val languagePreferences: LanguagePreferences = LanguagePreferences(),
+    val readerPreferences: ReaderPreferences = ReaderPreferences(),
     val localOnlyAiMode: Boolean = false,
     val dailyVerseReminderEnabled: Boolean = false,
     val statusBanner: String? = null,
@@ -45,6 +49,7 @@ class SettingsViewModel @Inject constructor(
         settingsStore.themeConfig,
         settingsStore.securityConfig,
         settingsStore.languagePreferences,
+        settingsStore.readerPreferences,
         settingsStore.localOnlyAiMode,
         settingsStore.dailyVerseReminderEnabled,
         statusMessage,
@@ -53,9 +58,10 @@ class SettingsViewModel @Inject constructor(
             themeConfig = values[0] as UserThemeConfig,
             securityConfig = values[1] as UserSecurityConfig,
             languagePreferences = values[2] as LanguagePreferences,
-            localOnlyAiMode = values[3] as Boolean,
-            dailyVerseReminderEnabled = values[4] as Boolean,
-            statusBanner = values[5] as String?,
+            readerPreferences = values[3] as ReaderPreferences,
+            localOnlyAiMode = values[4] as Boolean,
+            dailyVerseReminderEnabled = values[5] as Boolean,
+            statusBanner = values[6] as String?,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -66,6 +72,73 @@ class SettingsViewModel @Inject constructor(
     fun selectDesignStyle(style: DesignStyle) {
         viewModelScope.launch {
             settingsStore.setDesignStyle(style)
+        }
+    }
+
+    fun selectNavigationBarStyle(style: NavigationBarStyle) {
+        viewModelScope.launch {
+            settingsStore.setNavigationBarStyle(style)
+        }
+    }
+
+    fun setNavBarHideOnScroll(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setNavBarHideOnScroll(enabled)
+        }
+    }
+
+    fun setNavBarSelectedLabelBesideIcon(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setNavBarSelectedLabelBesideIcon(enabled)
+        }
+    }
+
+    fun setAmoledDarkEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setAmoledDarkEnabled(enabled)
+        }
+    }
+
+    fun selectReaderMode(mode: ReaderMode) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(readerMode = mode) }
+        }
+    }
+
+    fun setReaderSanskritFontSize(sp: Float) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(sanskritFontSizeSp = sp.coerceIn(16f, 40f)) }
+        }
+    }
+
+    fun setReaderTranslationFontSize(sp: Float) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(translationFontSizeSp = sp.coerceIn(12f, 28f)) }
+        }
+    }
+
+    fun setReaderLineHeight(multiplier: Float) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(lineHeightMultiplier = multiplier.coerceIn(1.2f, 2.2f)) }
+        }
+    }
+
+    fun setReaderSerifSanskrit(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(useSerifForSanskrit = enabled) }
+        }
+    }
+
+    fun setReaderSerifTranslation(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateReaderPreferences { it.copy(useSerifForTranslation = enabled) }
+        }
+    }
+
+    fun refreshWidgetsNow() {
+        viewModelScope.launch {
+            widgetCoordinator.refreshWidgets()
+            statusMessage.value = "Home screen widgets refreshed"
         }
     }
 
@@ -83,7 +156,8 @@ class SettingsViewModel @Inject constructor(
 
     fun selectReadingSurfaceTheme(surface: ReadingSurfaceTheme) {
         viewModelScope.launch {
-            settingsStore.updateThemeConfig { it.copy(readingSurfaceTheme = surface) }
+            settingsStore.setReadingSurfaceTheme(surface)
+            settingsStore.updateReaderPreferences { it.copy(readingSurfaceTheme = surface) }
         }
     }
 
