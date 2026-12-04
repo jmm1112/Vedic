@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "samaveda-griffith",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-04T09:49:19.136226+00:00",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "samaveda-griffith",
+      "editionId": "samaveda-griffith-core",
+      "verseCount": 1794,
+      "licenseId": "pd-mark-1.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "dharmic-data-samaveda",
+      "repositoryUrl": "https://github.com/bhavykhatri/DharmicData",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "licenseId": "pd-mark-1.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/samaveda-griffith.vpack",
+    "sqliteSha256": "8a9c404fb87f7f6021e1b960e83da8f4845e205d509eb01c6ab71a3cd39f5a51",
+    "sqliteBytes": 286787
+  }
+}

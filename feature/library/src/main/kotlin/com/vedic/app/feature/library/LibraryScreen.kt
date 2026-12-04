@@ -1,5 +1,7 @@
 package com.vedic.app.feature.library
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,21 +24,27 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -63,6 +71,8 @@ import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicSurfaceCard
 import com.vedic.app.data.scripture.LibraryRoadmapCatalogItem
+import com.vedic.app.data.scripture.PackCatalogEntry
+import com.vedic.app.data.scripture.PackInstallState
 import com.vedic.app.data.scripture.ScriptureDetailModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,6 +85,13 @@ fun LibraryRouteScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val safPackLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importPackFromUri(uri)
+        }
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -156,6 +173,33 @@ fun LibraryRouteScreen(
                 }
             }
 
+            if (uiState.statusBanner != null) {
+                item(key = "library_status_banner") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = uiState.statusBanner.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            TextButton(onClick = viewModel::dismissBanner) {
+                                Text("Dismiss")
+                            }
+                        }
+                    }
+                }
+            }
+
             if (uiState.bundledScriptures.isEmpty() && uiState.roadmapItems.isEmpty()) {
                 item(key = "empty_library") {
                     VedicEmptyState(
@@ -178,22 +222,41 @@ fun LibraryRouteScreen(
                     BundledScriptureCard(
                         item = item,
                         onOpenDetails = { onOpenScriptureDetails(item.id) },
-                        onOpenReader = { onOpenReader(item.id, item.lastPassageUrn ?: "vedic:bg:1.1") },
+                        onOpenReader = { onOpenReader(item.id, item.lastPassageUrn) },
                         onToggleFavorite = { viewModel.toggleFavorite(item.id) },
+                        onUninstall = if (item.id != "bhagavad-gita") {
+                            { viewModel.uninstallPack(item.id) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }
 
             if (uiState.roadmapItems.isNotEmpty()) {
                 item(key = "roadmap_heading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Expansion Catalog (Phase 10 Packs)",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = { safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                            ) {
+                                Icon(Icons.Outlined.FileOpen, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Import .vpack")
+                            }
+                        }
                         Text(
-                            text = "Extensible Library Catalog (Phase 10 Packs)",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "Transparent availability & license registry — unbundled texts are clearly marked",
+                            text = "SHA-256 verified offline archives preserving all personal notes & highlights · Blocked/unverified works remain clearly marked",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -206,8 +269,15 @@ fun LibraryRouteScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             pair.forEach { card ->
+                                val pack = uiState.availablePacksById[card.id]
                                 RoadmapCatalogCard(
                                     item = card,
+                                    pack = pack,
+                                    installState = pack?.let { uiState.installStates[it.packId] },
+                                    onInstall = { pack?.let { viewModel.installPack(it.packId) } },
+                                    onImportCustom = {
+                                        safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -218,7 +288,16 @@ fun LibraryRouteScreen(
                     }
                 } else {
                     items(uiState.roadmapItems, key = { it.id }) { item ->
-                        RoadmapCatalogCard(item = item)
+                        val pack = uiState.availablePacksById[item.id]
+                        RoadmapCatalogCard(
+                            item = item,
+                            pack = pack,
+                            installState = pack?.let { uiState.installStates[it.packId] },
+                            onInstall = { pack?.let { viewModel.installPack(it.packId) } },
+                            onImportCustom = {
+                                safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                            },
+                        )
                     }
                 }
             }
@@ -232,6 +311,7 @@ private fun BundledScriptureCard(
     onOpenDetails: () -> Unit,
     onOpenReader: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onUninstall: (() -> Unit)? = null,
 ) {
     VedicSurfaceCard(modifier = Modifier.clickable(onClick = onOpenDetails)) {
         Row(
@@ -254,7 +334,11 @@ private fun BundledScriptureCard(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = item.originalTitle,
-                    fontFamily = VedicScriptFonts.DevanagariSerif,
+                    fontFamily = if (item.originalTitle.any { it.code in 0x0B00..0x0B7F }) {
+                        VedicScriptFonts.OdiaSerif
+                    } else {
+                        VedicScriptFonts.DevanagariSerif
+                    },
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -269,12 +353,23 @@ private fun BundledScriptureCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (item.isFavorite) "Remove favorite" else "Favorite scripture",
-                    tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Row {
+                if (onUninstall != null) {
+                    IconButton(onClick = onUninstall) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Uninstall expansion pack",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (item.isFavorite) "Remove favorite" else "Favorite scripture",
+                        tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
@@ -307,6 +402,10 @@ private fun BundledScriptureCard(
 @Composable
 private fun RoadmapCatalogCard(
     item: LibraryRoadmapCatalogItem,
+    pack: PackCatalogEntry? = null,
+    installState: PackInstallState? = null,
+    onInstall: () -> Unit = {},
+    onImportCustom: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val isBlocked = item.availability == AvailabilityStatus.UNAVAILABLE
@@ -369,6 +468,61 @@ private fun RoadmapCatalogCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!isBlocked) {
+                when (installState) {
+                    is PackInstallState.Installing -> {
+                        Spacer(Modifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = { (installState.progressPercent / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = installState.stage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    is PackInstallState.Failed -> {
+                        Text(
+                            text = installState.reason,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        FilledTonalButton(
+                            onClick = if (pack != null) onInstall else onImportCustom,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (pack != null) "Retry Install" else "Import .vpack")
+                        }
+                    }
+                    else -> {
+                        if (pack != null) {
+                            val sizeLabel = if (pack.sizeBytes >= 1_048_576L) {
+                                "%.1f MB".format(pack.sizeBytes / 1_048_576f)
+                            } else {
+                                "${(pack.sizeBytes / 1024L).coerceAtLeast(1L)} KB"
+                            }
+                            FilledTonalButton(
+                                onClick = onInstall,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.CloudDownload, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Install Pack ($sizeLabel · ${pack.verseCount} verses)")
+                            }
+                        } else if (item.id == "valmiki-ramayana") {
+                            OutlinedButton(
+                                onClick = onImportCustom,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.FileOpen, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Import Local .vpack")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -443,7 +597,11 @@ fun ScriptureDetailsRouteScreen(
                     ) {
                         Text(
                             text = detail.originalTitle,
-                            fontFamily = VedicScriptFonts.DevanagariSerif,
+                            fontFamily = if (detail.originalTitle.any { it.code in 0x0B00..0x0B7F }) {
+                                VedicScriptFonts.OdiaSerif
+                            } else {
+                                VedicScriptFonts.DevanagariSerif
+                            },
                             fontSize = 22.sp,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -462,20 +620,20 @@ fun ScriptureDetailsRouteScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             MetadataPill("${detail.totalVerses} Verses")
-                            MetadataPill("${uiState.sections.size} Chapters")
+                            MetadataPill("${uiState.sections.size} Sections")
                             MetadataPill(detail.editionRecension.ifBlank { detail.editionId })
                             detail.licenseSpdxId?.let { MetadataPill(it) }
                         }
                         Spacer(Modifier.height(6.dp))
                         Button(
-                            onClick = { onOpenReader(detail.id, detail.lastPassageUrn ?: "vedic:bg:1.1") },
+                            onClick = { onOpenReader(detail.id, detail.lastPassageUrn) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
                                 if (detail.lastPassageUrn != null) {
                                     "Resume at ${detail.lastPassageUrn?.substringAfterLast(':')}"
                                 } else {
-                                    "Begin Reading Chapter 1"
+                                    "Begin Reading Section 1"
                                 },
                             )
                         }
@@ -530,7 +688,7 @@ fun ScriptureDetailsRouteScreen(
                 var expanded by remember(sec.id) { mutableStateOf(false) }
                 VedicSurfaceCard(
                     modifier = Modifier.clickable {
-                        onOpenReader(detail.id, "vedic:bg:${sec.sectionNumber}.1")
+                        onOpenReader(detail.id, sec.firstPassageUrn)
                     },
                 ) {
                     Column(
@@ -546,7 +704,7 @@ fun ScriptureDetailsRouteScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Chapter ${sec.sectionNumber} · ${sec.verseCount} verses",
+                                    text = "${sec.levelName} ${sec.sectionNumber} · ${sec.verseCount} passages",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )

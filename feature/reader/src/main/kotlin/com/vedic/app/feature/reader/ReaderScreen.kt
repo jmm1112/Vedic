@@ -217,8 +217,13 @@ fun ReaderRouteScreen(
                     },
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val headerPrefix = if (uiState.scripture?.id == "bhagavad-gita" || uiState.scripture == null) {
+                                "BG"
+                            } else {
+                                uiState.scripture?.romanTitle?.substringBefore(':')?.take(18) ?: "Vedic"
+                            }
                             Text(
-                                text = "BG ${activePassage?.canonicalRef ?: ""}",
+                                text = "$headerPrefix ${activePassage?.canonicalRef ?: ""}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.sanskritHighlight,
@@ -380,8 +385,8 @@ fun ReaderRouteScreen(
             return@Scaffold
         }
 
-        val sectionsByNumber = remember(uiState.sections) {
-            uiState.sections.associateBy { it.sectionNumber }
+        val sectionsById = remember(uiState.sections) {
+            uiState.sections.associateBy { it.id }
         }
 
         val containerModifier = Modifier
@@ -414,7 +419,7 @@ fun ReaderRouteScreen(
                     val passage = uiState.passages[pageIdx]
                     SingleVerseStudyScroll(
                         passage = passage,
-                        sectionMeta = sectionsByNumber[passage.canonicalRef.substringBefore('.').toIntOrNull()],
+                        sectionMeta = sectionsById[passage.sectionId],
                         uiState = uiState,
                         colors = colors,
                         onSelectChapter = viewModel::jumpToChapter,
@@ -453,10 +458,9 @@ fun ReaderRouteScreen(
                         key = { it.passageUrn },
                         contentType = { "continuous_passage" },
                     ) { passage ->
-                        val chNum = passage.canonicalRef.substringBefore('.').toIntOrNull()
                         CompactContinuousPassageCard(
                             passage = passage,
-                            sectionSummary = sectionsByNumber[chNum],
+                            sectionSummary = sectionsById[passage.sectionId],
                             uiState = uiState,
                             colors = colors,
                             isCompact = uiState.preferences.readerMode == ReaderMode.COMPACT_REFERENCE,
@@ -473,7 +477,7 @@ fun ReaderRouteScreen(
             else -> {
                 SingleVerseStudyScroll(
                     passage = activePassage,
-                    sectionMeta = sectionsByNumber[activePassage.canonicalRef.substringBefore('.').toIntOrNull()],
+                    sectionMeta = sectionsById[activePassage.sectionId],
                     uiState = uiState,
                     colors = colors,
                     modifier = containerModifier,

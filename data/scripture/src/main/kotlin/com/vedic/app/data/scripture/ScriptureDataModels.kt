@@ -43,6 +43,7 @@ data class SectionSummaryModel(
     val summary: String?,
     val verseCount: Int,
     val displayOrder: Int,
+    val firstPassageUrn: String? = null,
 )
 
 data class WordMeaningToken(

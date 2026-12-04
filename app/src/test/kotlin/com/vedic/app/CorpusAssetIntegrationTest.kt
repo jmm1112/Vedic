@@ -6,7 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.database.VedicCorpusDatabase
+import com.vedic.app.core.database.VedicUserDatabase
+import com.vedic.app.data.scripture.ContentPackInstaller
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -59,5 +63,54 @@ class CorpusAssetIntegrationTest {
 
         val ftsHits = dao.searchVersesFts("inaction")
         assertThat(ftsHits.map { it.passageUrn }).contains("vedic:bg:2.47")
+    }
+
+    @Test
+    fun phase10AssetPacksInstallCleanlyAndEnableCrossScriptureFts() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val userDb = Room.inMemoryDatabaseBuilder(context, VedicUserDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val installer = ContentPackInstaller(
+                context = context,
+                corpusDb = db,
+                corpusDao = db.corpusDao(),
+                userDao = userDb.userKnowledgeDao(),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+            val catalog = installer.loadCatalog()
+            assertThat(catalog.map { it.packId }).containsAtLeast(
+                "samaveda-griffith",
+                "odia-bhagabata",
+                "ramcharitmanas",
+                "principal-upanishads",
+                "ashtavakra-gita",
+                "vivekachudamani",
+                "mahabharata-bhishma",
+            )
+
+            val upRes = installer.installBundledAssetPack("principal-upanishads").getOrThrow()
+            assertThat(upRes.verseCount).isEqualTo(172)
+
+            val agRes = installer.installBundledAssetPack("ashtavakra-gita").getOrThrow()
+            assertThat(agRes.verseCount).isEqualTo(298)
+
+            val svRes = installer.installBundledAssetPack("samaveda-griffith").getOrThrow()
+            assertThat(svRes.verseCount).isEqualTo(1794)
+
+            val installedIds = db.corpusDao().observeAllScriptures().first().map { it.id }
+            assertThat(installedIds).containsAtLeast(
+                "bhagavad-gita",
+                "principal-upanishads",
+                "ashtavakra-gita",
+                "samaveda-griffith",
+            )
+
+            val svHits = db.corpusDao().searchVersesFtsInScripture("Agni", "samaveda-griffith", 10)
+            assertThat(svHits).isNotEmpty()
+        } finally {
+            userDb.close()
+        }
     }
 }

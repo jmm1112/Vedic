@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "ramcharitmanas",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-04T09:49:30.772960+00:00",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "ramcharitmanas",
+      "editionId": "ramcharitmanas-core",
+      "verseCount": 2247,
+      "licenseId": "pd-ancient"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "dharmic-data-rcm",
+      "repositoryUrl": "https://github.com/bhavykhatri/DharmicData",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "licenseId": "pd-ancient"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/ramcharitmanas.vpack",
+    "sqliteSha256": "7c708fc28a9ddcc4586b0225f742d028740171668218ddf25e7091cc6cecbc43",
+    "sqliteBytes": 1057056
+  }
+}

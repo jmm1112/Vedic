@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "passageCount": 1794,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {
+    "en:griffith-1895": 1794
+  },
+  "commentatorCoverage": {}
+}

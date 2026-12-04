@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "mahabharata-bhishma",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-04T09:49:32.550989+00:00",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "mahabharata-bhishma",
+      "editionId": "mahabharata-bhishma-core",
+      "verseCount": 5406,
+      "licenseId": "odbl-1.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "dharmic-data-mbh",
+      "repositoryUrl": "https://github.com/bhavykhatri/DharmicData",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "licenseId": "odbl-1.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/mahabharata-bhishma.vpack",
+    "sqliteSha256": "04c12e44fe6cd1108407461081f5d7ad375192c9cf69233fcc8baf93414bbfdd",
+    "sqliteBytes": 1043950
+  }
+}

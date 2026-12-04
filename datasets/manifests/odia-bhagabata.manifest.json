@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "odia-bhagabata",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-04T09:49:28.822078+00:00",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "odia-bhagabata",
+      "editionId": "odia-bhagabata-core",
+      "verseCount": 52900,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "or-wikisource-bhagabata",
+      "repositoryUrl": "https://or.wikisource.org/wiki/%E0%AC%93%E0%AC%A1%E0%AC%BC%E0%AC%BF%E0%AC%86_%E0%AC%AD%E0%AC%BE%E0%AC%97%E0%AC%AC%E0%AC%A4",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/odia-bhagabata.vpack",
+    "sqliteSha256": "868a49eddef0d7e08239055034238b3a1c53972f1178efad98624661caa895ac",
+    "sqliteBytes": 5659327
+  }
+}

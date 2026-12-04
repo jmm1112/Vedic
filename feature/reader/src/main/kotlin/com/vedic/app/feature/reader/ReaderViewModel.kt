@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -63,6 +64,7 @@ class ReaderViewModel @Inject constructor(
 
     private val scriptureIdFlow = MutableStateFlow("bhagavad-gita")
     private val requestedUrnFlow = MutableStateFlow<String?>(null)
+    private val selectedSectionNumberFlow = MutableStateFlow<Int?>(null)
     private val currentIndexFlow = MutableStateFlow(0)
     private val editScriptureSpecificFlow = MutableStateFlow(false)
     private val chromeHiddenFlow = MutableStateFlow(false)
@@ -71,22 +73,37 @@ class ReaderViewModel @Inject constructor(
     private var initialPositionAppliedForScripture: String? = null
 
     private val repoBundleFlow = scriptureIdFlow.flatMapLatest { id ->
-        val editionId = if (id == "bhagavad-gita") "bg-701" else "$id-core"
-        combine(
-            repository.observeScriptureDetails(id),
-            repository.observeSections(editionId),
-            settingsStore.observeReaderPreferencesFor(id),
-            settingsStore.languagePreferences,
-        ) { scripture, sections, prefsPair, langPrefs ->
-            ReaderMetaBundle(scripture, sections, prefsPair.first, prefsPair.second, langPrefs)
-        }.flatMapLatest { meta ->
-            val effectiveScript = ScriptOption.fromCode(
-                meta.prefs.displayScriptCode ?: meta.langPrefs.originalDisplayScriptCode,
-            )
-            repository.observePassagesForScripture(id, editionId, effectiveScript).combine(
-                MutableStateFlow(meta to effectiveScript),
-            ) { passages, pair ->
-                Triple(pair.first, pair.second, passages)
+        flow { emit(repository.getPrimaryEditionId(id)) }.flatMapLatest { editionId ->
+            combine(
+                repository.observeScriptureDetails(id),
+                repository.observeSections(editionId),
+                settingsStore.observeReaderPreferencesFor(id),
+                settingsStore.languagePreferences,
+                selectedSectionNumberFlow,
+            ) { scripture, sections, prefsPair, langPrefs, forcedSection ->
+                val useSectionPaging = (scripture?.totalVerses ?: 0) > 1_000 && sections.isNotEmpty()
+                val targetSection = if (useSectionPaging) {
+                    val requestedUrn = requestedUrnFlow.value ?: scripture?.lastPassageUrn
+                    val parsedSecFromUrn = parseSectionNumberFromUrn(requestedUrn)
+                    val resolvedNum = forcedSection ?: parsedSecFromUrn ?: sections.first().sectionNumber
+                    sections.firstOrNull { it.sectionNumber == resolvedNum } ?: sections.first()
+                } else {
+                    null
+                }
+                val meta = ReaderMetaBundle(scripture, sections, prefsPair.first, prefsPair.second, langPrefs)
+                Triple(meta, editionId, targetSection)
+            }.flatMapLatest { (meta, editionId, targetSection) ->
+                val effectiveScript = ScriptOption.fromCode(
+                    meta.prefs.displayScriptCode ?: meta.langPrefs.originalDisplayScriptCode,
+                )
+                val passagesFlow = if (targetSection != null) {
+                    repository.observePassagesInSection(id, targetSection.id, effectiveScript)
+                } else {
+                    repository.observePassagesForScripture(id, editionId, effectiveScript)
+                }
+                passagesFlow.combine(MutableStateFlow(meta to effectiveScript)) { passages, pair ->
+                    Triple(pair.first, pair.second, passages)
+                }
             }
         }
     }
@@ -142,6 +159,7 @@ class ReaderViewModel @Inject constructor(
     fun openPassage(scriptureId: String, passageUrn: String?) {
         if (scriptureIdFlow.value != scriptureId || requestedUrnFlow.value != passageUrn) {
             requestedUrnFlow.value = passageUrn
+            selectedSectionNumberFlow.value = parseSectionNumberFromUrn(passageUrn)
             initialPositionAppliedForScripture = null
             scriptureIdFlow.value = scriptureId
             val currentPassages = uiState.value.passages
@@ -169,10 +187,27 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun jumpToChapter(sectionNumber: Int) {
-        val target = uiState.value.passages.indexOfFirst {
+        val snapshot = uiState.value
+        if ((snapshot.scripture?.totalVerses ?: 0) > 1_000) {
+            selectedSectionNumberFlow.value = sectionNumber
+            currentIndexFlow.value = 0
+            return
+        }
+        val target = snapshot.passages.indexOfFirst {
             it.sectionId.endsWith(":ch:$sectionNumber")
         }
         if (target >= 0) selectIndex(target)
+    }
+
+    private fun parseSectionNumberFromUrn(urn: String?): Int? {
+        if (urn.isNullOrBlank()) return null
+        val path = urn.substringAfter(':', "")
+        val parts = path.split('.')
+        return when {
+            urn.startsWith("vedic:mbh") && parts.size >= 2 -> parts[1].toIntOrNull()
+            parts.isNotEmpty() -> parts[0].toIntOrNull()
+            else -> null
+        }
     }
 
     fun nextPassage() = selectIndex(uiState.value.currentIndex + 1)

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.0.0",
+  "packs": [
+    {
+      "packId": "samaveda-griffith",
+      "scriptureId": "samaveda-griffith",
+      "editionId": "samaveda-griffith-core",
+      "romanTitle": "Samaveda Samhita",
+      "originalTitle": "सामवेदः (Griffith PD)",
+      "category": "SHRUTI_VEDAS",
+      "primaryLanguageCode": "en",
+      "licenseId": "pd-mark-1.0",
+      "verseCount": 1794,
+      "assetPath": "packs/samaveda-griffith.vpack",
+      "sha256": "8a9c404fb87f7f6021e1b960e83da8f4845e205d509eb01c6ab71a3cd39f5a51",
+      "sizeBytes": 286787
+    },
+    {
+      "packId": "odia-bhagabata",
+      "scriptureId": "odia-bhagabata",
+      "editionId": "odia-bhagabata-core",
+      "romanTitle": "Odia Bhagabata (Jagannatha Dasa)",
+      "originalTitle": "ଓଡ଼ିଆ ଭାଗବତ",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "or",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 52900,
+      "assetPath": "packs/odia-bhagabata.vpack",
+      "sha256": "868a49eddef0d7e08239055034238b3a1c53972f1178efad98624661caa895ac",
+      "sizeBytes": 5659327
+    },
+    {
+      "packId": "ramcharitmanas",
+      "scriptureId": "ramcharitmanas",
+      "editionId": "ramcharitmanas-core",
+      "romanTitle": "Ramcharitmanas",
+      "originalTitle": "श्रीरामचरितमानस",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "awa",
+      "licenseId": "pd-ancient",
+      "verseCount": 2247,
+      "assetPath": "packs/ramcharitmanas.vpack",
+      "sha256": "7c708fc28a9ddcc4586b0225f742d028740171668218ddf25e7091cc6cecbc43",
+      "sizeBytes": 1057056
+    },
+    {
+      "packId": "principal-upanishads",
+      "scriptureId": "principal-upanishads",
+      "editionId": "principal-upanishads-core",
+      "romanTitle": "Principal Upanishads (Isha, Kena, Mundaka, Aitareya)",
+      "originalTitle": "प्रमुखोपनिषदः (ईश-केन-मुण्डक-ऐतरेय)",
+      "category": "UPANISHADS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 172,
+      "assetPath": "packs/principal-upanishads.vpack",
+      "sha256": "5010774a96e630addd87fa45e476ba7edff157d1a3c205d97e5d78acb93d6acb",
+      "sizeBytes": 38656
+    },
+    {
+      "packId": "ashtavakra-gita",
+      "scriptureId": "ashtavakra-gita",
+      "editionId": "ashtavakra-gita-core",
+      "romanTitle": "Ashtavakra Gita",
+      "originalTitle": "अष्टावक्रगीता",
+      "category": "ITIHASA_EPICS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 298,
+      "assetPath": "packs/ashtavakra-gita.vpack",
+      "sha256": "32a4b2714680cf4ebd8fa71e5740b8ab004bfa794969ca48beb32f86f998d3db",
+      "sizeBytes": 59483
+    },
+    {
+      "packId": "vivekachudamani",
+      "scriptureId": "vivekachudamani",
+      "editionId": "vivekachudamani-core",
+      "romanTitle": "Vivekachudamani",
+      "originalTitle": "विवेकचूडामणिः",
+      "category": "PHILOSOPHY_YOGA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 562,
+      "assetPath": "packs/vivekachudamani.vpack",
+      "sha256": "19ca3a30efc5398b0378214874d52d99215389276a402e0b3bdb9a197f42b74e",
+      "sizeBytes": 128763
+    },
+    {
+      "packId": "mahabharata-bhishma",
+      "scriptureId": "mahabharata-bhishma",
+      "editionId": "mahabharata-bhishma-core",
+      "romanTitle": "Mahabharata: Bhishma Parva (BORI Critical Edition)",
+      "originalTitle": "महाभारतम् · भीष्मपर्व (BORI CE)",
+      "category": "ITIHASA_EPICS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "odbl-1.0",
+      "verseCount": 5406,
+      "assetPath": "packs/mahabharata-bhishma.vpack",
+      "sha256": "04c12e44fe6cd1108407461081f5d7ad375192c9cf69233fcc8baf93414bbfdd",
+      "sizeBytes": 1043950
+    }
+  ]
+}

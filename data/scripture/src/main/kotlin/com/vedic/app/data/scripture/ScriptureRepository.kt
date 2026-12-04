@@ -23,6 +23,14 @@ interface ScriptureRepository {
         displayScript: ScriptOption,
     ): Flow<List<PassageStudyModel>>
 
+    fun observePassagesInSection(
+        scriptureId: String,
+        sectionId: String,
+        displayScript: ScriptOption,
+    ): Flow<List<PassageStudyModel>>
+
+    suspend fun getPrimaryEditionId(scriptureId: String): String
+
     suspend fun toggleScriptureFavorite(scriptureId: String)
 
     suspend fun updateCurrentPosition(

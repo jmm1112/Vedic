@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "ashtavakra-gita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-04T09:49:31.061834+00:00",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "ashtavakra-gita",
+      "editionId": "ashtavakra-gita-core",
+      "verseCount": 298,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-ag",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%85%E0%A4%B7%E0%A5%8D%E0%A4%9F%E0%A4%BE%E0%A4%B5%E0%A4%95%E0%A5%8D%E0%A4%B0%E0%A4%97%E0%A5%80%E0%A4%A4%E0%A4%BE",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/ashtavakra-gita.vpack",
+    "sqliteSha256": "32a4b2714680cf4ebd8fa71e5740b8ab004bfa794969ca48beb32f86f998d3db",
+    "sqliteBytes": 59483
+  }
+}

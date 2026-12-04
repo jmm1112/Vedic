@@ -1,9 +1,8 @@
 package com.vedic.app.core.database.corpus
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -98,27 +97,39 @@ interface CorpusDao {
         limit: Int = 50,
     ): List<VerseEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertLicenses(licenses: List<ContentLicenseEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertSources(sources: List<ContentSourceEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertScriptures(scriptures: List<ScriptureEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertEditions(editions: List<EditionEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertSections(sections: List<SectionEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertVerses(verses: List<VerseEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertTranslations(translations: List<TranslationEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertCommentaries(commentaries: List<CommentaryEntity>)
+
+    @Upsert
+    suspend fun upsertCrossReferences(crossReferences: List<CrossReferenceEntity>)
+
+    @Query("DELETE FROM scriptures WHERE id = :scriptureId")
+    suspend fun deleteScriptureById(scriptureId: String)
+
+    @Query("SELECT id FROM editions WHERE scripture_id = :scriptureId ORDER BY publication_year ASC LIMIT 1")
+    suspend fun getPrimaryEditionId(scriptureId: String): String?
+
+    @Query("SELECT passage_urn FROM verses WHERE section_id = :sectionId ORDER BY verse_order ASC LIMIT 1")
+    suspend fun getFirstPassageUrnInSection(sectionId: String): String?
 }

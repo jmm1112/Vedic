@@ -51,7 +51,7 @@ class OfflineScriptureRepository @Inject constructor(
             scriptures.map { entity ->
                 val progress = progressByScripture[entity.id]
                 entity.toSummaryDetail(
-                    editionId = progress?.editionId ?: defaultEditionIdFor(entity.id),
+                    editionId = progress?.editionId ?: corpusDao.getPrimaryEditionId(entity.id) ?: defaultEditionIdFor(entity.id),
                     completedCount = progress?.completedVersesCount ?: 0,
                     lastPassageUrn = progress?.lastPassageUrn,
                 )
@@ -59,7 +59,10 @@ class OfflineScriptureRepository @Inject constructor(
         }.flowOn(ioDispatcher)
 
     override fun observePlannedCatalog(): Flow<List<LibraryRoadmapCatalogItem>> =
-        flowOf(PlannedCatalogRegistry.roadmapItems)
+        corpusDao.observeAllScriptures().map { installed ->
+            val installedIds = installed.map { it.id }.toSet()
+            PlannedCatalogRegistry.roadmapItems.filterNot { it.id in installedIds }
+        }.flowOn(ioDispatcher)
 
     override fun observeScriptureDetails(scriptureId: String): Flow<ScriptureDetailModel?> =
         combine(
@@ -102,6 +105,7 @@ class OfflineScriptureRepository @Inject constructor(
                     summary = s.summary,
                     verseCount = s.verseCount,
                     displayOrder = s.displayOrder,
+                    firstPassageUrn = corpusDao.getFirstPassageUrnInSection(s.id),
                 )
             }
         }.flowOn(ioDispatcher)
@@ -168,12 +172,46 @@ class OfflineScriptureRepository @Inject constructor(
         editionId: String,
         displayScript: ScriptOption,
     ): Flow<List<PassageStudyModel>> =
+        buildPassagesFlow(
+            scriptureId = scriptureId,
+            versesFlow = corpusDao.observeVersesForEdition(editionId),
+            displayScript = displayScript,
+        )
+
+    override fun observePassagesInSection(
+        scriptureId: String,
+        sectionId: String,
+        displayScript: ScriptOption,
+    ): Flow<List<PassageStudyModel>> =
+        buildPassagesFlow(
+            scriptureId = scriptureId,
+            versesFlow = corpusDao.observeVersesInSection(sectionId),
+            displayScript = displayScript,
+        )
+
+    override suspend fun getPrimaryEditionId(scriptureId: String): String = withContext(ioDispatcher) {
+        corpusDao.getPrimaryEditionId(scriptureId) ?: defaultEditionIdFor(scriptureId)
+    }
+
+    private fun buildPassagesFlow(
+        scriptureId: String,
+        versesFlow: Flow<List<VerseEntity>>,
+        displayScript: ScriptOption,
+    ): Flow<List<PassageStudyModel>> =
         combine(
-            corpusDao.observeVersesForEdition(editionId),
+            corpusDao.observeScriptureById(scriptureId),
+            versesFlow,
             userDao.observeCompletedVerseUrns(scriptureId),
             userDao.observeBookmarkedPassageUrns(),
-        ) { verses, completedUrns, bookmarkedUrns ->
+        ) { scripture, verses, completedUrns, bookmarkedUrns ->
             if (verses.isEmpty()) return@combine emptyList()
+            val isDevanagariSource = scripture?.primaryScriptCode?.equals("Deva", ignoreCase = true) ?: true
+            val resolvedScriptCode = if (isDevanagariSource) {
+                displayScript.code
+            } else {
+                scripture.primaryScriptCode
+            }
+            val isTranslitDisplay = isDevanagariSource && displayScript.isTransliteratedFromDevanagari
             val completedSet = completedUrns.toSet()
             val bookmarkedSet = bookmarkedUrns.toSet()
             val allTranslations = verses.chunked(250).flatMap { chunk ->
@@ -187,7 +225,7 @@ class OfflineScriptureRepository @Inject constructor(
             }.groupBy { it.sourceUrn }
 
             verses.map { v ->
-                val convertedText = if (displayScript == ScriptOption.DEVANAGARI) {
+                val convertedText = if (!isDevanagariSource || displayScript == ScriptOption.DEVANAGARI) {
                     v.originalText
                 } else {
                     IndicTransliterator.transliterateFromDevanagari(v.originalText, displayScript)
@@ -202,8 +240,8 @@ class OfflineScriptureRepository @Inject constructor(
                     speaker = v.speaker,
                     originalText = v.originalText,
                     displayScriptText = convertedText,
-                    displayScriptCode = displayScript.code,
-                    displayScriptIsTransliterated = displayScript.isTransliteratedFromDevanagari,
+                    displayScriptCode = resolvedScriptCode,
+                    displayScriptIsTransliterated = isTranslitDisplay,
                     transliterationIast = v.transliterationIast,
                     wordTokens = WordMeaningParser.parse(v.wordMeaningsRaw),
                     contentChecksum = v.contentChecksum,
@@ -323,6 +361,7 @@ class OfflineScriptureRepository @Inject constructor(
         val now = System.currentTimeMillis()
         val anchorId = "anchor-${UUID.randomUUID()}"
         val urn = PassageUrn.parseOrNull(passage.passageUrn) ?: PassageUrn(passage.passageUrn)
+        val scriptureMeta = corpusDao.observeScriptureById(passage.scriptureId).first()
         userDao.insertAnchor(
             AnnotationAnchorEntity(
                 id = anchorId,
@@ -333,8 +372,8 @@ class OfflineScriptureRepository @Inject constructor(
                 passageUrn = urn.value,
                 endPassageUrn = null,
                 lineNumber = null,
-                languageCode = "sa",
-                scriptCode = "Deva",
+                languageCode = scriptureMeta?.primaryLanguageCode ?: "sa",
+                scriptCode = scriptureMeta?.primaryScriptCode ?: "Deva",
                 translationId = null,
                 translatorId = null,
                 commentaryId = null,
@@ -354,7 +393,7 @@ class OfflineScriptureRepository @Inject constructor(
             BookmarkEntity(
                 id = "bm-${UUID.randomUUID()}",
                 anchorId = anchorId,
-                title = "BG ${passage.canonicalRef}",
+                title = "${scriptureMeta?.romanTitle ?: passage.scriptureId} ${passage.canonicalRef}",
                 category = "Verse",
                 createdAtEpochMs = now,
             ),
@@ -373,7 +412,7 @@ class OfflineScriptureRepository @Inject constructor(
 
         val ref = FtsQueryBuilder.extractCanonicalVerseRef(trimmed)
         if (ref != null) {
-            val directVerse = corpusDao.getVerseByCanonicalRef("bhagavad-gita", ref)
+            val directVerse = corpusDao.getVerseByCanonicalRef(scriptureFilter ?: "bhagavad-gita", ref)
             if (directVerse != null && (scriptureFilter == null || directVerse.scriptureId == scriptureFilter)) {
                 val primaryTr = corpusDao.getTranslationsForVerse(directVerse.passageUrn).firstOrNull()
                 hits[directVerse.passageUrn] = directVerse.toSearchHit(

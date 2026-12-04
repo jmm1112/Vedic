@@ -1,6 +1,6 @@
 # Content Validation Report — Vedic
 
-**Last Updated:** 2026-12-03 (Phase 3 Bhagavad Gita Pipeline Verified)
+**Last Updated:** 2026-12-04 (Phase 3 Starter Gita + Phase 10 Verified Expansion Packs)
 
 ## 1. Automated Validation Summary (`bhagavad-gita` / `bg-701`)
 
@@ -48,8 +48,17 @@ Upstream placeholder commentary notes (`"did not comment on this sloka"`) were f
 
 **Held Out (`0` bundled rows):** Swami Ramsukhdas (`701` hi trans + `701` comm), Swami Tejomayananda (`701` hi trans), Swami Chinmayananda (`701` comm), Swami Adidevananda (`701` en trans), Swami Gambirananda (`701` en trans), Dr. S. Sankaranarayan (`701` en trans).
 
-## 4. Phase 10 Downloadable Corpora Pre-Audit
-- **Samaveda (`DharmicData`):** `1,794` Griffith PD English verses, preserves 8 gaps + duplicate `"3"` in hymn 10.
-- **Valmiki Ramayana:** `23,592` records (`86%` English).
-- **Ramcharitmanas:** `2,247` typed blocks tagged `awa` (`Awadhi`).
-- **Excluded without IGNCA written clearance:** `vedicheritage.gov.in` Rigveda/Yajurveda/Atharvaveda scrapes.
+## 4. Phase 10 Verified Expansion Packs (`tools/data-pipeline/pipeline/ingest_packs.py`)
+
+Validated by `pytest` (`10/10` tests passing across `test_build_sqlite.py`, `test_packs.py`, and `test_pipeline.py`) and JSON Schema Draft 2020-12 (`passage.schema.json`, `pack.manifest.schema.json`), generating `app/src/main/assets/packs/*.vpack` (`0` duplicate URNs/orders, `0` mojibake, `0` empty original verses, `0` chapter count mismatches):
+
+| Pack ID | Scripture | Lang / Script | Passages | Archive Bytes | License | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `samaveda-griffith` | Samaveda Samhita (Griffith 1895) | `en` / `Latn` | **1,794** | `286,787` B | `pd-mark-1.0` | Preserves original 8 numbering gaps & hymn 10 duplicate verse number; `vedicheritage.gov.in` Sanskrit excluded |
+| `odia-bhagabata` | ଓଡ଼ିଆ ଭାଗବତ (12 Skandhas) | `or` / `Orya` | **52,900** | `5,659,327` B | `cc-by-sa-4.0` | Odia Wikisource (`or.wikisource.org`), glossary appendix cleanly excluded |
+| `ramcharitmanas` | Ramcharitmanas (7 Kandas) | `awa` / `Deva` | **2,247** | `1,057,056` B | `pd-ancient` | Explicitly tagged Awadhi (`awa`), never Sanskrit |
+| `principal-upanishads` | Isha, Kena, Mundaka, Aitareya | `sa` / `Deva` | **172** | `38,656` B | `cc-by-sa-4.0` | Sanskrit Wikisource Mukhya Upanishads + IAST |
+| `ashtavakra-gita` | Ashtavakra Gita (20 Prakaranas) | `sa` / `Deva` | **298** | `59,483` B | `cc-by-sa-4.0` | Complete 20-chapter classical Advaita dialogue |
+| `vivekachudamani` | Vivekachudamani (Adi Shankaracharya) | `sa` / `Deva` | **562** | `128,763` B | `cc-by-sa-4.0` | Split cleanly into 6 topical study parts |
+| `mahabharata-bhishma` | Mahabharata: Bhishma Parva (BORI CE) | `sa` / `Deva` | **5,406** | `1,043,950` B | `odbl-1.0` | Devanagari + IAST; Adhyayas `23..40` cross-linked to Bhagavad Gita (`vedic:mbh@bori:6.24.47` -> `vedic:bg:2.47`) |
+| *`narasaraopet-hora-sastra`* | *Unverified Jyotisha Title* | `—` | **0** | `—` | **Blocked** | Audited as localized Panchang table, not verified classical treatise; blocked from installation |
