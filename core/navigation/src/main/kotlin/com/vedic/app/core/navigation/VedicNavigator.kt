@@ -32,8 +32,22 @@ class VedicNavigator @Inject constructor() {
     var currentTopLevelRoute: VedicTopLevelRoute by mutableStateOf(VedicTopLevelRoute.Home)
         private set
 
+    var pendingAiPassageUrn: String? by mutableStateOf(null)
+        private set
+
     val activeBackStack: SnapshotStateList<NavKey>
         get() = backStacks.getValue(currentTopLevelRoute)
+
+    fun openAiWithPassage(passageUrn: String) {
+        pendingAiPassageUrn = passageUrn
+        selectTab(VedicTopLevelRoute.Ai)
+    }
+
+    fun consumePendingAiPassageUrn(): String? {
+        val current = pendingAiPassageUrn
+        pendingAiPassageUrn = null
+        return current
+    }
 
     fun selectTab(route: VedicTopLevelRoute) {
         if (currentTopLevelRoute == route) {

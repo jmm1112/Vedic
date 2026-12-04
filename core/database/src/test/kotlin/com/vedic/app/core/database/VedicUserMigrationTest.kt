@@ -8,7 +8,11 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.vedic.app.core.database.user.AiConversationEntity
+import com.vedic.app.core.database.user.AiMessageEntity
+import com.vedic.app.core.database.user.AiProviderEntity
 import com.vedic.app.core.database.user.CollectionEntity
+import com.vedic.app.core.database.user.LocalAiModelEntity
 import com.vedic.app.core.database.user.NoteVersionEntity
 import com.vedic.app.core.database.user.TagEntity
 import java.io.File
@@ -38,13 +42,16 @@ class VedicUserMigrationTest {
         val v1SchemaText = readSchemaV1Json(context)
         createV1Database(context, dbName, v1SchemaText)
 
-        // Open via production Room.databaseBuilder + VedicUserMigrations.MIGRATION_1_2
+        // Open via production Room.databaseBuilder + VedicUserMigrations 1->2->3
         val migratedDb = Room.databaseBuilder(
             context,
             VedicUserDatabase::class.java,
             dbName,
         )
-            .addMigrations(VedicUserMigrations.MIGRATION_1_2)
+            .addMigrations(
+                VedicUserMigrations.MIGRATION_1_2,
+                VedicUserMigrations.MIGRATION_2_3,
+            )
             .allowMainThreadQueries()
             .build()
 
@@ -57,15 +64,69 @@ class VedicUserMigrationTest {
             assertThat(notes.single().title).isEqualTo("Pre-upgrade Reflection")
             assertThat(notes.single().aiAssistedSummary).isNull()
 
-            // Verify new v2 tables work cleanly on migrated database
+            // Verify new v2 & v3 tables work cleanly on migrated database
             dao.upsertTag(TagEntity(id = "t1", name = "karma", colorToken = "saffron"))
             dao.upsertCollection(CollectionEntity("c1", "Core Gita", null, null, false, 2_000L))
             dao.insertNoteVersion(
                 NoteVersionEntity("v1", "n-v1", "Pre-upgrade Reflection", "BG 2.47 teaches equanimity.", 2_000L, "USER"),
             )
+            dao.upsertAiConversation(
+                AiConversationEntity(
+                    id = "conv-1",
+                    title = "Karma Yoga Study",
+                    folderName = "Bhagavad Gita",
+                    parentConversationId = null,
+                    branchedFromMessageId = null,
+                    aiMode = "GENERAL_ASK",
+                    providerId = "ollama-local",
+                    modelId = "gemma3",
+                    createdAtEpochMs = 2_000L,
+                    updatedAtEpochMs = 2_000L,
+                ),
+            )
+            dao.upsertAiMessage(
+                AiMessageEntity(
+                    id = "msg-1",
+                    conversationId = "conv-1",
+                    role = "ASSISTANT",
+                    content = "Grounded answer citing Bhagavad Gita 2.47.",
+                    verifiedCitationsJson = "[\"vedic:bg:2.47\"]",
+                    retrievedUrnsJson = "[\"vedic:bg:2.47\"]",
+                    isAiGenerated = true,
+                    createdAtEpochMs = 2_001L,
+                ),
+            )
+            dao.upsertAiProvider(
+                AiProviderEntity(
+                    id = "ollama-local",
+                    kind = "OLLAMA",
+                    displayName = "Ollama LAN",
+                    baseUrl = "http://127.0.0.1:11434",
+                    defaultModel = "gemma3",
+                    isLocal = true,
+                    isActive = true,
+                ),
+            )
+            dao.upsertLocalAiModel(
+                LocalAiModelEntity(
+                    id = "litert-gemma",
+                    displayName = "Gemma 3 1B",
+                    filePath = "/data/local/gemma.litertlm",
+                    sha256 = "abc123",
+                    sizeBytes = 500_000_000L,
+                    preferredBackend = "CPU",
+                    minRamGb = 4,
+                    isReady = true,
+                    addedAtEpochMs = 2_000L,
+                ),
+            )
             assertThat(dao.observeAllTags().first().map { it.name }).containsExactly("karma")
             assertThat(dao.observeCollections().first().map { it.title }).containsExactly("Core Gita")
             assertThat(dao.observeNoteVersions("n-v1").first()).hasSize(1)
+            assertThat(dao.observeAiConversations().first()).hasSize(1)
+            assertThat(dao.observeAiMessages("conv-1").first()).hasSize(1)
+            assertThat(dao.observeAiProviders().first()).hasSize(1)
+            assertThat(dao.observeLocalAiModels().first()).hasSize(1)
         } finally {
             migratedDb.close()
         }

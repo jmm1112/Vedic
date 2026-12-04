@@ -18,10 +18,14 @@ import com.vedic.app.core.database.corpus.SectionEntity
 import com.vedic.app.core.database.corpus.TranslationEntity
 import com.vedic.app.core.database.corpus.VerseEntity
 import com.vedic.app.core.database.corpus.VerseFtsEntity
+import com.vedic.app.core.database.user.AiConversationEntity
+import com.vedic.app.core.database.user.AiMessageEntity
+import com.vedic.app.core.database.user.AiProviderEntity
 import com.vedic.app.core.database.user.AnnotationAnchorEntity
 import com.vedic.app.core.database.user.BookmarkEntity
 import com.vedic.app.core.database.user.CollectionEntity
 import com.vedic.app.core.database.user.HighlightEntity
+import com.vedic.app.core.database.user.LocalAiModelEntity
 import com.vedic.app.core.database.user.NoteAnchorCrossRef
 import com.vedic.app.core.database.user.NoteEntity
 import com.vedic.app.core.database.user.NoteFtsEntity
@@ -79,8 +83,12 @@ abstract class VedicCorpusDatabase : RoomDatabase() {
         NoteTagCrossRef::class,
         CollectionEntity::class,
         NoteVersionEntity::class,
+        AiConversationEntity::class,
+        AiMessageEntity::class,
+        AiProviderEntity::class,
+        LocalAiModelEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class VedicUserDatabase : RoomDatabase() {
@@ -114,6 +122,29 @@ object VedicUserMigrations {
             )
         }
     }
+
+    val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ai_conversations` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `folder_name` TEXT, `parent_conversation_id` TEXT, `branched_from_message_id` TEXT, `ai_mode` TEXT NOT NULL, `provider_id` TEXT NOT NULL, `model_id` TEXT NOT NULL, `created_at_epoch_ms` INTEGER NOT NULL, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_ai_conversations_folder_name_updated_at_epoch_ms` ON `ai_conversations` (`folder_name`, `updated_at_epoch_ms`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ai_messages` (`id` TEXT NOT NULL, `conversation_id` TEXT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `verified_citations_json` TEXT NOT NULL, `retrieved_urns_json` TEXT NOT NULL, `is_ai_generated` INTEGER NOT NULL, `created_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`conversation_id`) REFERENCES `ai_conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_ai_messages_conversation_id_created_at_epoch_ms` ON `ai_messages` (`conversation_id`, `created_at_epoch_ms`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ai_providers` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `display_name` TEXT NOT NULL, `base_url` TEXT NOT NULL, `default_model` TEXT NOT NULL, `is_local` INTEGER NOT NULL, `is_active` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `local_ai_models` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `file_path` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `preferred_backend` TEXT NOT NULL, `min_ram_gb` INTEGER NOT NULL, `is_ready` INTEGER NOT NULL, `added_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+        }
+    }
 }
 
 @Module
@@ -143,7 +174,10 @@ object DatabaseModule {
             VedicUserDatabase::class.java,
             "vedic_user.db",
         )
-            .addMigrations(VedicUserMigrations.MIGRATION_1_2)
+            .addMigrations(
+                VedicUserMigrations.MIGRATION_1_2,
+                VedicUserMigrations.MIGRATION_2_3,
+            )
             .build()
 
     @Provides

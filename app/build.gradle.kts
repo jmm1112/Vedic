@@ -55,6 +55,9 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
     implementation(projects.core.localisation)
+    implementation(projects.core.network)
+    implementation(projects.core.rag)
+    implementation(projects.core.ai)
     implementation(projects.data.scripture)
     implementation(projects.data.notes)
     implementation(projects.feature.home)
@@ -63,6 +66,7 @@ dependencies {
     implementation(projects.feature.search)
     implementation(projects.feature.notes)
     implementation(projects.feature.settings)
+    implementation(projects.feature.ai)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

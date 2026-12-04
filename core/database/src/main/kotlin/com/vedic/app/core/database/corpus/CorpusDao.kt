@@ -42,6 +42,9 @@ interface CorpusDao {
     @Query("SELECT * FROM verses WHERE passage_urn = :passageUrn LIMIT 1")
     suspend fun getVerseByUrn(passageUrn: String): VerseEntity?
 
+    @Query("SELECT * FROM verses WHERE passage_urn IN (:passageUrns)")
+    suspend fun getVersesByUrns(passageUrns: List<String>): List<VerseEntity>
+
     @Query("SELECT * FROM verses WHERE scripture_id = :scriptureId AND canonical_ref = :canonicalRef LIMIT 1")
     suspend fun getVerseByCanonicalRef(scriptureId: String, canonicalRef: String): VerseEntity?
 

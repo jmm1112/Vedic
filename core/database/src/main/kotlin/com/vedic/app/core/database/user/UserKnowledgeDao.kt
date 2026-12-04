@@ -189,4 +189,49 @@ interface UserKnowledgeDao {
         """,
     )
     suspend fun getBacklinksForNote(noteId: String): List<NoteEntity>
+
+    @Upsert
+    suspend fun upsertAiConversation(conversation: AiConversationEntity)
+
+    @Query("SELECT * FROM ai_conversations ORDER BY updated_at_epoch_ms DESC")
+    fun observeAiConversations(): Flow<List<AiConversationEntity>>
+
+    @Query("SELECT * FROM ai_conversations WHERE id = :conversationId LIMIT 1")
+    suspend fun getAiConversation(conversationId: String): AiConversationEntity?
+
+    @Query("DELETE FROM ai_conversations WHERE id = :conversationId")
+    suspend fun deleteAiConversation(conversationId: String)
+
+    @Upsert
+    suspend fun upsertAiMessage(message: AiMessageEntity)
+
+    @Upsert
+    suspend fun upsertAiMessages(messages: List<AiMessageEntity>)
+
+    @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at_epoch_ms ASC")
+    fun observeAiMessages(conversationId: String): Flow<List<AiMessageEntity>>
+
+    @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at_epoch_ms ASC")
+    suspend fun getAiMessages(conversationId: String): List<AiMessageEntity>
+
+    @Upsert
+    suspend fun upsertAiProvider(provider: AiProviderEntity)
+
+    @Query("SELECT * FROM ai_providers ORDER BY is_active DESC, display_name ASC")
+    fun observeAiProviders(): Flow<List<AiProviderEntity>>
+
+    @Query("SELECT * FROM ai_providers ORDER BY is_active DESC, display_name ASC")
+    suspend fun getAllAiProviders(): List<AiProviderEntity>
+
+    @Query("UPDATE ai_providers SET is_active = CASE WHEN id = :providerId THEN 1 ELSE 0 END")
+    suspend fun setActiveAiProvider(providerId: String)
+
+    @Upsert
+    suspend fun upsertLocalAiModel(model: LocalAiModelEntity)
+
+    @Query("SELECT * FROM local_ai_models ORDER BY added_at_epoch_ms DESC")
+    fun observeLocalAiModels(): Flow<List<LocalAiModelEntity>>
+
+    @Query("DELETE FROM local_ai_models WHERE id = :modelId")
+    suspend fun deleteLocalAiModel(modelId: String)
 }

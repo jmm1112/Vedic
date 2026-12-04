@@ -278,3 +278,67 @@ data class NoteVersionEntity(
     @ColumnInfo(name = "saved_at_epoch_ms") val savedAtEpochMs: Long,
     @ColumnInfo(name = "change_origin") val changeOrigin: String,
 )
+
+@Entity(
+    tableName = "ai_conversations",
+    indices = [Index(value = ["folder_name", "updated_at_epoch_ms"])],
+)
+data class AiConversationEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    @ColumnInfo(name = "folder_name") val folderName: String?,
+    @ColumnInfo(name = "parent_conversation_id") val parentConversationId: String?,
+    @ColumnInfo(name = "branched_from_message_id") val branchedFromMessageId: String?,
+    @ColumnInfo(name = "ai_mode") val aiMode: String,
+    @ColumnInfo(name = "provider_id") val providerId: String,
+    @ColumnInfo(name = "model_id") val modelId: String,
+    @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
+    @ColumnInfo(name = "updated_at_epoch_ms") val updatedAtEpochMs: Long,
+)
+
+@Entity(
+    tableName = "ai_messages",
+    foreignKeys = [
+        ForeignKey(
+            entity = AiConversationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["conversation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["conversation_id", "created_at_epoch_ms"])],
+)
+data class AiMessageEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "conversation_id") val conversationId: String,
+    val role: String,
+    val content: String,
+    @ColumnInfo(name = "verified_citations_json") val verifiedCitationsJson: String,
+    @ColumnInfo(name = "retrieved_urns_json") val retrievedUrnsJson: String,
+    @ColumnInfo(name = "is_ai_generated") val isAiGenerated: Boolean,
+    @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
+)
+
+@Entity(tableName = "ai_providers")
+data class AiProviderEntity(
+    @PrimaryKey val id: String,
+    val kind: String,
+    @ColumnInfo(name = "display_name") val displayName: String,
+    @ColumnInfo(name = "base_url") val baseUrl: String,
+    @ColumnInfo(name = "default_model") val defaultModel: String,
+    @ColumnInfo(name = "is_local") val isLocal: Boolean,
+    @ColumnInfo(name = "is_active") val isActive: Boolean,
+)
+
+@Entity(tableName = "local_ai_models")
+data class LocalAiModelEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "display_name") val displayName: String,
+    @ColumnInfo(name = "file_path") val filePath: String,
+    val sha256: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "preferred_backend") val preferredBackend: String,
+    @ColumnInfo(name = "min_ram_gb") val minRamGb: Int,
+    @ColumnInfo(name = "is_ready") val isReady: Boolean,
+    @ColumnInfo(name = "added_at_epoch_ms") val addedAtEpochMs: Long,
+)

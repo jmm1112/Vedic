@@ -3,34 +3,24 @@ package com.vedic.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -49,10 +39,10 @@ import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.ScriptureDetailsRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
-import com.vedic.app.core.ui.VedicEmptyState
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
 import com.vedic.app.core.ui.VedicFloatingGlassSideRail
 import com.vedic.app.core.ui.VedicNavItem
+import com.vedic.app.feature.ai.AiRouteScreen
 import com.vedic.app.feature.home.HomeRouteScreen
 import com.vedic.app.feature.library.LibraryRouteScreen
 import com.vedic.app.feature.library.ScriptureDetailsRouteScreen
@@ -156,8 +146,8 @@ fun VedicAppShell(
                             scriptureId = route.scriptureId,
                             passageUrn = route.passageUrn,
                             onBack = { navigator.goBack() },
-                            onAskAiForPassage = {
-                                navigator.selectTab(VedicTopLevelRoute.Ai)
+                            onAskAiForPassage = { urn ->
+                                navigator.openAiWithPassage(urn)
                             },
                             onCreateNoteForPassage = { urn ->
                                 navigator.navigateTo(NoteEditorRoute(noteId = null, initialPassageUrn = urn))
@@ -195,10 +185,12 @@ fun VedicAppShell(
                         )
                     }
                     entry<VedicTopLevelRoute.Ai> {
-                        SectionFoundationScreen(
-                            title = "Vedic AI",
-                            statusTitle = "Provider & RAG Architecture Ready (Phase 7)",
-                            description = "Android Keystore + Tink AeadSerializer secret storage and local-only privacy controls are active; cloud/Ollama/LiteRT-LM providers connect in Phase 7.",
+                        AiRouteScreen(
+                            initialPassageUrn = navigator.pendingAiPassageUrn,
+                            onConsumeInitialPassage = { navigator.consumePendingAiPassageUrn() },
+                            onOpenReader = { scId, urn ->
+                                navigator.navigateTo(ReaderRoute(scId, urn))
+                            },
                             onOpenPersonalisation = { navigator.navigateTo(PersonalisationRoute) },
                         )
                     }
@@ -264,41 +256,6 @@ fun VedicAppShell(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SectionFoundationScreen(
-    title: String,
-    statusTitle: String,
-    description: String,
-    onOpenPersonalisation: () -> Unit,
-) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-        ) {
-            VedicEmptyState(
-                title = statusTitle,
-                description = description,
-            )
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onOpenPersonalisation) {
-                Text("Open Appearance & Settings")
             }
         }
     }
