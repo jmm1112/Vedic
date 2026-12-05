@@ -1,0 +1,15 @@
+---
+description: Canonical project rules and knowledge base routing for Vedic (native Android Kotlin + Compose)
+globs:
+alwaysApply: true
+---
+
+# Vedic Project Rules
+
+`AGENTS.md` at the repository root is the canonical instruction file for this project.
+
+1. Read `AGENTS.md`, `docs/PROJECT_STATUS.md`, and `docs/HANDOVER.md` before starting any task.
+2. Load task-specific documentation from `docs/INDEX.md` (progressive context loading).
+3. Do not apply `org.jetbrains.kotlin.android` (AGP 9.5.3 has built-in Kotlin), never use `kapt`, and never use `EncryptedSharedPreferences`.
+4. Never fabricate Sanskrit verses, translations, commentaries, or citations.
+5. Update `docs/HANDOVER.md` and affected `docs/` files after completing changes.
