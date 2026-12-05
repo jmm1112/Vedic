@@ -1,24 +1,27 @@
 # Performance Report — Vedic
 
-**Current Status:** Phases 11–12 Verification Complete (Live API 37 Emulator Telemetry + R8 Full Mode Release APK/AAB Audit).
+**Current Status:** Phases 11–13 Verification Complete (Live API 37 GPU RenderTarget Optimization + Meminfo/ANR Audit + R8 Release APK/AAB Build).
 
-## 1. Phase 11 Measured Runtime & Search Telemetry
+## 1. Measured Runtime, Memory & GPU Telemetry
 
 | Measurement | Observed Result | Test / Environment |
 | --- | --- | --- |
 | Offline FTS4 Verse Query | Passed `< 50.0 ms` budget (`0.353 s` full test setup + assertion) | `CorpusPerformanceTest.offlineFtsVerseQueryCompletesWithinFiftyMillisBudget` (700 verses) |
-| First-Launch Cold Start (DB Asset Copy) | `TotalTime: 9124 ms` (`LaunchState: COLD`) | `app-debug.apk` (`100,838,357` B) on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
-| Subsequent Cold Start (Debug + LeakCanary) | `TotalTime: 6078 ms`, `WaitTime: 6083 ms` (`LaunchState: COLD`) | `app-debug.apk` on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
-| Multi-Tab Memory Footprint (`dumpsys meminfo`) | Native Heap PSS `21,625` KB, Dalvik Heap PSS `58,621` KB, TOTAL PSS `218,110` KB, TOTAL RSS `348,544` KB | Live walkthrough across Home -> Reader -> Library -> Notes -> AI -> Settings (`com.vedic.app.debug`) |
-| Live Runtime Stability | `0` fatal `AndroidRuntime:E` crashes | `adb logcat -d -s AndroidRuntime:E` after multi-tab walkthrough |
+| First-Launch Cold Start (Phase 11 Baseline) | `TotalTime: 9124 ms` (`LaunchState: COLD`) | `app-debug.apk` on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
+| Subsequent Cold Start (Debug + LeakCanary Baseline) | `TotalTime: 6078 ms`, `WaitTime: 6083 ms` (`LaunchState: COLD`) | `app-debug.apk` on `Medium_Phone_API_37.0` (`adb shell am start -W`) |
+| Offscreen GPU `RenderTarget` Allocation (Phase 13 Optimization) | Reduced from `83.52 MB (67 entries)` to **`3.11 MB (9 entries)`** (`-96.3%`) | `dumpsys gfxinfo com.vedic.app.debug` before vs after chrome-scoped backdrop gating (`app-debug.apk` `101,520,468` B) |
+| Glass UI Walkthrough Memory (`dumpsys meminfo`, Phase 13) | `TOTAL PSS: 166,237` KB, `TOTAL RSS: 306,780` KB (`TOTAL SWAP: 0` KB) | Live walkthrough across Home (`M3E`, `Liquid Glass`, `Frosted Glass`), Settings Search, `Design & Navigation`, `App Icon`, `Appearance`, & Modern Pill scroll-to-hide (`com.vedic.app.debug`) |
+| Live Runtime Stability | `0` fatal crashes, `0` ANRs | `adb logcat -d` across all Phase 13 walkthrough transitions |
 | Leak Detection & Static Complexity | `LeakCanary 2.14` wired in `debugImplementation`; `detekt` 0 findings | Gradle `detekt` + debug APK runtime |
 
-## 2. Phase 12 R8 Release Packaging & Bundle Audit
+> [!NOTE]
+> On the headless `-no-audio -no-window` SwiftShader software-rendered API 37 emulator, software Skia rasterization of the live `10.dp` navigation pill blur reports elevated software frame durations (`50th percentile: 200ms`, `50th gpu percentile: 4950ms` in `dumpsys gfxinfo`) even at `3.11 MB` `RenderTarget` footprint, while completing the full walkthrough with `0` ANRs and `0` crashes. Physical device GPU macrobenchmarks remain optional post-alpha verification.
 
-- **Build Tooling:** AGP `9.5.3` + R8 `9.5.29` (`fullMode=true`, `isRepackageClassesEnabled=true`, `isShrinkResources=true`), Baseline Profiles embedded (`app-release-unsigned.dm`).
-- **Release Artifacts (`android analyze`):**
-  - `app-release-unsigned.apk`: `69,226,036` bytes (~`66.02 MiB` universal APK vs `100,838,357` B debug APK).
-  - `app-release.aab`: `69,081,454` bytes (~`65.88 MiB`).
+## 2. Release Packaging & Bundle Audit
+
+- **Latest Verified Release APK (Phase 13 Post-UI Redesign):** `app-release-unsigned.apk` (`69,287,492` bytes, ~`66.08 MiB`) compiled cleanly with `:app:assembleRelease` (`AGP 9.5.3` / `R8` Full Mode).
+- **Phase 12 AAB & `android analyze` Audit (`R8 9.5.29` Baseline):**
+  - `app-release-unsigned.apk` (Phase 12): `69,226,036` bytes; `app-release.aab` (Phase 12): `69,081,454` bytes (`~65.88 MiB`).
   - Uncompressed DEX size: `8,130,696` bytes (`7.75 MiB`).
   - R8 efficiency: `shrinking=95.64%`, `optimization=95.11%`, `obfuscation=95.76%`, Mapping Obfuscation `98.03%`, Resource Optimization `Optimized`.
 - **AAB Contents Breakdown (Play Delivery Splits Strip Unneeded ABIs & Store Metadata):**
@@ -42,6 +45,6 @@
 
 ## 4. Applied Optimizations
 
-- **Liquid Glass & Haze Fallbacks:** Limit active `backdrop`/`haze` blurred surfaces to top/bottom floating chrome and sheets; pause off-screen artwork animations via lifecycle/visibility awareness; fall back cleanly on Reduced Transparency or API < 31.
+- **Acyclic Chrome-Only Glass Rendering:** Scope `.layerBackdrop` (`backdrop`) and `.hazeSource` (`haze`) capture strictly to active top-level navigation chrome (`10.dp` blur, gated by `showTopLevelChrome && effectiveStyle && LocalVedicRenderCapabilities`), eliminate per-card and full-screen ambient FBO allocations (`VedicSurfaceCard` uses GPU-lightweight specular glass sheens), pause off-screen artwork animations via lifecycle/visibility awareness, and fall back cleanly on Reduced Transparency, low-RAM, non-`CornerBasedShape`s, or API < 31.
 - **Section-Scoped Large Corpus Reader:** Multi-thousand-verse scriptures (`Odia Bhagabata` `52,900` verses, `Mahabharata Bhishma Parva` `5,406` stanzas) load per-section instead of unbounded full-book list allocation.
 - **R8 & Baseline Profiles:** Full R8 shrinking/obfuscation (`9.5.29`) + embedded Baseline Profile metadata cleanly compiled into release builds.

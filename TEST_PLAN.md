@@ -19,4 +19,9 @@
 4. **Resilience & Personalisation:** Theme/style switching without losing draft/scroll, icon alias switching without duplicate icons, predictive back navigation, edge-to-edge insets, low-storage & network-loss download recovery.
 
 ## 3. Execution Status
-- **Phase 1 Status:** Test plan defined; automated test execution begins in Phase 2 (`./gradlew testDebugUnitTest`) and Phase 3 (`pytest`).
+- **Phases 2–13 Verified (Latest Broad Gate Pass):**
+  - **Unit & Robolectric Suites (`testDebugUnitTest`):** `77` tests across `42` JUnit XML suites (`0` failures, `0` errors, `0` skipped), including `DesignSystemMatrixContrastTest` (`432`-combination WCAG matrix), `ThemeConfigMigrationTest`, `AccessibilityAndScalingTest` (200% `fontScale`), `SettingsViewModelTest`, `AppIconManagerTest`, `LocalisationResourcesTest`, `CorpusPerformanceTest` (`< 50 ms` FTS4), `ContentPackInstallerTest`, and `CorpusAssetIntegrationTest`.
+  - **Roborazzi Visual Matrix (`:app:verifyRoborazziDebug`):** `8/8` snapshot baselines passing across Material 3 Expressive, Liquid Glass, Frosted Glass, Classic 5-tab `NavigationBar`, Modern Floating Pill, Dark, and `#000000` AMOLED Dark.
+  - **Python Corpus Pipeline (`pytest`):** `10/10` expansion/ingestion tests passing.
+  - **Static & Security Checks:** `detekt` (`0` findings), `:app:lintDebug` (`0` errors), and `tools/security_scan.py` (`269` source/config files passed cleanly).
+  - **Live API 37 Emulator Walkthrough (`Medium_Phone_API_37.0`):** `final_walk.py` verified Home gear icon -> searchable Settings dashboard -> Design & Navigation (`M3E`, `Frosted Glass`, `Liquid Glass`, `Modern Navigation Bar` toggle) -> App Icon grid -> Appearance (`Dark` + `AMOLED Dark` + palettes) -> Home `Liquid Glass` / `Frosted Glass` Modern Floating Pill scroll-to-hide/reveal with `0` crashes and `0` ANRs.

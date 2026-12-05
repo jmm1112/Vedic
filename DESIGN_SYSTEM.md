@@ -9,19 +9,22 @@
 - **Vedic Notes PKM UI:** Ambient dark/tonal card depth, AI TL;DR callout banner, interactive tag chips, horizontal `Linked` & `Related` verse/note cards, and floating action pill dock.
 - **Liquid Glass & Home Dashboard:** Hero scripture/daily banner, 4-metric compact stats strip, `Today's Verse` spotlight, floating translucent capsule navigation pill (`Home · Library · Search · Notes · AI`), and luminous hairline borders on dark obsidian/plum/indigo surfaces.
 
-## 2. Three Interchangeable Design Styles
+## 2. Three Interchangeable Design Engines × Independent Navigation Bar
+
+`DesignStyle` (surface & optical styling) and `NavigationBarStyle` (`CLASSIC` docked bar vs `MODERN` floating pill) are decoupled user preferences so every design engine works cleanly with both navigation styles across phones, foldables, and `>= 600dp` tablet side rails (`LocalVedicRenderCapabilities` gates GPU effects safely):
 
 | Dimension | Material 3 Expressive (`M3E`) | Liquid Glass (`backdrop`) | Frosted Glass (`haze`) |
 | --- | --- | --- | --- |
 | Primary Library | `material3:1.5.0` | `io.github.kyant0:backdrop:2.0.1` | `dev.chrisbanes.haze:2.1.0` |
-| Navigation Bar | `ShortNavigationBar` / `WideNavigationRail` | Floating capsule `LiquidBottomTabs` | Blurred `Haze` docked/floating bar |
-| Surface Stack | Tonal `surfaceContainerLowest..Highest` | Refractive lens + vibrancy + specular border | Multi-layer blur + 1dp subtle hairline border |
+| Classic Navigation Bar | Standard 5-tab M3 `NavigationBar` | Docked 5-tab refractive glass bar (`drawBackdrop` + `10dp` blur/lens) | Docked 5-tab blurred glass bar (`hazeBlur` + `10dp` blur) |
+| Modern Navigation Bar | Floating tonal capsule (`58dp`/`64dp`) with spring indicator | Floating Liquid Glide refractive pill (`drawBackdrop`, spring velocity stretch, specular halo) | Floating frosted pill (`hazeBlur` + translucent rim) with selected-label-beside-icon & scroll-to-hide |
+| Surface Cards | Tonal `ElevatedCard` (`surfaceContainer*`) | GPU-lightweight layered translucent `Surface` + glossy top sheen + specular gradient border + contrast-verified `VedicGlassSurfacePalette` | Soft frosted translucent `Surface` + diffused wash + specular border + `VedicGlassSurfacePalette` |
 | Motion Physics | `MotionScheme.expressive()` / `.standard()` | Damped elastic drag + specular highlight response | Smooth spring fade + subtle elevation shift |
-| Fallback Rule | Universal baseline across API 26+ | Auto-fallback to Haze blur (API 31-32) or tinted translucent M3E (<API 31 / low-RAM / Reduced Transparency) | Auto-fallback to translucent tonal card (<API 31 / Reduced Transparency) |
+| Fallback & GPU Safety | Universal baseline across API 26+ | Acyclic chrome-only `layerBackdrop` (active only on top-level screens); auto-fallback to Haze (API 31–32) or translucent M3E (<API 31 / low-RAM / Reduced Transparency / non-corner shapes) | Acyclic chrome-only `hazeSource`; auto-fallback to translucent tonal card (<API 31 / Reduced Transparency) |
 
-## 3. Color Palettes (12 Presets + Dynamic + Custom)
+## 3. Appearance Modes, AMOLED Dark & Color Palettes (12 Presets + Dynamic + Custom)
 
-Every palette defines full light, dark, and AMOLED (`#000000` background, `#0B0B0D` / `#121216` elevated containers, `#1F1F26` hairline dividers) tonal schemes generated via HCT contrast verification (WCAG AA >= 4.5:1 body, >= 3:1 large/UI):
+`AppearanceMode` defines `SYSTEM` (Follow System), `LIGHT`, and `DARK`, paired orthogonally with an independent **`AMOLED Dark`** boolean toggle (`amoledDarkEnabled` rendering pure `#000000` canvas, `#0B0B0D`/`#121216` elevated containers, `#1F1F26` hairline dividers whenever dark mode is effective; legacy `AMOLED_BLACK` JSON configs migrate automatically to `DARK + amoledDarkEnabled = true`). Every palette is verified across all `432` combinations (`DesignStyle × ThemePreset × Mode × Role`) via `DesignSystemMatrixContrastTest` (WCAG AA >= 4.5:1 body, >= 3:1 large/UI):
 1. **Saffron** (`#C85A17` / warm manuscript parchment `#FBF7F0`) — Default signature theme
 2. **Sacred Gold** (`#B07D19`)
 3. **Maroon** (`#7B1E2B`)
@@ -39,7 +42,7 @@ Every palette defines full light, dark, and AMOLED (`#000000` background, `#0B0B
 
 ## 4. Typography & Indic Script Matrix
 
-- **Latin UI & Body:** Variable Sans (`Roboto Flex` / system Sans) for UI chrome; Editorial Serif (`Newsreader` / `Noto Serif`) for long-form translations and reader titles.
+- **Latin UI & Body:** Modern sans-serif (`FontFamily.SansSerif`) for application controls, `Settings` dashboard/categories, and chrome; Editorial Serif (`FontFamily.Serif` via `VedicEditorialTypography`) strictly reserved for scripture display titles, verse headers, and long-form reading surfaces.
 - **Devanagari (Sanskrit / Hindi / Marathi / Awadhi):** Bundled OFL 1.1 variable fonts `NotoSansDevanagari[wdth,wght].ttf` and `NotoSerifDevanagari[wdth,wght].ttf`. Explicitly validated for Vedic accents (`U+0951` Udatta, `U+0952` Anudatta, Vedic extensions `U+1CD0–U+1CFF`), avagraha (`ऽ`), visarga, and conjunct ligatures.
 - **Odia (First-Class Language):** Bundled OFL 1.1 variable fonts `NotoSansOriya[wdth,wght].ttf` and `NotoSerifOriya[wght].ttf`. Validated for `Matras`, `Phala` conjuncts, `Chandrabindu`, and zero-clipping line-height (`lineHeight >= fontSize * 1.55` for Indic scripts!).
 - **Type Scale:** 15 base M3 styles + 15 `*Emphasized` M3E styles + Reader-specific `sanskritVerseStyle` (configurable 18sp–38sp) and `translationBodyStyle` (configurable 14sp–28sp).

@@ -1,16 +1,16 @@
 # Accessibility Report — Vedic
 
-**Current Status:** Phase 11 Automated & Live Accessibility Verification Passing (Robolectric 200% `fontScale`, Roborazzi visual matrix, and API 37 `uiautomator` + visual audit).
+**Current Status:** Phase 13 Automated & Live Accessibility Verification Passing (Robolectric 200% `fontScale`, `432`-combination WCAG AA/AAA matrix contrast verification, `8/8` Roborazzi visual matrix, and API 37 `uiautomator` + visual audit).
 
-## 1. Phase 11 Verification Evidence
+## 1. Automated & Live Verification Evidence
 
 - **200% Font-Scaling & Semantics (`AccessibilityAndScalingTest`, 2/2 passed):**
-  - `settingsAndSanskritReaderPreserveInteractiveSemanticsAt200PercentFontScale`: verifies `Appearance & Settings`, `"Back"` click action semantics, and `"Material 3 Expressive"` visibility at `fontScale = 2.0f`.
+  - `settingsAndSanskritReaderPreserveInteractiveSemanticsAt200PercentFontScale`: verifies `"Settings"`, `"Back"` click action semantics, and `"Design & Navigation"` visibility in the categorized Settings dashboard at `fontScale = 2.0f`.
   - `devanagariAndOdiaVerseTextRendersWithoutClippingAt200PercentScale`: verifies multi-line Devanagari (`धर्मक्षेत्रे...`) and Odia script text visibility alongside interactive controls at `fontScale = 2.0f`.
-- **Contrast & Theme Regression (`DesignSystemContrastTest` + `:app:verifyRoborazziDebug`):**
-  - All 12 `ThemePreset`s and arbitrary custom colors maintain WCAG AA `>= 4.5:1` contrast across Light, Dark, and pure `#000000` AMOLED modes; all 5 Roborazzi theme matrix baselines pass.
+- **Contrast & Theme Regression (`DesignSystemContrastTest` + `DesignSystemMatrixContrastTest` + `:app:verifyRoborazziDebug`):**
+  - Exhaustively verified `432` combinations (`3` Design Engines × `12` `ThemePreset`s × `4` effective Dark/Light/AMOLED modes) plus arbitrary custom seeds maintain WCAG AA `>= 4.5:1` contrast (including `VedicGlassSurfacePalette` composited surface tokens fixing Frosted/Liquid Glass dark-mode legibility); all `8/8` Roborazzi theme matrix baselines pass (`m3e_saffron_light`, `m3e_emerald_dark`, `m3e_amoled_sacred_gold`, `m3e_saffron_modern_pill`, `liquid_glass_royal_indigo_dark`, `liquid_glass_amoled_modern`, `frosted_glass_lotus_light`, `frosted_glass_dark_modern`).
 - **Live Emulator Hierarchy & Screenshot Audit (`Medium_Phone_API_37.0`, API 37):**
-  - Inspected `uiautomator` tree + screenshots (`Home`, `Reader`, `Library`, `Notes`, `AI`, `Settings`) confirming accessible `content-desc` labels (`Back`, `Mark verse complete`, `Share Verse`, `Previous verse`, `Next verse`, `Artwork licence & attribution`), crisp Devanagari rendering, and zero control overlap.
+  - Inspected `uiautomator` trees + screenshots (`Home`, `Settings` dashboard & search, `Design & Navigation`, `App Icon`, `Appearance`, `Reader`, `Library`, `Notes`, `AI`) confirming accessible `>= 48dp` targets (`Settings` gear `[944,85][1070,211]`), accessible `content-desc` labels (`Settings`, `Close search`, `Back`, `Mark verse complete`, `Share Verse`, `Previous verse`, `Next verse`, `Artwork licence & attribution`), full unwrapped palette titles (`"Himalayan White"`), equal 5-tab classic `NavigationBar` spacing, and zero control overlap or contrast failure.
 
 ## 2. Accessibility Requirements & Design Commitments
 

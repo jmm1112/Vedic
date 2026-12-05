@@ -31,8 +31,8 @@ All Gradle modules use `build-logic` convention plugins (`vedic.android.applicat
 | Layer | Technology | Target Version | Notes |
 | --- | --- | --- | --- |
 | Build | AGP / Gradle / Kotlin / KSP | `9.5.3` / `9.x` / `2.4.21` / `2.3.12` | Built-in Kotlin in AGP 9; KSP only |
-| UI | Jetpack Compose / Material 3 | `1.13.0` / `1.5.0` (stable) | `MaterialExpressiveTheme`, `MotionScheme`, `ShortNavigationBar` |
-| Adaptive | `material3-adaptive-navigation-suite` + `adaptive` | `1.5.0` / `1.3.0` | Phone, tablet, foldable list-detail & rails |
+| UI | Jetpack Compose / Material 3 | `1.13.0` / `1.5.0` (stable) | `MaterialExpressiveTheme`, `MotionScheme`, 5-tab `NavigationBar` + custom floating capsule |
+| Adaptive | `material3-adaptive-navigation-suite` + `adaptive` | `1.5.0` / `1.3.0` | Phone, tablet rail (`>= 600dp`), secondary-screen bar hiding |
 | Glass | `io.github.kyant0:backdrop` / `dev.chrisbanes.haze` | `2.0.1` / `2.1.0` | Liquid Glass refraction + Frosted Glass blur with API fallbacks |
 | Navigation | AndroidX Navigation 3 (`navigation3-runtime`, `navigation3-ui`) | `1.2.1` | Type-safe `NavKey` back stack + Hilt multibound `EntryProviderInstaller` |
 | DI | Hilt + Hilt Extensions | `2.60.1` / `1.4.0` | Kotlin 2.4 metadata compatible |
@@ -50,15 +50,15 @@ All Gradle modules use `build-logic` convention plugins (`vedic.android.applicat
 2. **Canonical Passage URN:** Every verse/mantra/prose unit carries a deterministic `passageUrn` (e.g., `vedic:bg:2.47`, `vedic:bg:13.1a`, `vedic:rv:1.1.1`, `vedic:vr:5.1.1`, `vedic:mbh:06.024.047`, `vedic:rcm:1.doha.1`).
 3. **Resilient Anchoring:** Every highlight/note stores `(passageUrn, editionId, targetField, contentVersion, contentChecksum, startOffset, endOffset, exactQuote, prefixContext, suffixContext)`. If a corpus pack updates text, the `AnchorReconciler` automatically re-binds by exact checksum -> quote+context search -> safe orphaned preservation.
 
-## 5. Design Engine Abstraction (`core:designsystem`)
+## 5. Design Engine & Decoupled Navigation Architecture (`core:designsystem` + `core:ui`)
 
-A shared `VedicDesignTokens` + `VedicThemeController` drives three interchangeable surface renderers:
+A shared `VedicTheme`, `VedicGlassSurfacePalette`, and `LocalVedicRenderCapabilities` drives three surface engines orthogonally paired with `NavigationBarStyle` (`CLASSIC` vs `MODERN` floating pill):
 - `DesignStyle.MATERIAL_EXPRESSIVE`: `MaterialExpressiveTheme`, tonal `surfaceContainer*` hierarchy, spring `MotionScheme`, expressive shapes.
-- `DesignStyle.LIQUID_GLASS`: `backdrop:2.0.1` (`rememberLayerBackdrop`, `drawBackdrop` with `vibrancy()`, `blur()`, `lens()`, optical highlights, floating capsule tabs, damped elastic physics) on API 33+ with automatic graceful downgrade on older/low-RAM/reduced-transparency devices.
-- `DesignStyle.FROSTED_GLASS`: `haze:2.1.0` (`rememberHazeState`, `hazeSource`, `hazeBlur` / `HazeMaterials`) soft translucent surfaces with crisp hairline borders.
+- `DesignStyle.LIQUID_GLASS`: `backdrop:2.0.1` (`rememberLayerBackdrop`, `drawBackdrop` with `vibrancy()`, `blur(10.dp)`, corner-guarded `lens()`, specular borders) on top-level navigation chrome with acyclic RenderNode topology (never attaching `.layerBackdrop` to cards or self-ancestors) + lightweight glossy glass `VedicSurfaceCard` + automatic graceful fallback via `VedicRenderCapabilities`.
+- `DesignStyle.FROSTED_GLASS`: `haze:2.1.0` (`rememberHazeState`, `hazeSource`, `hazeBlur` at `10.dp` on active chrome bars only) + translucent bordered `VedicSurfaceCard` + contrast-enforced `VedicGlassSurfacePalette` compositing against background luminance.
 
-All three share the same `VedicAppearanceMode` (`SYSTEM`, `LIGHT`, `DARK`, `AMOLED_BLACK`), `VedicColorPalette` (12 presets + Dynamic Color + Custom Seed), and adaptive typography scale.
+All three share independent `AppearanceMode` (`SYSTEM`, `LIGHT`, `DARK`), orthogonal `amoledDarkEnabled` toggle (with JSON migration from legacy `AMOLED_BLACK`), `ThemePreset` (12 presets + Dynamic Color + Custom Seed), sans-serif UI `VedicTypography`, and `VedicEditorialTypography` reading typography.
 
-## 6. Navigation 3 Modular Pattern
+## 6. Navigation 3 & Categorized Settings Architecture
 
-Each feature defines a `@Serializable NavKey` route in `core:navigation` (or its feature API) and registers its `EntryProviderInstaller` + `BackStackMatcher` via Hilt `@IntoSet`. `VedicNavigator` owns a saveable `SnapshotStateList<NavKey>` (with per-tab back stacks for Home, Library, Search, Notes, AI) so switching themes, design styles, or rotating screens never loses navigation history or in-flight drafts.
+Each feature defines a `@Serializable NavKey` route in `core:navigation` (or its feature API) and registers its `EntryProviderInstaller` + `BackStackMatcher` via Hilt `@IntoSet`. `VedicNavigator` owns a saveable `SnapshotStateList<NavKey>` (with duplicate-push guards and per-tab back stacks for Home, Library, Search, Notes, AI) so switching themes, design engines, or rotating screens preserves drafts. `VedicAppShell` automatically hides top-level bottom navigation/rails on secondary destinations (including `SettingsRoute`, its 13 dedicated category routes, and `OssLicensesRoute`).

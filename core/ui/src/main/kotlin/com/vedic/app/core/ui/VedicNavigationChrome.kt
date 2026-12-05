@@ -42,13 +42,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarDefaults
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -203,7 +202,6 @@ fun VedicFloatingGlassBottomBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VedicClassicBottomNavigationBar(
     items: List<VedicNavItem>,
@@ -231,14 +229,14 @@ private fun VedicClassicBottomNavigationBar(
                     .height(0.8.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isAmoled) 0.7f else 0.35f)),
             )
-            ShortNavigationBar(
+            NavigationBar(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = barContainer,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 items.forEach { item ->
                     val selected = item.id == selectedId
-                    ShortNavigationBarItem(
+                    NavigationBarItem(
                         selected = selected,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -258,7 +256,13 @@ private fun VedicClassicBottomNavigationBar(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        colors = ShortNavigationBarItemDefaults.colors(),
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
             }
@@ -280,8 +284,8 @@ private fun VedicClassicBottomNavigationBar(
                     shape = { dockShape },
                     effects = {
                         vibrancy()
-                        blur(14.dp.toPx())
-                        lens(8.dp.toPx(), 16.dp.toPx())
+                        blur(10.dp.toPx())
+                        lens(8.dp.toPx(), 14.dp.toPx())
                     },
                     onDrawSurface = { drawRect(barTint) },
                 )
@@ -289,7 +293,7 @@ private fun VedicClassicBottomNavigationBar(
         style == DesignStyle.FROSTED_GLASS && hazeState != null && !isRobolectricHost && capabilities.supportsFrostedGlass -> {
             val hazeStyle = remember(barTint) {
                 HazeBlurStyle {
-                    blurRadius(22.dp)
+                    blurRadius(10.dp)
                     backgroundColor(barTint)
                 }
             }
@@ -510,10 +514,10 @@ private fun VedicModernFloatingPillBar(
                         shape = { capsuleShape },
                         effects = {
                             vibrancy()
-                            blur(20.dp.toPx())
+                            blur(10.dp.toPx())
                             lens(
-                                refractionHeight = 14.dp.toPx(),
-                                refractionAmount = 22.dp.toPx(),
+                                refractionHeight = 10.dp.toPx(),
+                                refractionAmount = 16.dp.toPx(),
                                 depthEffect = true,
                             )
                         },
@@ -523,7 +527,7 @@ private fun VedicModernFloatingPillBar(
                 style == DesignStyle.FROSTED_GLASS && hazeState != null && !isRobolectricHost && capabilities.supportsFrostedGlass -> {
                     val hazeStyle = remember(barTint) {
                         HazeBlurStyle {
-                            blurRadius(22.dp)
+                            blurRadius(10.dp)
                             backgroundColor(barTint)
                         }
                     }
@@ -878,8 +882,8 @@ fun VedicFloatingGlassSideRail(
                         shape = { railShape },
                         effects = {
                             vibrancy()
-                            blur(16.dp.toPx())
-                            lens(12.dp.toPx(), 18.dp.toPx())
+                            blur(10.dp.toPx())
+                            lens(10.dp.toPx(), 14.dp.toPx())
                         },
                         onDrawSurface = { drawRect(scrimTint) },
                     )
@@ -887,7 +891,7 @@ fun VedicFloatingGlassSideRail(
                 style == DesignStyle.FROSTED_GLASS && hazeState != null && !isRobolectricHost && capabilities.supportsFrostedGlass -> {
                     val hazeStyle = remember(baseTint) {
                         HazeBlurStyle {
-                            blurRadius(22.dp)
+                            blurRadius(10.dp)
                             backgroundColor(baseTint)
                         }
                     }

@@ -1,6 +1,5 @@
 package com.vedic.app.core.ui
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,18 +11,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -32,33 +27,21 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.vedic.app.core.designsystem.LocalVedicAmbientBackdrop
-import com.vedic.app.core.designsystem.LocalVedicAmbientHazeState
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicGlassPalette
-import com.vedic.app.core.designsystem.LocalVedicRenderCapabilities
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
 import com.vedic.app.core.designsystem.VedicPalettes
 import com.vedic.app.core.model.AudioSourceClassification
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.ExplanationClassification
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
 
 /**
- * Design-engine-aware surface container that renders identically across Material 3 Expressive,
- * Liquid Glass (`backdrop`), and Frosted Glass (`haze`) without duplicating caller logic.
+ * Design-engine-aware surface container that renders consistently across Material 3 Expressive,
+ * Liquid Glass, and Frosted Glass without allocating per-card offscreen GPU RenderTargets.
  *
- * Acyclic layer guarantee: cards read ONLY the sibling ambient background layer
- * ([LocalVedicAmbientBackdrop] / [LocalVedicAmbientHazeState]), never an ancestor backdrop
- * wrapping scrolling screen content, preventing RenderNode cycles and dark-mode contrast loss.
+ * Expensive real-time backdrop sampling is reserved strictly for floating/docked chrome bars in
+ * `VedicAppShell`, while surfaces use GPU-lightweight multi-stop sheen, specular rims, and
+ * contrast-verified palette tokens.
  */
 @Composable
 fun VedicSurfaceCard(
@@ -69,10 +52,7 @@ fun VedicSurfaceCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalVedicEffectiveDesignStyle.current
-    val capabilities = LocalVedicRenderCapabilities.current
     val glassPalette = LocalVedicGlassPalette.current
-    val ambientBackdrop = LocalVedicAmbientBackdrop.current
-    val ambientHazeState = LocalVedicAmbientHazeState.current
     val themeConfig = LocalVedicThemeConfig.current
     val systemDark = isSystemInDarkTheme()
     val isDark = themeConfig.isDarkEffective(systemDark)
@@ -81,7 +61,7 @@ fun VedicSurfaceCard(
     val defaultCardContainer = MaterialTheme.colorScheme.surfaceContainer
     val isCustomTint = containerColor != defaultCardContainer
     val resolvedGlassContainer = if (isCustomTint) {
-        containerColor.copy(alpha = if (style == DesignStyle.MATERIAL_EXPRESSIVE) 1f else 0.84f)
+        containerColor.copy(alpha = if (style == DesignStyle.MATERIAL_EXPRESSIVE) 1f else 0.88f)
     } else {
         glassPalette?.cardContainer ?: defaultCardContainer
     }
@@ -106,113 +86,54 @@ fun VedicSurfaceCard(
         ),
     )
 
-    val isRobolectricHost = remember {
-        Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
-    }
-    val supportsCornerLens = shape is CornerBasedShape && capabilities.supportsLiquidGlass
-
-    when {
-        style == DesignStyle.LIQUID_GLASS && ambientBackdrop != null && !isRobolectricHost && capabilities.supportsLiquidGlass -> {
-            Box(
-                modifier = modifier
-                    .clip(shape)
-                    .drawBackdrop(
-                        backdrop = ambientBackdrop,
-                        shape = { shape },
-                        effects = {
-                            vibrancy()
-                            blur(10.dp.toPx())
-                            if (supportsCornerLens) {
-                                lens(12.dp.toPx(), 18.dp.toPx())
-                            }
-                        },
-                        onDrawSurface = { drawRect(resolvedGlassContainer) },
-                    )
-                    .border(width = 0.9.dp, brush = specularHighlight, shape = shape)
-                    .padding(contentPadding),
-            ) {
-                CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
-                    Column(modifier = Modifier.fillMaxWidth(), content = content)
-                }
-            }
+    if (style == DesignStyle.LIQUID_GLASS || style == DesignStyle.FROSTED_GLASS) {
+        val topSheenAlpha = when {
+            style == DesignStyle.LIQUID_GLASS && isDark -> 0.08f
+            style == DesignStyle.LIQUID_GLASS -> 0.16f
+            isDark -> 0.05f
+            else -> 0.10f
         }
-        style == DesignStyle.LIQUID_GLASS -> {
-            Surface(
-                modifier = modifier
-                    .clip(shape)
-                    .border(width = 1.dp, brush = specularHighlight, shape = shape),
-                shape = shape,
-                color = resolvedGlassContainer,
-                contentColor = resolvedContentColor,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(contentPadding),
-                    content = content,
-                )
-            }
-        }
-        style == DesignStyle.FROSTED_GLASS && ambientHazeState != null && !isRobolectricHost && capabilities.supportsFrostedGlass -> {
-            val hazeStyle = remember(resolvedGlassContainer) {
-                HazeBlurStyle {
-                    blurRadius(20.dp)
-                    backgroundColor(resolvedGlassContainer)
-                }
-            }
-            Surface(
-                modifier = modifier
-                    .clip(shape)
-                    .hazeBlur(
-                        input = HazeInput.Sources(ambientHazeState),
-                        style = hazeStyle,
-                    )
-                    .border(width = 0.9.dp, brush = specularHighlight, shape = shape),
-                shape = shape,
-                color = resolvedGlassContainer,
-                contentColor = resolvedContentColor,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(contentPadding),
-                    content = content,
-                )
-            }
-        }
-        style == DesignStyle.FROSTED_GLASS -> {
-            Surface(
-                modifier = modifier
-                    .clip(shape)
-                    .border(width = 0.9.dp, brush = specularHighlight, shape = shape),
-                shape = shape,
-                color = resolvedGlassContainer,
-                contentColor = resolvedContentColor,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(contentPadding),
-                    content = content,
-                )
-            }
-        }
-        else -> {
-            ElevatedCard(
-                modifier = modifier,
-                shape = shape,
-                colors = CardDefaults.elevatedCardColors(
-                    containerColor = if (isCustomTint) containerColor else (glassPalette?.cardContainer ?: containerColor),
-                    contentColor = resolvedContentColor,
+        val glassSheen = Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = topSheenAlpha),
+                Color.Transparent,
+            ),
+        )
+        Surface(
+            modifier = modifier
+                .clip(shape)
+                .border(
+                    width = if (style == DesignStyle.LIQUID_GLASS) 1.dp else 0.9.dp,
+                    brush = specularHighlight,
+                    shape = shape,
                 ),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(contentPadding),
-                    content = content,
-                )
-            }
+            shape = shape,
+            color = resolvedGlassContainer,
+            contentColor = resolvedContentColor,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(glassSheen)
+                    .padding(contentPadding),
+                content = content,
+            )
+        }
+    } else {
+        ElevatedCard(
+            modifier = modifier,
+            shape = shape,
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = if (isCustomTint) containerColor else (glassPalette?.cardContainer ?: containerColor),
+                contentColor = resolvedContentColor,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                content = content,
+            )
         }
     }
 }
@@ -305,7 +226,7 @@ fun AudioSourceBadge(
 }
 
 /**
- * Provides a clean full-bleed ambient gradient + Liquid Glass / Frosted Glass backdrop source
+ * Provides a clean full-bleed ambient gradient + AMOLED backdrop container
  * for standalone screens, modal overlays, and deterministic screenshot previews.
  */
 @Composable
@@ -313,8 +234,6 @@ fun GlassSourceBackdropContainer(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val ambientBackdrop = LocalVedicAmbientBackdrop.current
-    val ambientHazeState = LocalVedicAmbientHazeState.current
     val themeConfig = LocalVedicThemeConfig.current
     val systemDark = isSystemInDarkTheme()
     val isDark = themeConfig.isDarkEffective(systemDark)
@@ -332,22 +251,13 @@ fun GlassSourceBackdropContainer(
         )
     }
 
-    val isRobolectricHost = remember {
-        Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
-    }
-
     Box(modifier = modifier.background(baseBg)) {
-        val bgModifier = Modifier
-            .matchParentSize()
-            .background(baseBg)
-            .background(ambientBrush)
-            .let { base ->
-                if (!isRobolectricHost && ambientBackdrop != null) base.layerBackdrop(ambientBackdrop) else base
-            }
-            .let { base ->
-                if (!isRobolectricHost && ambientHazeState != null) base.hazeSource(ambientHazeState) else base
-            }
-        Box(modifier = bgModifier)
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(baseBg)
+                .background(ambientBrush),
+        )
         content()
     }
 }

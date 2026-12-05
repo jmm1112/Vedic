@@ -38,12 +38,11 @@ import androidx.navigation3.ui.NavDisplay
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.vedic.app.BuildConfig
 import com.vedic.app.R
-import com.vedic.app.core.designsystem.LocalVedicAmbientBackdrop
-import com.vedic.app.core.designsystem.LocalVedicAmbientHazeState
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
+import com.vedic.app.core.designsystem.LocalVedicRenderCapabilities
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.NavigationBarStyle
@@ -111,9 +110,8 @@ fun VedicAppShell(
 ) {
     val themeConfig = LocalVedicThemeConfig.current
     val effectiveStyle = LocalVedicEffectiveDesignStyle.current
-    val ambientBackdrop = LocalVedicAmbientBackdrop.current
+    val capabilities = LocalVedicRenderCapabilities.current
     val chromeBackdrop = LocalVedicLayerBackdrop.current
-    val ambientHazeState = LocalVedicAmbientHazeState.current
     val chromeHazeState = LocalVedicHazeState.current
 
     val systemDark = isSystemInDarkTheme()
@@ -159,11 +157,20 @@ fun VedicAppShell(
         navigator.navigateTo(category.toRoute())
     }
 
+    val needsChromeBackdrop = showTopLevelChrome &&
+        !isRobolectricHost &&
+        effectiveStyle == DesignStyle.LIQUID_GLASS &&
+        capabilities.supportsLiquidGlass
+    val needsChromeHaze = showTopLevelChrome &&
+        !isRobolectricHost &&
+        effectiveStyle == DesignStyle.FROSTED_GLASS &&
+        capabilities.supportsFrostedGlass
+
     val contentSourceModifier = Modifier
         .fillMaxSize()
         .nestedScroll(navScrollState.nestedScrollConnection)
-        .let { base -> if (!isRobolectricHost && chromeBackdrop != null) base.layerBackdrop(chromeBackdrop) else base }
-        .let { base -> if (!isRobolectricHost && chromeHazeState != null) base.hazeSource(chromeHazeState) else base }
+        .let { base -> if (needsChromeBackdrop && chromeBackdrop != null) base.layerBackdrop(chromeBackdrop) else base }
+        .let { base -> if (needsChromeHaze && chromeHazeState != null) base.hazeSource(chromeHazeState) else base }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { containerModifier ->
         Box(modifier = containerModifier) {
@@ -405,14 +412,12 @@ fun VedicAppShell(
             }
         }
 
-        // Layer 1: Independent Ambient Backdrop Layer (recorded ONLY for child surface cards -> ZERO RenderNode cycle)
+        // Layer 1: Lightweight Ambient Gradient / AMOLED Background (no offscreen FBO allocation)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(if (isAmoled) Color.Black else MaterialTheme.colorScheme.background)
-                .let { base -> if (isAmoled) base else base.background(backgroundBrush) }
-                .let { base -> if (!isRobolectricHost && ambientBackdrop != null) base.layerBackdrop(ambientBackdrop) else base }
-                .let { base -> if (!isRobolectricHost && ambientHazeState != null) base.hazeSource(ambientHazeState) else base },
+                .let { base -> if (isAmoled) base else base.background(backgroundBrush) },
         )
 
         // Layer 2 & Layer 3: Acyclic Screen Content + Sibling Navigation Overlay Chrome
