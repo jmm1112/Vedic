@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.DecorativeMandalaStyle
 import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.model.LanguageCoverageEntry
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.model.ReaderMode
@@ -16,6 +18,9 @@ import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.data.scripture.LanguageCoverageResolver
+import com.vedic.app.data.scripture.ScriptureDetailModel
+import com.vedic.app.data.scripture.ScriptureRepository
 import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +38,7 @@ data class SettingsUiState(
     val readerPreferences: ReaderPreferences = ReaderPreferences(),
     val localOnlyAiMode: Boolean = false,
     val dailyVerseReminderEnabled: Boolean = false,
+    val languageCoverageMatrix: List<LanguageCoverageEntry> = emptyList(),
     val statusBanner: String? = null,
 )
 
@@ -41,10 +47,12 @@ class SettingsViewModel @Inject constructor(
     private val settingsStore: VedicSettingsStore,
     private val appIconManager: AppIconManager,
     private val widgetCoordinator: WidgetAndReminderCoordinator,
+    scriptureRepository: ScriptureRepository,
 ) : ViewModel() {
 
     private val statusMessage = MutableStateFlow<String?>(null)
 
+    @Suppress("UNCHECKED_CAST")
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsStore.themeConfig,
         settingsStore.securityConfig,
@@ -52,16 +60,25 @@ class SettingsViewModel @Inject constructor(
         settingsStore.readerPreferences,
         settingsStore.localOnlyAiMode,
         settingsStore.dailyVerseReminderEnabled,
+        scriptureRepository.observeBundledScriptures(),
         statusMessage,
     ) { values ->
+        val langPrefs = values[2] as LanguagePreferences
+        val scriptures = values[6] as List<ScriptureDetailModel>
+        val installedTranslationLangs = setOf("en", "sa")
         SettingsUiState(
             themeConfig = values[0] as UserThemeConfig,
             securityConfig = values[1] as UserSecurityConfig,
-            languagePreferences = values[2] as LanguagePreferences,
+            languagePreferences = langPrefs,
             readerPreferences = values[3] as ReaderPreferences,
             localOnlyAiMode = values[4] as Boolean,
             dailyVerseReminderEnabled = values[5] as Boolean,
-            statusBanner = values[6] as String?,
+            languageCoverageMatrix = LanguageCoverageResolver.resolveGlobalLanguageMatrix(
+                prefs = langPrefs,
+                installedScriptures = scriptures,
+                installedTranslationLangs = installedTranslationLangs,
+            ),
+            statusBanner = values[7] as String?,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -96,6 +113,18 @@ class SettingsViewModel @Inject constructor(
     fun setAmoledDarkEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.setAmoledDarkEnabled(enabled)
+        }
+    }
+
+    fun setDecorativeMandalaEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setDecorativeMandalaEnabled(enabled)
+        }
+    }
+
+    fun setDecorativeMandalaStyle(style: DecorativeMandalaStyle) {
+        viewModelScope.launch {
+            settingsStore.setDecorativeMandalaStyle(style)
         }
     }
 

@@ -88,7 +88,7 @@ abstract class VedicCorpusDatabase : RoomDatabase() {
         AiProviderEntity::class,
         LocalAiModelEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class VedicUserDatabase : RoomDatabase() {
@@ -145,6 +145,14 @@ object VedicUserMigrations {
             )
         }
     }
+
+    val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `notes` ADD COLUMN `color_token` TEXT NOT NULL DEFAULT 'DEFAULT'",
+            )
+        }
+    }
 }
 
 @Module
@@ -155,14 +163,20 @@ object DatabaseModule {
     @Singleton
     fun provideCorpusDatabase(
         @ApplicationContext context: Context,
-    ): VedicCorpusDatabase =
-        Room.databaseBuilder(
+    ): VedicCorpusDatabase {
+        val builder = Room.databaseBuilder(
             context,
             VedicCorpusDatabase::class.java,
             "vedic_corpus.db",
         )
-            .createFromAsset("vedic_corpus.db")
-            .build()
+        val hasBundledCorpus = runCatching {
+            context.assets.open("vedic_corpus.db").use { true }
+        }.getOrDefault(false)
+        if (hasBundledCorpus) {
+            builder.createFromAsset("vedic_corpus.db")
+        }
+        return builder.build()
+    }
 
     @Provides
     @Singleton
@@ -177,6 +191,7 @@ object DatabaseModule {
             .addMigrations(
                 VedicUserMigrations.MIGRATION_1_2,
                 VedicUserMigrations.MIGRATION_2_3,
+                VedicUserMigrations.MIGRATION_3_4,
             )
             .build()
 

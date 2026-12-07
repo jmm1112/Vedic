@@ -20,6 +20,7 @@ data class NoteModel(
     val linkedAnchors: List<AnchorDetailModel> = emptyList(),
     val outgoingNoteIds: List<String> = emptyList(),
     val incomingBacklinkNoteIds: List<String> = emptyList(),
+    val colorToken: String = "DEFAULT",
 )
 
 data class TagModel(
@@ -157,6 +158,7 @@ data class BackupNote(
     val deletedAtEpochMs: Long? = null,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    val colorToken: String = "DEFAULT",
 )
 
 @Serializable

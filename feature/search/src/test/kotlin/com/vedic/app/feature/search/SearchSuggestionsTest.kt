@@ -6,7 +6,7 @@ import org.junit.Test
 class SearchSuggestionsTest {
 
     @Test
-    fun suggestedQueriesCoverReferenceSanskritIastAndEnglish() {
-        assertThat(SearchViewModel.suggestedQueries).containsAtLeast("2.47", "karmany", "धर्मक्षेत्रे", "inaction")
+    fun suggestedQueriesCoverReferenceSanskritIastAndUniversalScriptureTerms() {
+        assertThat(SearchViewModel.suggestedQueries).containsAtLeast("2.47", "dharma", "धर्म", "yoga", "shanti")
     }
 }

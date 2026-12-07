@@ -61,7 +61,10 @@ class ContentPackInstaller @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
-    suspend fun installBundledAssetPack(packId: String): Result<PackInstallResult> = withContext(ioDispatcher) {
+    suspend fun installBundledAssetPack(
+        packId: String,
+        markAsBundled: Boolean = false,
+    ): Result<PackInstallResult> = withContext(ioDispatcher) {
         runCatching {
             val catalog = loadCatalog()
             val entry = catalog.firstOrNull { it.packId == packId }
@@ -77,7 +80,12 @@ class ContentPackInstaller @Inject constructor(
                     }
                 }
                 setState(packId, PackInstallState.Installing(35, "Verifying SHA-256 integrity…"))
-                installVpackFile(tempArchive, expectedSha256 = entry.sha256, trackKey = packId)
+                installVpackFile(
+                    archiveFile = tempArchive,
+                    expectedSha256 = entry.sha256,
+                    trackKey = packId,
+                    markAsBundled = markAsBundled,
+                )
             } finally {
                 tempArchive.delete()
             }
@@ -182,6 +190,7 @@ class ContentPackInstaller @Inject constructor(
         archiveFile: File,
         expectedSha256: String?,
         trackKey: String = archiveFile.nameWithoutExtension,
+        markAsBundled: Boolean = false,
     ): PackInstallResult = withContext(ioDispatcher) {
         val actualSha = computeSha256(archiveFile)
         if (!expectedSha256.isNullOrBlank() && !actualSha.equals(expectedSha256, ignoreCase = true)) {
@@ -244,7 +253,7 @@ class ContentPackInstaller @Inject constructor(
             val passages = json.decodeFromString<List<PackedPassageDto>>(resolvedPassages.readText(Charsets.UTF_8))
 
             setState(trackKey, PackInstallState.Installing(75, "Indexing ${passages.size} passages into offline database…"))
-            insertIntoCorpusTransaction(meta, passages)
+            insertIntoCorpusTransaction(meta, passages, markAsBundled = markAsBundled)
 
             setState(trackKey, PackInstallState.Installing(92, "Reconciling personal notes & anchors…"))
             val reconciled = reconcileUserAnchorsForEdition(
@@ -289,6 +298,7 @@ class ContentPackInstaller @Inject constructor(
     private suspend fun insertIntoCorpusTransaction(
         meta: PackedMetaDocument,
         passages: List<PackedPassageDto>,
+        markAsBundled: Boolean = false,
     ) {
         val sc = meta.scripture
         val ed = meta.edition
@@ -327,7 +337,7 @@ class ContentPackInstaller @Inject constructor(
             primaryScriptCode = sc.primaryScriptCode,
             hierarchyTemplate = sc.hierarchyTemplate,
             totalVerses = passages.size,
-            availabilityStatus = sc.availabilityStatus,
+            availabilityStatus = if (markAsBundled) com.vedic.app.core.model.AvailabilityStatus.BUNDLED.name else sc.availabilityStatus,
             recensionNote = sc.recensionNote,
             isFavorite = existingFavorite,
         )

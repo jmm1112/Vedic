@@ -1,11 +1,15 @@
 package com.vedic.app.feature.reader
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vedic.app.core.ai.AiRepository
+import com.vedic.app.core.ai.VedicAiOrchestrator
 import com.vedic.app.core.audio.VedicAudioController
 import com.vedic.app.core.audio.VedicAudioTrack
 import com.vedic.app.core.audio.VedicAudioUiState
 import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.LanguageCoverageEntry
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.ReaderMode
 import com.vedic.app.core.model.ReaderPreferences
@@ -13,19 +17,27 @@ import com.vedic.app.core.model.ReaderSectionType
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.data.learning.LearningRepository
+import com.vedic.app.data.scripture.ExplanationSectionKind
+import com.vedic.app.data.scripture.LanguageCoverageResolver
 import com.vedic.app.data.scripture.PassageStudyModel
+import com.vedic.app.data.scripture.ResolvedExplanationSection
 import com.vedic.app.data.scripture.ScriptureDetailModel
+import com.vedic.app.data.scripture.ScriptureExplanationResolver
 import com.vedic.app.data.scripture.ScriptureRepository
 import com.vedic.app.data.scripture.SectionSummaryModel
 import com.vedic.app.data.scripture.WordMeaningToken
 import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -45,6 +57,11 @@ data class ReaderUiState(
     val chromeHiddenInImmersive: Boolean = false,
     val selectedCommentaryId: String? = null,
     val selectedWordToken: WordMeaningToken? = null,
+    val languageCoverage: List<LanguageCoverageEntry> = emptyList(),
+    val resolvedExplanations: Map<ExplanationSectionKind, ResolvedExplanationSection> = emptyMap(),
+    val nativeCachedTranslation: String? = null,
+    val isAutoEnriching: Boolean = false,
+    val autoEnrichmentError: String? = null,
 ) {
     val currentPassage: PassageStudyModel?
         get() = passages.getOrNull(currentIndex)
@@ -58,6 +75,9 @@ class ReaderViewModel @Inject constructor(
     private val learningRepository: LearningRepository,
     private val audioController: VedicAudioController,
     private val widgetCoordinator: WidgetAndReminderCoordinator,
+    private val explanationResolver: ScriptureExplanationResolver,
+    private val aiOrchestrator: VedicAiOrchestrator,
+    private val aiRepository: AiRepository,
 ) : ViewModel() {
 
     val audioState: StateFlow<VedicAudioUiState> = audioController.state
@@ -70,7 +90,12 @@ class ReaderViewModel @Inject constructor(
     private val chromeHiddenFlow = MutableStateFlow(false)
     private val selectedCommentaryAuthorFlow = MutableStateFlow<String?>("shankaracharya")
     private val selectedWordTokenFlow = MutableStateFlow<WordMeaningToken?>(null)
+    private val refreshExplanationsTick = MutableStateFlow(0)
+    private val isAutoEnrichingFlow = MutableStateFlow(false)
+    private val autoEnrichmentErrorFlow = MutableStateFlow<String?>(null)
     private var initialPositionAppliedForScripture: String? = null
+    private var autoEnrichJob: Job? = null
+    private val attemptedAutoEnrichKeys = mutableSetOf<String>()
 
     private val repoBundleFlow = scriptureIdFlow.flatMapLatest { id ->
         flow { emit(repository.getPrimaryEditionId(id)) }.flatMapLatest { editionId ->
@@ -108,6 +133,62 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    private data class ResolvedPassageInsightsBundle(
+        val explanations: Map<ExplanationSectionKind, ResolvedExplanationSection> = emptyMap(),
+        val nativeCachedTranslation: String? = null,
+    )
+
+    private val explanationsFlow = combine(
+        repoBundleFlow,
+        currentIndexFlow,
+        refreshExplanationsTick,
+    ) { bundle, rawIndex, _ ->
+        val meta = bundle.first
+        val passages = bundle.third
+        val idx = rawIndex.coerceIn(0, (passages.size - 1).coerceAtLeast(0))
+        val passage = passages.getOrNull(idx)
+        val section = passage?.let { p -> meta.sections.firstOrNull { it.id == p.sectionId } }
+        Triple(meta, section, passage)
+    }.flatMapLatest { (meta, section, passage) ->
+        flow {
+            if (passage == null) {
+                emit(ResolvedPassageInsightsBundle())
+            } else {
+                val primaryLang = meta.langPrefs.primaryTranslationLanguageCode.lowercase()
+                val expLang = meta.langPrefs.explanationLanguageCode.lowercase()
+                val resolved = explanationResolver.resolveAllForPassage(
+                    scripture = meta.scripture,
+                    section = section,
+                    passage = passage,
+                    preferredLanguageCode = expLang,
+                )
+                val hasOfflinePrimaryTranslation = passage.translations.any {
+                    it.languageCode.equals(primaryLang, ignoreCase = true)
+                }
+                val cachedTr = if (hasOfflinePrimaryTranslation) {
+                    null
+                } else {
+                    explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
+                }
+                emit(ResolvedPassageInsightsBundle(resolved, cachedTr))
+                maybeScheduleAutoEnrichment(
+                    meta = meta,
+                    section = section,
+                    passage = passage,
+                    resolved = resolved,
+                    hasOfflinePrimaryTranslation = hasOfflinePrimaryTranslation,
+                    cachedPrimaryTranslation = cachedTr,
+                    force = false,
+                )
+            }
+        }
+    }
+
+    private val enrichmentStatusFlow = combine(
+        isAutoEnrichingFlow,
+        autoEnrichmentErrorFlow,
+    ) { enriching, err -> enriching to err }
+
     val uiState: StateFlow<ReaderUiState> = combine(
         repoBundleFlow,
         currentIndexFlow,
@@ -115,6 +196,8 @@ class ReaderViewModel @Inject constructor(
         chromeHiddenFlow,
         selectedCommentaryAuthorFlow,
         selectedWordTokenFlow,
+        explanationsFlow,
+        enrichmentStatusFlow,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val bundle = values[0] as Triple<ReaderMetaBundle, ScriptOption, List<PassageStudyModel>>
@@ -126,6 +209,9 @@ class ReaderViewModel @Inject constructor(
         val chromeHidden = values[3] as Boolean
         val selectedAuthor = values[4] as String?
         val wordToken = values[5] as WordMeaningToken?
+        val insightsBundle = values[6] as ResolvedPassageInsightsBundle
+        @Suppress("UNCHECKED_CAST")
+        val enrichPair = values[7] as Pair<Boolean, String?>
 
         if (passages.isNotEmpty() && initialPositionAppliedForScripture != meta.scripture?.id) {
             val targetUrn = requestedUrnFlow.value ?: meta.scripture?.lastPassageUrn
@@ -134,6 +220,15 @@ class ReaderViewModel @Inject constructor(
             initialPositionAppliedForScripture = meta.scripture?.id
             currentIndexFlow.value = targetIdx
         }
+
+        val activePassage = passages.getOrNull(index)
+        val coverage = activePassage?.let {
+            LanguageCoverageResolver.resolveForPassage(
+                scripture = meta.scripture,
+                passage = it,
+                prefs = meta.langPrefs,
+            )
+        }.orEmpty()
 
         ReaderUiState(
             isLoading = false,
@@ -149,12 +244,184 @@ class ReaderViewModel @Inject constructor(
             chromeHiddenInImmersive = chromeHidden,
             selectedCommentaryId = selectedAuthor,
             selectedWordToken = wordToken,
+            languageCoverage = coverage,
+            resolvedExplanations = insightsBundle.explanations,
+            nativeCachedTranslation = insightsBundle.nativeCachedTranslation,
+            isAutoEnriching = enrichPair.first,
+            autoEnrichmentError = enrichPair.second,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ReaderUiState(),
     )
+
+    fun retryNativeEnrichment() {
+        val state = uiState.value
+        val passage = state.currentPassage ?: return
+        val section = state.sections.firstOrNull { it.id == passage.sectionId }
+        val primaryLang = state.languagePreferences.primaryTranslationLanguageCode.lowercase()
+        val expLang = state.languagePreferences.explanationLanguageCode.lowercase()
+        attemptedAutoEnrichKeys.remove("${passage.passageUrn}:$expLang:$primaryLang")
+        val hasOfflinePrimary = passage.translations.any { it.languageCode.equals(primaryLang, ignoreCase = true) }
+        maybeScheduleAutoEnrichment(
+            meta = ReaderMetaBundle(
+                scripture = state.scripture,
+                sections = state.sections,
+                prefs = state.preferences,
+                hasOverride = state.hasScriptureOverride,
+                langPrefs = state.languagePreferences,
+            ),
+            section = section,
+            passage = passage,
+            resolved = state.resolvedExplanations,
+            hasOfflinePrimaryTranslation = hasOfflinePrimary,
+            cachedPrimaryTranslation = state.nativeCachedTranslation,
+            force = true,
+        )
+    }
+
+    private fun maybeScheduleAutoEnrichment(
+        meta: ReaderMetaBundle,
+        section: SectionSummaryModel?,
+        passage: PassageStudyModel,
+        resolved: Map<ExplanationSectionKind, ResolvedExplanationSection>,
+        hasOfflinePrimaryTranslation: Boolean,
+        cachedPrimaryTranslation: String?,
+        force: Boolean,
+    ) {
+        val primaryLang = meta.langPrefs.primaryTranslationLanguageCode.lowercase()
+        val expLang = meta.langPrefs.explanationLanguageCode.lowercase()
+        val missingExplanations = resolved.values.any { !it.isAvailable }
+        val missingTranslation = !hasOfflinePrimaryTranslation && cachedPrimaryTranslation.isNullOrBlank()
+        if (!missingExplanations && !missingTranslation && !force) {
+            isAutoEnrichingFlow.value = false
+            autoEnrichmentErrorFlow.value = null
+            return
+        }
+
+        val key = "${passage.passageUrn}:$expLang:$primaryLang"
+        if (!force && key in attemptedAutoEnrichKeys) {
+            return
+        }
+        attemptedAutoEnrichKeys.add(key)
+
+        autoEnrichJob?.cancel()
+        autoEnrichJob = viewModelScope.launch {
+            if (!force) {
+                // Small debounce so rapid swiping through verses does not trigger redundant network calls.
+                delay(450L)
+            }
+            val localOnly = settingsStore.localOnlyAiMode.first()
+            val providers = aiRepository.observeProviders().first()
+            val localModels = aiRepository.observeLocalModels().first()
+            val readyLocalModel = localModels.firstOrNull { it.isReady }
+            val activeProvider = providers.firstOrNull { it.isActive }
+            val usableProvider = activeProvider?.takeIf { p ->
+                if (localOnly && !p.isLocal) return@takeIf false
+                when (p.kind) {
+                    com.vedic.app.core.ai.AiProviderKind.LITERT_LM -> readyLocalModel != null
+                    com.vedic.app.core.ai.AiProviderKind.OLLAMA -> p.baseUrl.isNotBlank()
+                    else -> p.hasApiKeyConfigured
+                }
+            }
+            if (usableProvider == null) {
+                isAutoEnrichingFlow.value = false
+                autoEnrichmentErrorFlow.value = if (force) {
+                    "Configure your AI API key (NVIDIA, Gemini, OpenAI, Anthropic) or Local AI in Settings → Vedic AI to generate study explanations."
+                } else {
+                    null
+                }
+                return@launch
+            }
+
+            isAutoEnrichingFlow.value = true
+            autoEnrichmentErrorFlow.value = null
+            try {
+                val targetLangName = LanguageCoverageResolver.languageDisplayName(expLang)
+                val primaryLangName = LanguageCoverageResolver.languageDisplayName(primaryLang)
+                val englishRef = passage.translations.firstOrNull {
+                    it.languageCode.equals("en", ignoreCase = true)
+                }?.text
+                val modelLabel = "${usableProvider.displayName} (${usableProvider.defaultModel})"
+
+                if (missingExplanations || force) {
+                    val includeTranslationInStructured = missingTranslation && expLang == primaryLang
+                    val structured = aiOrchestrator.generateReaderPassageInsights(
+                        provider = usableProvider,
+                        localModel = readyLocalModel,
+                        scriptureTitle = meta.scripture?.romanTitle ?: passage.scriptureId,
+                        canonicalRef = passage.canonicalRef,
+                        sectionTitle = section?.titleEn,
+                        originalText = passage.originalText,
+                        existingTranslation = englishRef,
+                        targetLanguageName = targetLangName,
+                        includeTranslation = includeTranslationInStructured,
+                    )
+
+                    val toCache = buildMap {
+                        if (structured.simpleExplanation.isNotBlank()) {
+                            put(ExplanationSectionKind.SIMPLE_EXPLANATION, structured.simpleExplanation)
+                        }
+                        if (structured.realLifeApplication.isNotBlank()) {
+                            put(ExplanationSectionKind.REAL_LIFE_APPLICATION, structured.realLifeApplication)
+                        }
+                        if (structured.keyPhilosophicalThemes.isNotBlank()) {
+                            put(ExplanationSectionKind.KEY_PHILOSOPHICAL_THEMES, structured.keyPhilosophicalThemes)
+                        }
+                        if (structured.sectionNarrativeContext.isNotBlank()) {
+                            put(ExplanationSectionKind.CHAPTER_CONTEXT, structured.sectionNarrativeContext)
+                        }
+                        if (structured.historicalTextualContext.isNotBlank()) {
+                            put(ExplanationSectionKind.HISTORICAL_TEXTUAL_CONTEXT, structured.historicalTextualContext)
+                        }
+                    }
+
+                    explanationResolver.cacheStructuredInsights(
+                        passageUrn = passage.passageUrn,
+                        languageCode = expLang,
+                        sections = toCache,
+                        translationLanguageCode = if (includeTranslationInStructured) primaryLang else null,
+                        translatedText = structured.translatedText,
+                        modelId = modelLabel,
+                    )
+                }
+
+                // If primary reading language differs from explanation language and still has no offline translation:
+                if (missingTranslation && (expLang != primaryLang || !missingExplanations)) {
+                    val alreadyCached = explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
+                    if (alreadyCached.isNullOrBlank()) {
+                        val translated = aiOrchestrator.translatePassageForReader(
+                            provider = usableProvider,
+                            localModel = readyLocalModel,
+                            scriptureTitle = meta.scripture?.romanTitle ?: passage.scriptureId,
+                            canonicalRef = passage.canonicalRef,
+                            originalText = passage.originalText,
+                            referenceEnglish = englishRef,
+                            targetLanguageName = primaryLangName,
+                        )
+                        explanationResolver.cacheAiTranslation(
+                            passageUrn = passage.passageUrn,
+                            languageCode = primaryLang,
+                            translatedText = translated,
+                            modelId = modelLabel,
+                        )
+                    }
+                }
+
+                isAutoEnrichingFlow.value = false
+                autoEnrichmentErrorFlow.value = null
+                refreshExplanationsTick.value = refreshExplanationsTick.value + 1
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ReaderViewModel", "User AI auto-enrichment failed for ${passage.passageUrn}", e)
+                isAutoEnrichingFlow.value = false
+                autoEnrichmentErrorFlow.value = e.localizedMessage
+                    ?: "Could not fetch study insights from ${usableProvider.displayName}. Check your API key or local server and tap retry."
+            }
+        }
+    }
 
     fun openPassage(scriptureId: String, passageUrn: String?) {
         if (scriptureIdFlow.value != scriptureId || requestedUrnFlow.value != passageUrn) {
@@ -337,7 +604,7 @@ class ReaderViewModel @Inject constructor(
     fun playPassage(passage: PassageStudyModel) {
         val snapshot = uiState.value
         val audioLang = snapshot.languagePreferences.audioLanguageCode
-        val scriptureName = snapshot.scripture?.romanTitle ?: "Bhagavad Gita"
+        val scriptureName = snapshot.scripture?.romanTitle ?: passage.scriptureId
         val sectionQueue = snapshot.passages
             .filter { it.sectionId == passage.sectionId }
             .ifEmpty { listOf(passage) }

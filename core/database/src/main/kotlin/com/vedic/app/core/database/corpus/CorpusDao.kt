@@ -121,6 +121,18 @@ interface CorpusDao {
     @Upsert
     suspend fun upsertCommentaries(commentaries: List<CommentaryEntity>)
 
+    @Query("SELECT * FROM scriptures ORDER BY roman_title ASC")
+    suspend fun getAllScripturesOnce(): List<ScriptureEntity>
+
+    @Query("SELECT * FROM verses WHERE canonical_ref = :canonicalRef ORDER BY verse_order ASC LIMIT 10")
+    suspend fun getVersesByCanonicalRefAnyScripture(canonicalRef: String): List<VerseEntity>
+
+    @Query("SELECT DISTINCT t.language_code FROM translations t INNER JOIN verses v ON t.passage_urn = v.passage_urn WHERE v.scripture_id = :scriptureId")
+    suspend fun getAvailableTranslationLanguagesForScripture(scriptureId: String): List<String>
+
+    @Upsert
+    suspend fun upsertExplanations(explanations: List<ExplanationEntity>)
+
     @Upsert
     suspend fun upsertCrossReferences(crossReferences: List<CrossReferenceEntity>)
 

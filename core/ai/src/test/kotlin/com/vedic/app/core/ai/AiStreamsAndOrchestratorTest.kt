@@ -4,11 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.datastore.EncryptedCredentialStore
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.network.AiClientException
-import com.vedic.app.core.rag.CitationAuditResult
 import com.vedic.app.core.rag.CitationValidator
-import com.vedic.app.core.rag.RagContextBundle
 import com.vedic.app.core.rag.ScriptureRagRetriever
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -22,6 +19,21 @@ class AiStreamsAndOrchestratorTest {
     fun sixteenAiModesAreDistinctAndDocumented() {
         assertThat(VedicAiMode.entries).hasSize(16)
         assertThat(VedicAiMode.entries.map { it.shortLabel }.toSet()).hasSize(16)
+    }
+
+    @Test
+    fun nvidiaProviderIsRegisteredAndModelParsersSortCleanly() {
+        assertThat(AiProviderKind.NVIDIA.defaultBaseUrl).isEqualTo("https://integrate.nvidia.com/v1")
+        assertThat(AiProviderKind.NVIDIA.requiresApiKey).isTrue()
+
+        val nvidiaModelsJson = """
+            {"data":[{"id":"nvidia/llama-3.1-nemotron-70b-instruct"},{"id":"meta/llama-3.3-70b-instruct"},{"id":"meta/llama-3.3-70b-instruct"}]}
+        """.trimIndent()
+        val parsed = SseAndNdjsonStreams.parseOpenAiModelsResponse(nvidiaModelsJson)
+        assertThat(parsed).containsExactly(
+            "meta/llama-3.3-70b-instruct",
+            "nvidia/llama-3.1-nemotron-70b-instruct",
+        ).inOrder()
     }
 
     @Test
@@ -53,13 +65,14 @@ class AiStreamsAndOrchestratorTest {
         )
 
         val cloudProfile = AiProviderProfile(
-            id = "openai",
-            kind = AiProviderKind.OPENAI_COMPATIBLE,
-            displayName = "OpenAI",
-            baseUrl = "https://api.openai.com/v1",
-            defaultModel = "gpt-4o-mini",
+            id = "nvidia-cloud",
+            kind = AiProviderKind.NVIDIA,
+            displayName = "NVIDIA AI (NIM)",
+            baseUrl = "https://integrate.nvidia.com/v1",
+            defaultModel = "meta/llama-3.3-70b-instruct",
             isLocal = false,
             isActive = true,
+            hasApiKeyConfigured = true,
         )
 
         val blocked = orchestrator.askStream(
@@ -67,7 +80,7 @@ class AiStreamsAndOrchestratorTest {
                 query = "Explain BG 2.47",
                 mode = VedicAiMode.GENERAL_ASK,
                 provider = cloudProfile,
-                modelId = "gpt-4o-mini",
+                modelId = "meta/llama-3.3-70b-instruct",
                 cloudConsentGranted = true,
             ),
         ).first()
@@ -83,7 +96,7 @@ class AiStreamsAndOrchestratorTest {
                 query = "Explain BG 2.47",
                 mode = VedicAiMode.GENERAL_ASK,
                 provider = cloudProfile,
-                modelId = "gpt-4o-mini",
+                modelId = "meta/llama-3.3-70b-instruct",
                 cloudConsentGranted = false,
             ),
         ).first()

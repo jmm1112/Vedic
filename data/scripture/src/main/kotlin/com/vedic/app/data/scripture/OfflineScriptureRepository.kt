@@ -17,9 +17,11 @@ import com.vedic.app.core.model.AnnotationTargetKind
 import com.vedic.app.core.model.AvailabilityStatus
 import com.vedic.app.core.model.ExplanationClassification
 import com.vedic.app.core.model.HierarchyTemplate
+import com.vedic.app.core.model.hierarchyProfile
 import com.vedic.app.core.model.PassageUrn
 import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.model.ScriptureCategory
+import com.vedic.app.core.model.hierarchyProfile
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -50,10 +52,14 @@ class OfflineScriptureRepository @Inject constructor(
             val progressByScripture = progressList.associateBy { it.scriptureId }
             scriptures.map { entity ->
                 val progress = progressByScripture[entity.id]
+                val editionId = progress?.editionId ?: corpusDao.getPrimaryEditionId(entity.id) ?: defaultEditionIdFor(entity.id)
+                val langs = corpusDao.getAvailableTranslationLanguagesForScripture(entity.id)
                 entity.toSummaryDetail(
-                    editionId = progress?.editionId ?: corpusDao.getPrimaryEditionId(entity.id) ?: defaultEditionIdFor(entity.id),
+                    editionId = editionId,
                     completedCount = progress?.completedVersesCount ?: 0,
                     lastPassageUrn = progress?.lastPassageUrn,
+                    lastReadAtEpochMs = progress?.updatedAtEpochMs,
+                    availableTranslationLanguages = langs,
                 )
             }
         }.flowOn(ioDispatcher)
@@ -75,6 +81,7 @@ class OfflineScriptureRepository @Inject constructor(
             val primaryEdition = editions.firstOrNull()
             val source = primaryEdition?.let { corpusDao.getSourceById(it.sourceId) }
             val license = primaryEdition?.let { corpusDao.getLicenseById(it.licenseId) }
+            val langs = corpusDao.getAvailableTranslationLanguagesForScripture(scripture.id)
             scripture.toSummaryDetail(
                 editionId = primaryEdition?.id ?: defaultEditionIdFor(scripture.id),
                 editionTitle = primaryEdition?.title ?: scripture.romanTitle,
@@ -86,6 +93,8 @@ class OfflineScriptureRepository @Inject constructor(
                 licenseSpdxId = license?.spdxId,
                 completedCount = completedUrns.size,
                 lastPassageUrn = progress?.lastPassageUrn,
+                lastReadAtEpochMs = progress?.updatedAtEpochMs,
+                availableTranslationLanguages = langs,
             )
         }.flowOn(ioDispatcher)
 
@@ -137,19 +146,27 @@ class OfflineScriptureRepository @Inject constructor(
             corpusDao.observeAllScriptures(),
             userDao.observeBookmarkedPassageUrns(),
         ) { scriptures, bookmarkedUrns ->
-            val primaryScripture = scriptures.firstOrNull() ?: return@combine null
+            val primaryScripture = scriptures.firstOrNull { it.id == "bhagavad-gita" }
+                ?: scriptures.firstOrNull { it.totalVerses in 50..2000 }
+                ?: scriptures.firstOrNull()
+                ?: return@combine null
             val daySeed = LocalDate.now().toEpochDay().toInt()
             val total = primaryScripture.totalVerses.coerceAtLeast(1)
             val order = ((daySeed % total) + total) % total + 1
-            val editionId = defaultEditionIdFor(primaryScripture.id)
+            val editionId = corpusDao.getPrimaryEditionId(primaryScripture.id) ?: defaultEditionIdFor(primaryScripture.id)
             val verse = corpusDao.getVerseByOrder(editionId, order)
-                ?: corpusDao.getVerseByUrn("vedic:bg:2.47")
+                ?: corpusDao.getVerseByOrder(editionId, 1)
                 ?: return@combine null
             val translations = corpusDao.getTranslationsForVerse(verse.passageUrn)
-            val primary = translations.firstOrNull { it.translatorId == "purohit-swami" } ?: translations.firstOrNull()
+            val primary = translations.firstOrNull { it.translatorId == "purohit-swami" }
+                ?: translations.firstOrNull { it.languageCode == "en" }
+                ?: translations.firstOrNull()
+            val hierarchy = runCatching { HierarchyTemplate.valueOf(primaryScripture.hierarchyTemplate) }
+                .getOrDefault(HierarchyTemplate.CHAPTER_VERSE)
+            val profile = hierarchy.hierarchyProfile()
             val refParts = verse.canonicalRef.split('.')
             val sectionLabel = if (refParts.size == 2) {
-                "Chapter ${refParts[0]} · Verse ${refParts[1]}"
+                "${profile.primaryDivisionType.singularLabel} ${refParts[0]} · ${profile.leafUnitType.singularLabel} ${refParts[1]}"
             } else {
                 verse.canonicalRef
             }
@@ -203,7 +220,11 @@ class OfflineScriptureRepository @Inject constructor(
             versesFlow,
             userDao.observeCompletedVerseUrns(scriptureId),
             userDao.observeBookmarkedPassageUrns(),
-        ) { scripture, verses, completedUrns, bookmarkedUrns ->
+            combine(userDao.observeAllAnchors(), userDao.observeAllNoteAnchors()) { anchors, noteAnchors ->
+                val urnByAnchor = anchors.associate { it.id to it.passageUrn }
+                noteAnchors.mapNotNull { urnByAnchor[it.anchorId] }.groupingBy { it }.eachCount()
+            },
+        ) { scripture, verses, completedUrns, bookmarkedUrns, noteCountsByUrn ->
             if (verses.isEmpty()) return@combine emptyList()
             val isDevanagariSource = scripture?.primaryScriptCode?.equals("Deva", ignoreCase = true) ?: true
             val resolvedScriptCode = if (isDevanagariSource) {
@@ -286,6 +307,7 @@ class OfflineScriptureRepository @Inject constructor(
                     },
                     isCompleted = v.passageUrn in completedSet,
                     isBookmarked = v.passageUrn in bookmarkedSet,
+                    linkedNoteCount = noteCountsByUrn[v.passageUrn] ?: 0,
                 )
             }
         }.flowOn(ioDispatcher)
@@ -410,12 +432,18 @@ class OfflineScriptureRepository @Inject constructor(
 
         val hits = LinkedHashMap<String, CorpusSearchHit>()
 
+        val scriptureTitles = corpusDao.getAllScripturesOnce().associate { it.id to it.romanTitle }
         val ref = FtsQueryBuilder.extractCanonicalVerseRef(trimmed)
         if (ref != null) {
-            val directVerse = corpusDao.getVerseByCanonicalRef(scriptureFilter ?: "bhagavad-gita", ref)
-            if (directVerse != null && (scriptureFilter == null || directVerse.scriptureId == scriptureFilter)) {
+            val matchedDirect = if (scriptureFilter != null) {
+                listOfNotNull(corpusDao.getVerseByCanonicalRef(scriptureFilter, ref))
+            } else {
+                corpusDao.getVersesByCanonicalRefAnyScripture(ref)
+            }
+            matchedDirect.forEach { directVerse ->
                 val primaryTr = corpusDao.getTranslationsForVerse(directVerse.passageUrn).firstOrNull()
                 hits[directVerse.passageUrn] = directVerse.toSearchHit(
+                    scriptureTitle = scriptureTitles[directVerse.scriptureId] ?: directVerse.scriptureId,
                     translationSnippet = primaryTr?.text,
                     matchKind = SearchMatchKind.EXACT_REFERENCE,
                 )
@@ -438,7 +466,11 @@ class OfflineScriptureRepository @Inject constructor(
                 if (hits.containsKey(v.passageUrn)) continue
                 val primaryTr = translationsByUrn[v.passageUrn].orEmpty().firstOrNull()
                 val matchKind = classifyMatchKind(v, primaryTr?.text, normalizedQuery)
-                hits[v.passageUrn] = v.toSearchHit(primaryTr?.text, matchKind)
+                hits[v.passageUrn] = v.toSearchHit(
+                    scriptureTitle = scriptureTitles[v.scriptureId] ?: v.scriptureId,
+                    translationSnippet = primaryTr?.text,
+                    matchKind = matchKind,
+                )
             }
         }
 
@@ -464,11 +496,13 @@ class OfflineScriptureRepository @Inject constructor(
     }
 
     private fun VerseEntity.toSearchHit(
+        scriptureTitle: String,
         translationSnippet: String?,
         matchKind: SearchMatchKind,
     ): CorpusSearchHit = CorpusSearchHit(
         passageUrn = passageUrn,
         scriptureId = scriptureId,
+        scriptureTitle = scriptureTitle,
         sectionId = sectionId,
         canonicalRef = canonicalRef,
         verseOrder = verseOrder,
@@ -489,6 +523,8 @@ class OfflineScriptureRepository @Inject constructor(
         licenseSpdxId: String? = null,
         completedCount: Int = 0,
         lastPassageUrn: String? = null,
+        lastReadAtEpochMs: Long? = null,
+        availableTranslationLanguages: List<String> = emptyList(),
     ): ScriptureDetailModel = ScriptureDetailModel(
         id = id,
         category = runCatching { ScriptureCategory.valueOf(category) }.getOrDefault(ScriptureCategory.ITIHASA_EPICS),
@@ -512,6 +548,8 @@ class OfflineScriptureRepository @Inject constructor(
         licenseSpdxId = licenseSpdxId,
         completedVersesCount = completedCount,
         lastPassageUrn = lastPassageUrn,
+        lastReadAtEpochMs = lastReadAtEpochMs,
+        availableTranslationLanguages = availableTranslationLanguages,
     )
 
     private fun defaultEditionIdFor(scriptureId: String): String = when (scriptureId) {

@@ -28,6 +28,8 @@ data class ScriptureDetailModel(
     val licenseSpdxId: String?,
     val completedVersesCount: Int = 0,
     val lastPassageUrn: String? = null,
+    val lastReadAtEpochMs: Long? = null,
+    val availableTranslationLanguages: List<String> = emptyList(),
 )
 
 data class SectionSummaryModel(
@@ -104,6 +106,7 @@ data class PassageStudyModel(
     val crossReferences: List<CrossReferenceModel>,
     val isCompleted: Boolean,
     val isBookmarked: Boolean,
+    val linkedNoteCount: Int = 0,
 )
 
 data class DailyVerseSnapshot(
@@ -136,6 +139,7 @@ enum class SearchMatchKind(val label: String) {
 data class CorpusSearchHit(
     val passageUrn: String,
     val scriptureId: String,
+    val scriptureTitle: String = "",
     val sectionId: String,
     val canonicalRef: String,
     val verseOrder: Int,

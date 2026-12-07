@@ -2,11 +2,11 @@ package com.vedic.app.feature.library
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,29 +14,39 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,44 +58,55 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
-import com.vedic.app.core.designsystem.VedicScriptFonts
-import com.vedic.app.core.model.AvailabilityStatus
 import com.vedic.app.core.model.ScriptureCategory
-import com.vedic.app.core.ui.VedicEmptyState
+import com.vedic.app.core.model.hierarchyProfile
 import com.vedic.app.core.ui.VedicLoadingState
+import com.vedic.app.core.ui.VedicSectionHeader
 import com.vedic.app.core.ui.VedicSurfaceCard
+import com.vedic.app.core.ui.VedicTopBarActions
+import com.vedic.app.data.scripture.CorpusBootstrapState
 import com.vedic.app.data.scripture.LibraryRoadmapCatalogItem
 import com.vedic.app.data.scripture.PackCatalogEntry
 import com.vedic.app.data.scripture.PackInstallState
 import com.vedic.app.data.scripture.ScriptureDetailModel
+import kotlin.math.roundToInt
 
+/**
+ * Scripture Library screen — permanent refined vertical list presentation with uniform
+ * top-right Search + Settings header, responsive width constraints, category/favorite/sort
+ * filtering, and clean offline pack management.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryRouteScreen(
     onOpenScriptureDetails: (String) -> Unit,
     onOpenReader: (String, String?) -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val safPackLauncher = rememberLauncherForActivityResult(
+    var showFilterDropdown by remember { mutableStateOf(false) }
+    val vpackImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
@@ -98,634 +119,511 @@ fun LibraryRouteScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Scripture Library") },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                actions = {
-                    IconButton(onClick = viewModel::toggleGridMode) {
-                        Icon(
-                            imageVector = if (uiState.isGridMode) {
-                                Icons.AutoMirrored.Outlined.List
-                            } else {
-                                Icons.Outlined.GridView
-                            },
-                            contentDescription = "Toggle Grid or List View",
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        if (uiState.isLoading) {
-            VedicLoadingState(
-                message = "Loading scriptures…",
-                modifier = Modifier.padding(padding),
-            )
-            return@Scaffold
-        }
-
-        val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = 16.dp + floatingBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "filter_bar") {
-                OutlinedTextField(
-                    value = uiState.query,
-                    onValueChange = viewModel::setQuery,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    placeholder = { Text("Filter scriptures by title, language or topic") },
-                    shape = RoundedCornerShape(24.dp),
-                )
-            }
-
-            item(key = "availability_chips") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(LibraryAvailabilityFilter.entries) { filter ->
-                        FilterChip(
-                            selected = uiState.availabilityFilter == filter,
-                            onClick = { viewModel.selectFilter(filter) },
-                            label = { Text(filter.label) },
-                        )
-                    }
-                }
-            }
-
-            item(key = "category_chips") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(ScriptureCategory.entries) { category ->
-                        FilterChip(
-                            selected = uiState.selectedCategory == category,
-                            onClick = { viewModel.selectCategory(category) },
-                            label = { Text(category.readableName()) },
-                        )
-                    }
-                }
-            }
-
-            if (uiState.statusBanner != null) {
-                item(key = "library_status_banner") {
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = uiState.statusBanner.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            TextButton(onClick = viewModel::dismissBanner) {
-                                Text("Dismiss")
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (uiState.bundledScriptures.isEmpty() && uiState.roadmapItems.isEmpty()) {
-                item(key = "empty_library") {
-                    VedicEmptyState(
-                        title = "No matching scriptures",
-                        description = "Clear filters or search another category.",
-                        icon = Icons.Outlined.Info,
-                    )
-                }
-            }
-
-            if (uiState.bundledScriptures.isNotEmpty()) {
-                item(key = "bundled_heading") {
-                    Text(
-                        text = "Available Offline Now",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                items(uiState.bundledScriptures, key = { it.id }) { item ->
-                    BundledScriptureCard(
-                        item = item,
-                        onOpenDetails = { onOpenScriptureDetails(item.id) },
-                        onOpenReader = { onOpenReader(item.id, item.lastPassageUrn) },
-                        onToggleFavorite = { viewModel.toggleFavorite(item.id) },
-                        onUninstall = if (item.id != "bhagavad-gita") {
-                            { viewModel.uninstallPack(item.id) }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
-
-            if (uiState.roadmapItems.isNotEmpty()) {
-                item(key = "roadmap_heading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "Expansion Catalog (Phase 10 Packs)",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(
-                                onClick = { safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                            ) {
-                                Icon(Icons.Outlined.FileOpen, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Import .vpack")
-                            }
-                        }
+                title = {
+                    Column {
                         Text(
-                            text = "SHA-256 verified offline archives preserving all personal notes & highlights · Blocked/unverified works remain clearly marked",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (uiState.isGridMode) {
-                    items(uiState.roadmapItems.chunked(2), key = { it.joinToString("-") { c -> c.id } }) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            pair.forEach { card ->
-                                val pack = uiState.availablePacksById[card.id]
-                                RoadmapCatalogCard(
-                                    item = card,
-                                    pack = pack,
-                                    installState = pack?.let { uiState.installStates[it.packId] },
-                                    onInstall = { pack?.let { viewModel.installPack(it.packId) } },
-                                    onImportCustom = {
-                                        safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (pair.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                } else {
-                    items(uiState.roadmapItems, key = { it.id }) { item ->
-                        val pack = uiState.availablePacksById[item.id]
-                        RoadmapCatalogCard(
-                            item = item,
-                            pack = pack,
-                            installState = pack?.let { uiState.installStates[it.packId] },
-                            onInstall = { pack?.let { viewModel.installPack(it.packId) } },
-                            onImportCustom = {
-                                safPackLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BundledScriptureCard(
-    item: ScriptureDetailModel,
-    onOpenDetails: () -> Unit,
-    onOpenReader: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onUninstall: (() -> Unit)? = null,
-) {
-    VedicSurfaceCard(modifier = Modifier.clickable(onClick = onOpenDetails)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = "OFFLINE BUNDLED · ${item.totalVerses} VERSES",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = item.originalTitle,
-                    fontFamily = if (item.originalTitle.any { it.code in 0x0B00..0x0B7F }) {
-                        VedicScriptFonts.OdiaSerif
-                    } else {
-                        VedicScriptFonts.DevanagariSerif
-                    },
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = item.romanTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = item.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row {
-                if (onUninstall != null) {
-                    IconButton(onClick = onUninstall) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = "Uninstall expansion pack",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (item.isFavorite) "Remove favorite" else "Favorite scripture",
-                        tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-        val ratio = (item.completedVersesCount.toFloat() / item.totalVerses.coerceAtLeast(1)).coerceIn(0f, 1f)
-        LinearProgressIndicator(
-            progress = { ratio },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "${item.completedVersesCount} / ${item.totalVerses} read",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = onOpenReader) {
-                Text(if (item.lastPassageUrn != null) "Continue" else "Start Reading")
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoadmapCatalogCard(
-    item: LibraryRoadmapCatalogItem,
-    pack: PackCatalogEntry? = null,
-    installState: PackInstallState? = null,
-    onInstall: () -> Unit = {},
-    onImportCustom: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val isBlocked = item.availability == AvailabilityStatus.UNAVAILABLE
-    VedicSurfaceCard(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (isBlocked) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
-                ) {
-                    Text(
-                        text = item.languageBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isBlocked) {
-                            MaterialTheme.colorScheme.onErrorContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            Text(
-                text = item.originalTitle,
-                fontFamily = if (item.originalTitle.any { it.code in 0x0B00..0x0B7F }) {
-                    VedicScriptFonts.OdiaSerif
-                } else {
-                    VedicScriptFonts.DevanagariSerif
-                },
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = item.romanTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = item.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = item.attributionSummary,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!isBlocked) {
-                when (installState) {
-                    is PackInstallState.Installing -> {
-                        Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { (installState.progressPercent / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = installState.stage,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    is PackInstallState.Failed -> {
-                        Text(
-                            text = installState.reason,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        FilledTonalButton(
-                            onClick = if (pack != null) onInstall else onImportCustom,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(if (pack != null) "Retry Install" else "Import .vpack")
-                        }
-                    }
-                    else -> {
-                        if (pack != null) {
-                            val sizeLabel = if (pack.sizeBytes >= 1_048_576L) {
-                                "%.1f MB".format(pack.sizeBytes / 1_048_576f)
-                            } else {
-                                "${(pack.sizeBytes / 1024L).coerceAtLeast(1L)} KB"
-                            }
-                            FilledTonalButton(
-                                onClick = onInstall,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(Icons.Outlined.CloudDownload, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Install Pack ($sizeLabel · ${pack.verseCount} verses)")
-                            }
-                        } else if (item.id == "valmiki-ramayana") {
-                            OutlinedButton(
-                                onClick = onImportCustom,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(Icons.Outlined.FileOpen, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Import Local .vpack")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun ScriptureDetailsRouteScreen(
-    scriptureId: String,
-    onBack: () -> Unit,
-    onOpenReader: (String, String?) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ScriptureDetailsViewModel = hiltViewModel(),
-) {
-    LaunchedEffect(scriptureId) {
-        viewModel.loadScripture(scriptureId)
-    }
-
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = { Text(uiState.detail?.romanTitle ?: "Scripture Details") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    uiState.detail?.let { detail ->
-                        IconButton(onClick = { viewModel.toggleFavorite(detail.id) }) {
-                            Icon(
-                                imageVector = if (detail.isFavorite) {
-                                    Icons.Filled.Favorite
-                                } else {
-                                    Icons.Outlined.FavoriteBorder
-                                },
-                                contentDescription = "Favorite",
-                            )
-                        }
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
-        },
-    ) { padding ->
-        val detail = uiState.detail
-        if (uiState.isLoading || detail == null) {
-            VedicLoadingState(
-                message = "Loading edition metadata…",
-                modifier = Modifier.padding(padding),
-            )
-            return@Scaffold
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item(key = "overview") {
-                VedicSurfaceCard {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = detail.originalTitle,
-                            fontFamily = if (detail.originalTitle.any { it.code in 0x0B00..0x0B7F }) {
-                                VedicScriptFonts.OdiaSerif
-                            } else {
-                                VedicScriptFonts.DevanagariSerif
-                            },
-                            fontSize = 22.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = detail.romanTitle,
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = "Scripture Library",
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = detail.subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            MetadataPill("${detail.totalVerses} Verses")
-                            MetadataPill("${uiState.sections.size} Sections")
-                            MetadataPill(detail.editionRecension.ifBlank { detail.editionId })
-                            detail.licenseSpdxId?.let { MetadataPill(it) }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Button(
-                            onClick = { onOpenReader(detail.id, detail.lastPassageUrn) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        val count = uiState.bundledScriptures.size
+                        if (count > 0) {
                             Text(
-                                if (detail.lastPassageUrn != null) {
-                                    "Resume at ${detail.lastPassageUrn?.substringAfterLast(':')}"
-                                } else {
-                                    "Begin Reading Section 1"
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "provenance") {
-                VedicSurfaceCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = "Recension & Content Attribution",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        detail.recensionNote?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        detail.sourceName?.let { src ->
-                            Text(
-                                text = "Primary source: $src (${detail.sourceCommitHash?.take(10) ?: "verified"})",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                        detail.licenseName?.let { lic ->
-                            Text(
-                                text = "License: $lic · Public-domain translations (Shri Purohit Swami & Swami Sivananda) + 13 classical Sanskrit commentators. Restricted modern works excluded.",
+                                text = "$count offline ${if (count == 1) "scripture" else "scriptures"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                }
-            }
+                },
+                actions = {
+                    VedicTopBarActions(
+                        onOpenSearch = onOpenSearch,
+                        onOpenSettings = onOpenSettings,
+                    )
+                },
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+                ),
+            )
+        },
+    ) { padding ->
+        if (uiState.isLoading) {
+            VedicLoadingState("Loading scripture catalog…", Modifier.padding(padding))
+            return@Scaffold
+        }
 
-            item(key = "chapters_title") {
-                Text(
-                    text = "Chapters",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            items(uiState.sections, key = { it.id }) { sec ->
-                var expanded by remember(sec.id) { mutableStateOf(false) }
-                VedicSurfaceCard(
-                    modifier = Modifier.clickable {
-                        onOpenReader(detail.id, sec.firstPassageUrn)
-                    },
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Row(
+        val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 840.dp)
+                    .testTag("library_scripture_list"),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 6.dp,
+                    end = 16.dp,
+                    bottom = 24.dp + floatingBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val bootstrap = uiState.bootstrapState
+                if (bootstrap is CorpusBootstrapState.Bootstrapping) {
+                    item(key = "library_bootstrap_progress") {
+                        VedicSurfaceCard(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "${sec.levelName} ${sec.sectionNumber} · ${sec.verseCount} passages",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = "${sec.titleEn} (${sec.titleOriginal})",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "Preloading bundled library (${bootstrap.completedPacks}/${bootstrap.totalPacks})…",
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
+                                Text(
+                                    text = "Installing ${bootstrap.currentTitle} for offline access.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                LinearProgressIndicator(
+                                    progress = {
+                                        if (bootstrap.totalPacks > 0) {
+                                            (bootstrap.completedPacks.toFloat() / bootstrap.totalPacks.toFloat()).coerceIn(0f, 1f)
+                                        } else {
+                                            0f
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                )
                             }
-                            if (!sec.summary.isNullOrBlank()) {
-                                IconButton(onClick = { expanded = !expanded }) {
-                                    Icon(Icons.Outlined.Info, contentDescription = "Toggle summary")
+                        }
+                    }
+                }
+
+                uiState.statusBanner?.let { banner ->
+                    item(key = "pack_status_banner") {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = banner,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = viewModel::dismissBanner) {
+                                    Text("Dismiss")
                                 }
                             }
                         }
-                        if (expanded && !sec.summary.isNullOrBlank()) {
-                            Text(
-                                text = sec.summary.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    }
+                }
+
+                item(key = "library_filter_search") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.searchQuery,
+                            onValueChange = viewModel::setSearchQuery,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("library_filter_input"),
+                            placeholder = { Text("Search scriptures or traditions…") },
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                            trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(24.dp),
+                        )
+
+                        Box {
+                            BadgedBox(
+                                badge = {
+                                    if (uiState.activeFilterCount > 0) {
+                                        Badge {
+                                            Text("${uiState.activeFilterCount}")
+                                        }
+                                    }
+                                },
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { showFilterDropdown = true },
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .testTag("library_filter_popup_button"),
+                                    colors = if (uiState.activeFilterCount > 0) {
+                                        IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    } else {
+                                        IconButtonDefaults.filledTonalIconButtonColors()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Tune,
+                                        contentDescription = "Filter and sort scriptures",
+                                    )
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = showFilterDropdown,
+                                onDismissRequest = { showFilterDropdown = false },
+                                modifier = Modifier
+                                    .widthIn(min = 250.dp, max = 300.dp)
+                                    .testTag("library_filter_dropdown_menu"),
+                            ) {
+                                // Header row with Reset button
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Filter & Sort",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    if (uiState.activeFilterCount > 0) {
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.resetFilters()
+                                                showFilterDropdown = false
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        ) {
+                                            Text("Reset all", style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+
+                                // Section 1: Sort By (Single-Choice)
+                                Text(
+                                    text = "SORT BY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                                LibrarySortOrder.entries.forEach { order ->
+                                    val selected = uiState.sortOrder == order
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = order.label,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Sort,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        trailingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            viewModel.selectSortOrder(order)
+                                            showFilterDropdown = false
+                                        },
+                                    )
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                // Section 2: Collection (Favorites Toggle)
+                                Text(
+                                    text = "COLLECTION",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Favorites Only",
+                                            fontWeight = if (uiState.favoritesOnly) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (uiState.favoritesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (uiState.favoritesOnly) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = if (uiState.favoritesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    trailingIcon = if (uiState.favoritesOnly) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = "Active",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        viewModel.toggleFavoritesOnly()
+                                        showFilterDropdown = false
+                                    },
+                                )
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                // Section 3: Tradition / Category (Single-Choice)
+                                Text(
+                                    text = "TRADITION / CATEGORY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "All Traditions",
+                                            fontWeight = if (uiState.selectedCategory == null) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (uiState.selectedCategory == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    trailingIcon = if (uiState.selectedCategory == null) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = "Selected",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        viewModel.selectCategory(null)
+                                        showFilterDropdown = false
+                                    },
+                                )
+                                ScriptureCategory.entries.forEach { category ->
+                                    val selected = uiState.selectedCategory == category
+                                    val count = uiState.categoryCounts[category] ?: 0
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = if (count > 0) "${category.displayName} ($count)" else category.displayName,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        trailingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            viewModel.selectCategory(category)
+                                            showFilterDropdown = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Active filter summary pills (only shown when non-default filters/sort are applied)
+                if (uiState.activeFilterCount > 0) {
+                    item(key = "library_active_filters_row") {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (uiState.sortOrder != LibrarySortOrder.RECENT) {
+                                item(key = "active_sort") {
+                                    InputChip(
+                                        selected = true,
+                                        onClick = { viewModel.selectSortOrder(LibrarySortOrder.RECENT) },
+                                        label = { Text("Sort: ${uiState.sortOrder.label}") },
+                                        trailingIcon = {
+                                            Icon(Icons.Outlined.Close, contentDescription = "Reset sort", modifier = Modifier.size(16.dp))
+                                        },
+                                    )
+                                }
+                            }
+                            if (uiState.favoritesOnly) {
+                                item(key = "active_fav") {
+                                    InputChip(
+                                        selected = true,
+                                        onClick = { viewModel.setFavoritesOnly(false) },
+                                        label = { Text("Favorites") },
+                                        leadingIcon = {
+                                            Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        },
+                                        trailingIcon = {
+                                            Icon(Icons.Outlined.Close, contentDescription = "Clear favorites filter", modifier = Modifier.size(16.dp))
+                                        },
+                                    )
+                                }
+                            }
+                            uiState.selectedCategory?.let { cat ->
+                                item(key = "active_cat") {
+                                    InputChip(
+                                        selected = true,
+                                        onClick = { viewModel.selectCategory(null) },
+                                        label = { Text(cat.displayName) },
+                                        trailingIcon = {
+                                            Icon(Icons.Outlined.Close, contentDescription = "Clear tradition filter", modifier = Modifier.size(16.dp))
+                                        },
+                                    )
+                                }
+                            }
+                            if (uiState.activeFilterCount > 1) {
+                                item(key = "clear_all_filters") {
+                                    TextButton(onClick = viewModel::resetFilters) {
+                                        Text("Clear all")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.bundledScriptures.isEmpty()) {
+                    item(key = "empty_installed_filter") {
+                        VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "No matching offline scriptures",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "Adjust your tradition, favorites, or search query to view your installed texts.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (uiState.activeFilterCount > 0 || uiState.searchQuery.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.setSearchQuery("")
+                                            viewModel.resetFilters()
+                                        },
+                                    ) {
+                                        Text("Reset Filters")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    items(
+                        items = uiState.bundledScriptures,
+                        key = { it.id },
+                        contentType = { "scripture_list_row" },
+                    ) { item ->
+                        ScriptureEditorialListRow(
+                            item = item,
+                            onOpenOverview = { onOpenScriptureDetails(item.id) },
+                            onStartReading = { onOpenReader(item.id, item.lastPassageUrn) },
+                            onToggleFavorite = { viewModel.toggleFavorite(item.id) },
+                            onUninstall = if (item.id != "bhagavad-gita") {
+                                { viewModel.uninstallPack(item.id) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+
+                if (uiState.roadmapItems.isNotEmpty()) {
+                    item(key = "expansion_header") {
+                        VedicSectionHeader(
+                            title = "Additional Sacred Archives",
+                            subtitle = "Install extra packs or import a signed .vpack archive",
+                            actionLabel = "Import .vpack",
+                            onActionClick = { vpackImportLauncher.launch(arrayOf("*/*")) },
+                        )
+                    }
+
+                    items(
+                        items = uiState.roadmapItems,
+                        key = { it.id },
+                        contentType = { "roadmap_pack_row" },
+                    ) { item ->
+                        val packEntry = uiState.packCatalogById[item.id]
+                        val installState = packEntry?.let { uiState.packInstallStates[it.packId] }
+                        RoadmapCatalogRow(
+                            item = item,
+                            packEntry = packEntry,
+                            installState = installState,
+                            onInstall = { packEntry?.let { viewModel.installPack(it.packId) } },
+                        )
+                    }
+                } else {
+                    item(key = "import_vpack_footer") {
+                        OutlinedButton(
+                            onClick = { vpackImportLauncher.launch(arrayOf("*/*")) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("library_import_vpack_button"),
+                        ) {
+                            Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Import Custom Scripture Pack (.vpack)")
                         }
                     }
                 }
@@ -735,28 +633,242 @@ fun ScriptureDetailsRouteScreen(
 }
 
 @Composable
-private fun MetadataPill(label: String) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
+private fun ScriptureEditorialListRow(
+    item: ScriptureDetailModel,
+    onOpenOverview: () -> Unit,
+    onStartReading: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onUninstall: (() -> Unit)? = null,
+) {
+    val profile = item.hierarchyTemplate.hierarchyProfile()
+    val progress = if (item.totalVerses > 0) {
+        (item.completedVersesCount.toFloat() / item.totalVerses.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    VedicSurfaceCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenOverview)
+            .testTag("library_item_${item.id}"),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Iconic Script Monogram Medallion
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)),
+                    modifier = Modifier.size(54.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = item.originalTitle.take(2).ifBlank { "ॐ" },
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+
+                // Crisp Editorial Title & Metadata Column
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.romanTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = item.originalTitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Serif,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = buildString {
+                            append(item.category.displayName)
+                            append(" · ")
+                            append(profile.formatLeafCount(item.totalVerses))
+                            append(" · ")
+                            append(item.primaryLanguageCode.uppercase())
+                            if (item.completedVersesCount > 0) {
+                                append(" · ${(progress * 100).roundToInt()}%")
+                            }
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                // Compact Accessible Action Pair (Favorite + Quick Read)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (item.isFavorite) "Remove from favorites" else "Add to favorites",
+                            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = onStartReading,
+                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PlayArrow,
+                            contentDescription = if (item.lastPassageUrn != null) "Continue reading ${item.romanTitle}" else "Read ${item.romanTitle}",
+                        )
+                    }
+                }
+            }
+
+            if (item.subtitle.isNotBlank()) {
+                Text(
+                    text = item.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (item.completedVersesCount > 0 || onUninstall != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (item.completedVersesCount > 0) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    if (onUninstall != null) {
+                        TextButton(
+                            onClick = onUninstall,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Remove Pack", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-private fun ScriptureCategory.readableName(): String = when (this) {
-    ScriptureCategory.SHRUTI_VEDAS -> "Vedas"
-    ScriptureCategory.UPANISHADS -> "Upanishads"
-    ScriptureCategory.ITIHASA_EPICS -> "Gita & Epics"
-    ScriptureCategory.PURANAS -> "Puranas"
-    ScriptureCategory.DEVOTIONAL_REGIONAL -> "Devotional & Odia"
-    ScriptureCategory.DHARMA_SMRITI -> "Dharma & Smriti"
-    ScriptureCategory.PHILOSOPHY_YOGA -> "Philosophy & Yoga"
-    ScriptureCategory.AYURVEDA -> "Ayurveda"
-    ScriptureCategory.JYOTISHA_ASTRONOMY -> "Jyotisha"
+@Composable
+private fun RoadmapCatalogRow(
+    item: LibraryRoadmapCatalogItem,
+    packEntry: PackCatalogEntry?,
+    installState: PackInstallState?,
+    onInstall: () -> Unit,
+) {
+    VedicSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(18.dp),
+        contentPadding = PaddingValues(14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = item.romanTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${item.originalTitle} · ${item.category.displayName}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (packEntry != null) {
+                    when (installState) {
+                        is PackInstallState.Installing -> {
+                            Text(
+                                text = "${installState.progressPercent}%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        else -> {
+                            Button(
+                                onClick = onInstall,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Install", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+            Text(
+                text = item.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (installState is PackInstallState.Installing) {
+                LinearProgressIndicator(
+                    progress = { (installState.progressPercent / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                )
+            }
+            if (installState is PackInstallState.Failed) {
+                Text(
+                    text = installState.reason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
 }

@@ -8,14 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -49,8 +48,10 @@ import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.navigation.LearningRoute
 import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.OssLicensesRoute
+import com.vedic.app.core.navigation.PendingAiLaunchContext
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.ScriptureDetailsRoute
+import com.vedic.app.core.navigation.SearchRoute
 import com.vedic.app.core.navigation.SettingsAboutRoute
 import com.vedic.app.core.navigation.SettingsAccessibilityRoute
 import com.vedic.app.core.navigation.SettingsAiRoute
@@ -97,7 +98,7 @@ private data class TopLevelTabSpec(
 private val topLevelTabSpecs = listOf(
     TopLevelTabSpec("home", VedicTopLevelRoute.Home, R.string.nav_home, Icons.Outlined.Home),
     TopLevelTabSpec("library", VedicTopLevelRoute.Library, R.string.nav_library, Icons.AutoMirrored.Outlined.LibraryBooks),
-    TopLevelTabSpec("search", VedicTopLevelRoute.Search, R.string.nav_search, Icons.Outlined.Search),
+    TopLevelTabSpec("study", VedicTopLevelRoute.Study, R.string.nav_study, Icons.Outlined.School),
     TopLevelTabSpec("notes", VedicTopLevelRoute.Notes, R.string.nav_notes, Icons.Outlined.Book),
     TopLevelTabSpec("ai", VedicTopLevelRoute.Ai, R.string.nav_ai, Icons.Outlined.AutoAwesome),
 )
@@ -124,7 +125,7 @@ fun VedicAppShell(
     val navScrollState = rememberVedicNavigationScrollState(
         enabled = themeConfig.navigationBarStyle == NavigationBarStyle.MODERN && themeConfig.navBarHideOnScroll,
     )
-    LaunchedEffect(navigator.currentTopLevelRoute, navigator.activeBackStack.size) {
+    LaunchedEffect(navigator.currentTab, navigator.activeBackStack.size) {
         navScrollState.reveal()
     }
 
@@ -140,7 +141,7 @@ fun VedicAppShell(
         )
     }
 
-    val selectedTabId = topLevelTabSpecs.firstOrNull { it.route == navigator.currentTopLevelRoute }?.id ?: "home"
+    val selectedTabId = topLevelTabSpecs.firstOrNull { it.route == navigator.currentTab }?.id ?: "home"
     val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
     val showTopLevelChrome = navigator.activeBackStack.size <= 1 &&
         navigator.activeBackStack.lastOrNull() is VedicTopLevelRoute
@@ -156,6 +157,8 @@ fun VedicAppShell(
     val navigateToSettingsCategory: (SettingsCategory) -> Unit = { category ->
         navigator.navigateTo(category.toRoute())
     }
+    val openGlobalSearch: () -> Unit = { navigator.navigateTo(SearchRoute()) }
+    val openSettingsDashboard: () -> Unit = { navigator.navigateTo(SettingsRoute) }
 
     val needsChromeBackdrop = showTopLevelChrome &&
         !isRobolectricHost &&
@@ -187,22 +190,62 @@ fun VedicAppShell(
                             onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                             onOpenScriptureDetails = { scId -> navigator.navigateTo(ScriptureDetailsRoute(scId)) },
                             onOpenLibrary = { navigator.selectTab(VedicTopLevelRoute.Library) },
-                            onOpenAi = { navigator.selectTab(VedicTopLevelRoute.Ai) },
-                            onOpenSettings = { navigator.navigateTo(SettingsRoute) },
-                            onOpenLearning = { navigator.navigateTo(LearningRoute) },
+                            onOpenStudy = { navigator.selectTab(VedicTopLevelRoute.Study) },
+                            onOpenSearch = openGlobalSearch,
+                            onOpenAi = { urn ->
+                                if (urn.isNullOrBlank()) {
+                                    navigator.selectTab(VedicTopLevelRoute.Ai)
+                                } else {
+                                    navigator.openAiWithContext(
+                                        PendingAiLaunchContext(focusPassageUrn = urn),
+                                    )
+                                }
+                            },
+                            onOpenSettings = openSettingsDashboard,
                         )
                     }
                     entry<VedicTopLevelRoute.Library> {
                         LibraryRouteScreen(
                             onOpenScriptureDetails = { scId -> navigator.navigateTo(ScriptureDetailsRoute(scId)) },
                             onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSearch = openGlobalSearch,
+                            onOpenSettings = openSettingsDashboard,
+                        )
+                    }
+                    entry<VedicTopLevelRoute.Study> {
+                        LearningRouteScreen(
+                            onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSearch = openGlobalSearch,
+                            onOpenSettings = openSettingsDashboard,
+                            onOpenAiStudyPrompt = { prompt ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(
+                                        prompt = prompt,
+                                        modeName = "STUDY_PLAN_CREATOR",
+                                    ),
+                                )
+                            },
+                            onBack = null,
+                        )
+                    }
+                    entry<SearchRoute> { route ->
+                        SearchRouteScreen(
+                            initialQuery = route.initialQuery,
+                            initialScriptureId = route.initialScriptureId,
+                            onBack = { navigator.goBack() },
+                            onOpenSettings = openSettingsDashboard,
+                            onOpenVerse = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenNote = { noteId -> navigator.navigateTo(NoteEditorRoute(noteId = noteId)) },
                         )
                     }
                     entry<ScriptureDetailsRoute> { route ->
                         ScriptureDetailsRouteScreen(
                             scriptureId = route.scriptureId,
+                            initialSectionId = route.initialSectionId,
                             onBack = { navigator.goBack() },
                             onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSearch = { navigator.navigateTo(SearchRoute(initialScriptureId = route.scriptureId)) },
+                            onOpenSettings = openSettingsDashboard,
                         )
                     }
                     entry<ReaderRoute> { route ->
@@ -210,19 +253,42 @@ fun VedicAppShell(
                             scriptureId = route.scriptureId,
                             passageUrn = route.passageUrn,
                             onBack = { navigator.goBack() },
-                            onAskAiForPassage = { urn -> navigator.openAiWithPassage(urn) },
+                            onAskAiForPassage = { urn ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(focusPassageUrn = urn),
+                                )
+                            },
                             onCreateNoteForPassage = { urn -> navigator.navigateTo(NoteEditorRoute(null, urn)) },
-                        )
-                    }
-                    entry<VedicTopLevelRoute.Search> {
-                        SearchRouteScreen(
-                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onAskAiWithPrompt = { prompt, modeName, urn ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(
+                                        focusPassageUrn = urn,
+                                        prompt = prompt,
+                                        modeName = modeName,
+                                    ),
+                                )
+                            },
+                            onOpenNotesForPassage = { _ -> navigator.selectTab(VedicTopLevelRoute.Notes) },
+                            onOpenLanguageSettings = { navigator.navigateTo(SettingsLanguageScriptRoute) },
                         )
                     }
                     entry<VedicTopLevelRoute.Notes> {
                         NotesHomeRouteScreen(
                             onOpenNoteEditor = { id -> navigator.navigateTo(NoteEditorRoute(noteId = id)) },
                             onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSearch = openGlobalSearch,
+                            onOpenSettings = openSettingsDashboard,
+                            onAskAiWithNote = { prompt, modeName, noteId, focusUrn ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(
+                                        focusPassageUrn = focusUrn,
+                                        noteId = noteId,
+                                        prompt = prompt,
+                                        modeName = modeName,
+                                        includeNotes = true,
+                                    ),
+                                )
+                            },
                         )
                     }
                     entry<NoteEditorRoute> { route ->
@@ -232,14 +298,29 @@ fun VedicAppShell(
                             onBack = { navigator.goBack() },
                             onOpenLinkedNote = { targetNoteId -> navigator.navigateTo(NoteEditorRoute(targetNoteId)) },
                             onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onAskAiForNote = { prompt, modeName, noteId, focusUrn ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(
+                                        focusPassageUrn = focusUrn,
+                                        noteId = noteId,
+                                        prompt = prompt,
+                                        modeName = modeName,
+                                        includeNotes = true,
+                                    ),
+                                )
+                            },
                         )
                     }
                     entry<VedicTopLevelRoute.Ai> {
                         AiRouteScreen(
-                            initialPassageUrn = navigator.pendingAiPassageUrn,
-                            onConsumeInitialPassage = { navigator.consumePendingAiPassageUrn() },
+                            initialPassageUrn = null,
+                            onConsumeInitialPassage = {},
                             onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
-                            onOpenSettings = { navigator.navigateTo(SettingsPrivacySecurityRoute) },
+                            onOpenSettings = openSettingsDashboard,
+                            onOpenSearch = openGlobalSearch,
+                            onOpenAiSettings = { navigator.navigateTo(SettingsAiRoute) },
+                            pendingContext = navigator.pendingAiContext,
+                            onConsumePendingContext = { navigator.consumePendingAiContext() },
                         )
                     }
                     entry<SettingsRoute> {
@@ -384,8 +465,18 @@ fun VedicAppShell(
                     }
                     entry<LearningRoute> {
                         LearningRouteScreen(
+                            onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenSearch = openGlobalSearch,
+                            onOpenSettings = openSettingsDashboard,
+                            onOpenAiStudyPrompt = { prompt ->
+                                navigator.openAiWithContext(
+                                    PendingAiLaunchContext(
+                                        prompt = prompt,
+                                        modeName = "STUDY_PLAN_CREATOR",
+                                    ),
+                                )
+                            },
                             onBack = { navigator.goBack() },
-                            onOpenReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                 },

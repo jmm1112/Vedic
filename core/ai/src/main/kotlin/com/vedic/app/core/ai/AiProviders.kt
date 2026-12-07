@@ -41,8 +41,15 @@ class RemoteAndOllamaProviderClient @Inject constructor(
     ): ProviderConnectionCheckResult = withContext(Dispatchers.IO) {
         runCatching {
             val base = profile.baseUrl.trimEnd('/')
+            if (profile.kind.requiresApiKey && apiKey.isNullOrBlank()) {
+                return@withContext ProviderConnectionCheckResult(
+                    success = false,
+                    discoveredModels = emptyList(),
+                    message = "Enter an API key for ${profile.displayName} to fetch active models.",
+                )
+            }
             val requestBuilder = when (profile.kind) {
-                AiProviderKind.OPENAI_COMPATIBLE -> {
+                AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
                     val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/models")
                     Request.Builder().url(url).get().apply {
                         if (!apiKey.isNullOrBlank()) header("Authorization", "Bearer $apiKey")
@@ -84,7 +91,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                     )
                 }
                 val models = when (profile.kind) {
-                    AiProviderKind.OPENAI_COMPATIBLE -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
+                    AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
                     AiProviderKind.GEMINI -> SseAndNdjsonStreams.parseGeminiModelsResponse(body)
                     AiProviderKind.OLLAMA -> SseAndNdjsonStreams.parseOllamaTagsResponse(body)
                     AiProviderKind.ANTHROPIC -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
@@ -92,8 +99,12 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 }
                 ProviderConnectionCheckResult(
                     success = true,
-                    discoveredModels = models.take(25),
-                    message = "Connected cleanly (${models.size} models discovered).",
+                    discoveredModels = models.take(200),
+                    message = if (models.isNotEmpty()) {
+                        "Verified key · ${models.size} active model(s) loaded into selector."
+                    } else {
+                        "Connected cleanly (no model list returned by endpoint; you can enter a model ID manually)."
+                    },
                 )
             }
         }.getOrElse { throwable ->
@@ -129,7 +140,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 while (currentCoroutineContext().isActive) {
                     val line = reader.readLine() ?: break
                     val delta = when (profile.kind) {
-                        AiProviderKind.OPENAI_COMPATIBLE -> {
+                        AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
                             if (line.startsWith("data:")) SseAndNdjsonStreams.extractOpenAiDelta(line) else null
                         }
                         AiProviderKind.GEMINI -> {
@@ -157,7 +168,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
     ): Request {
         val base = profile.baseUrl.trimEnd('/')
         return when (profile.kind) {
-            AiProviderKind.OPENAI_COMPATIBLE -> {
+            AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
                 val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/chat/completions")
                 val jsonBody = buildJsonObject {
                     put("model", modelId)
@@ -338,7 +349,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
             }
 
             AiProviderKind.LITERT_LM -> throw AiClientException.ConnectivityError(
-                "LiteRT-LM runs offline without HTTP requests.",
+                "This provider does not use direct OkHttp REST requests.",
             )
         }
     }

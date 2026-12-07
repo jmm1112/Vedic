@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vedic.app.core.model.ScriptureCategory
+import com.vedic.app.data.scripture.BundledCorpusBootstrapper
 import com.vedic.app.data.scripture.ContentPackInstaller
+import com.vedic.app.data.scripture.CorpusBootstrapState
 import com.vedic.app.data.scripture.LibraryRoadmapCatalogItem
 import com.vedic.app.data.scripture.PackCatalogEntry
 import com.vedic.app.data.scripture.PackInstallState
@@ -20,109 +22,136 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class LibraryAvailabilityFilter(val label: String) {
-    ALL("All"),
-    BUNDLED("Bundled Offline"),
-    FAVORITES("Favorites"),
+enum class LibrarySortOrder(val label: String) {
+    RECENT("Recently Read"),
+    TITLE("Title A–Z"),
+    VERSES("Most Passages"),
 }
 
 data class LibraryUiState(
     val isLoading: Boolean = true,
-    val query: String = "",
+    val searchQuery: String = "",
     val selectedCategory: ScriptureCategory? = null,
-    val availabilityFilter: LibraryAvailabilityFilter = LibraryAvailabilityFilter.ALL,
-    val isGridMode: Boolean = false,
+    val favoritesOnly: Boolean = false,
+    val sortOrder: LibrarySortOrder = LibrarySortOrder.RECENT,
+    val categoryCounts: Map<ScriptureCategory, Int> = emptyMap(),
+    val bootstrapState: CorpusBootstrapState = CorpusBootstrapState.Idle,
     val bundledScriptures: List<ScriptureDetailModel> = emptyList(),
     val roadmapItems: List<LibraryRoadmapCatalogItem> = emptyList(),
-    val availablePacksById: Map<String, PackCatalogEntry> = emptyMap(),
-    val installStates: Map<String, PackInstallState> = emptyMap(),
+    val packCatalogById: Map<String, PackCatalogEntry> = emptyMap(),
+    val packInstallStates: Map<String, PackInstallState> = emptyMap(),
     val statusBanner: String? = null,
-)
-
-data class ScriptureDetailsUiState(
-    val isLoading: Boolean = true,
-    val detail: ScriptureDetailModel? = null,
-    val sections: List<SectionSummaryModel> = emptyList(),
-)
+) {
+    val activeFilterCount: Int
+        get() = (if (favoritesOnly) 1 else 0) +
+            (if (selectedCategory != null) 1 else 0) +
+            (if (sortOrder != LibrarySortOrder.RECENT) 1 else 0)
+}
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val repository: ScriptureRepository,
     private val packInstaller: ContentPackInstaller,
+    corpusBootstrapper: BundledCorpusBootstrapper,
 ) : ViewModel() {
 
-    private val queryFlow = MutableStateFlow("")
+    private val searchFlow = MutableStateFlow("")
     private val categoryFlow = MutableStateFlow<ScriptureCategory?>(null)
-    private val filterFlow = MutableStateFlow(LibraryAvailabilityFilter.ALL)
-    private val gridFlow = MutableStateFlow(false)
+    private val favoritesFlow = MutableStateFlow(false)
+    private val sortOrderFlow = MutableStateFlow(LibrarySortOrder.RECENT)
     private val statusBannerFlow = MutableStateFlow<String?>(null)
     private val catalogFlow = flow {
         emit(packInstaller.loadCatalog().associateBy { it.scriptureId })
     }
 
+    private data class FilterTuple(
+        val query: String,
+        val category: ScriptureCategory?,
+        val favOnly: Boolean,
+        val sortOrder: LibrarySortOrder,
+    )
+
+    private val filtersFlow = combine(searchFlow, categoryFlow, favoritesFlow, sortOrderFlow) { q, cat, fav, sort ->
+        FilterTuple(q, cat, fav, sort)
+    }
+
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.observeBundledScriptures(),
         repository.observePlannedCatalog(),
+        filtersFlow,
         catalogFlow,
         packInstaller.installStates,
         statusBannerFlow,
-        queryFlow,
-        categoryFlow,
-        filterFlow,
-        gridFlow,
+        corpusBootstrapper.state,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val bundled = values[0] as List<ScriptureDetailModel>
         @Suppress("UNCHECKED_CAST")
-        val planned = values[1] as List<LibraryRoadmapCatalogItem>
+        val roadmap = values[1] as List<LibraryRoadmapCatalogItem>
+        val filters = values[2] as FilterTuple
         @Suppress("UNCHECKED_CAST")
-        val packMap = values[2] as Map<String, PackCatalogEntry>
+        val catalogMap = values[3] as Map<String, PackCatalogEntry>
         @Suppress("UNCHECKED_CAST")
-        val installs = values[3] as Map<String, PackInstallState>
-        val banner = values[4] as String?
-        val query = (values[5] as String).trim()
-        val category = values[6] as ScriptureCategory?
-        val filter = values[7] as LibraryAvailabilityFilter
-        val isGrid = values[8] as Boolean
+        val installStates = values[4] as Map<String, PackInstallState>
+        val banner = values[5] as String?
+        val bootstrap = values[6] as CorpusBootstrapState
 
-        val filteredBundled = bundled.filter { item ->
-            (category == null || item.category == category) &&
-                (filter != LibraryAvailabilityFilter.FAVORITES || item.isFavorite) &&
-                (
-                    query.isEmpty() ||
-                        item.romanTitle.contains(query, ignoreCase = true) ||
-                        item.originalTitle.contains(query, ignoreCase = true) ||
-                        item.subtitle.contains(query, ignoreCase = true)
-                    )
-        }
+        val countsByCategory = bundled.groupingBy { it.category }.eachCount()
 
-        val filteredPlanned = if (filter == LibraryAvailabilityFilter.ALL) {
-            planned.filter { item ->
-                (category == null || item.category == category) &&
+        val q = filters.query.trim()
+        val filteredBundled = bundled
+            .filter { item ->
+                (filters.category == null || item.category == filters.category) &&
+                    (!filters.favOnly || item.isFavorite) &&
                     (
-                        query.isEmpty() ||
-                            item.romanTitle.contains(query, ignoreCase = true) ||
-                            item.originalTitle.contains(query, ignoreCase = true) ||
-                            item.subtitle.contains(query, ignoreCase = true)
+                        q.isEmpty() ||
+                            item.romanTitle.contains(q, ignoreCase = true) ||
+                            item.originalTitle.contains(q, ignoreCase = true) ||
+                            item.subtitle.contains(q, ignoreCase = true)
                         )
             }
-        } else {
+            .let { list ->
+                when (filters.sortOrder) {
+                    LibrarySortOrder.RECENT -> list.sortedWith(
+                        compareByDescending<ScriptureDetailModel> { it.lastReadAtEpochMs ?: 0L }
+                            .thenByDescending { it.isFavorite }
+                            .thenBy { it.romanTitle.lowercase() },
+                    )
+                    LibrarySortOrder.TITLE -> list.sortedBy { it.romanTitle.lowercase() }
+                    LibrarySortOrder.VERSES -> list.sortedByDescending { it.totalVerses }
+                }
+            }
+
+        val filteredRoadmap = if (filters.favOnly) {
             emptyList()
+        } else {
+            roadmap.filter { item ->
+                (filters.category == null || item.category == filters.category) &&
+                    (
+                        q.isEmpty() ||
+                            item.romanTitle.contains(q, ignoreCase = true) ||
+                            item.originalTitle.contains(q, ignoreCase = true) ||
+                            item.subtitle.contains(q, ignoreCase = true)
+                        )
+            }
         }
 
         LibraryUiState(
             isLoading = false,
-            query = query,
-            selectedCategory = category,
-            availabilityFilter = filter,
-            isGridMode = isGrid,
+            searchQuery = filters.query,
+            selectedCategory = filters.category,
+            favoritesOnly = filters.favOnly,
+            sortOrder = filters.sortOrder,
+            categoryCounts = countsByCategory,
+            bootstrapState = bootstrap,
             bundledScriptures = filteredBundled,
-            roadmapItems = filteredPlanned,
-            availablePacksById = packMap,
-            installStates = installs,
+            roadmapItems = filteredRoadmap,
+            packCatalogById = catalogMap,
+            packInstallStates = installStates,
             statusBanner = banner,
         )
     }.stateIn(
@@ -131,20 +160,30 @@ class LibraryViewModel @Inject constructor(
         initialValue = LibraryUiState(),
     )
 
-    fun setQuery(query: String) {
-        queryFlow.value = query
+    fun setSearchQuery(query: String) {
+        searchFlow.value = query
     }
 
     fun selectCategory(category: ScriptureCategory?) {
-        categoryFlow.value = if (categoryFlow.value == category) null else category
+        categoryFlow.value = category
     }
 
-    fun selectFilter(filter: LibraryAvailabilityFilter) {
-        filterFlow.value = filter
+    fun toggleFavoritesOnly() {
+        favoritesFlow.value = !favoritesFlow.value
     }
 
-    fun toggleGridMode() {
-        gridFlow.value = !gridFlow.value
+    fun setFavoritesOnly(enabled: Boolean) {
+        favoritesFlow.value = enabled
+    }
+
+    fun selectSortOrder(order: LibrarySortOrder) {
+        sortOrderFlow.value = order
+    }
+
+    fun resetFilters() {
+        categoryFlow.value = null
+        favoritesFlow.value = false
+        sortOrderFlow.value = LibrarySortOrder.RECENT
     }
 
     fun toggleFavorite(scriptureId: String) {
@@ -155,39 +194,29 @@ class LibraryViewModel @Inject constructor(
 
     fun installPack(packId: String) {
         viewModelScope.launch {
-            packInstaller.installBundledAssetPack(packId)
-                .onSuccess { res ->
-                    statusBannerFlow.value =
-                        "Installed ${res.scriptureId} (${res.verseCount} passages · SHA-256 ${res.sha256.take(8)}… verified)."
-                }
-                .onFailure { err ->
-                    statusBannerFlow.value = err.message ?: "Unable to install pack '$packId'."
-                }
+            val result = packInstaller.installBundledAssetPack(packId, markAsBundled = true)
+            statusBannerFlow.value = result.fold(
+                onSuccess = { "Installed ${it.scriptureId} (${it.verseCount} passages) offline." },
+                onFailure = { "Pack install failed: ${it.message ?: "unknown error"}" },
+            )
         }
     }
 
     fun importPackFromUri(uri: Uri) {
         viewModelScope.launch {
-            packInstaller.installFromSafUri(uri)
-                .onSuccess { res ->
-                    statusBannerFlow.value =
-                        "Imported ${res.scriptureId} (${res.verseCount} passages · SHA-256 ${res.sha256.take(8)}…)."
-                }
-                .onFailure { err ->
-                    statusBannerFlow.value = err.message ?: "Selected file is not a valid Vedic .vpack archive."
-                }
+            val result = packInstaller.installFromSafUri(uri)
+            statusBannerFlow.value = result.fold(
+                onSuccess = { "Imported ${it.scriptureId} (${it.verseCount} passages · ${it.reconciledAnchors} anchors reconciled)." },
+                onFailure = { "Pack import rejected: ${it.message ?: "invalid archive"}" },
+            )
         }
     }
 
     fun uninstallPack(scriptureId: String) {
         viewModelScope.launch {
             runCatching { packInstaller.uninstallPack(scriptureId) }
-                .onSuccess {
-                    statusBannerFlow.value = "Removed expansion pack '$scriptureId'. Your notes and highlights remain safe."
-                }
-                .onFailure { err ->
-                    statusBannerFlow.value = err.message ?: "Unable to remove pack."
-                }
+                .onSuccess { statusBannerFlow.value = "Removed expansion pack '$scriptureId' (your notes remain safely preserved)." }
+                .onFailure { statusBannerFlow.value = it.message ?: "Unable to uninstall pack" }
         }
     }
 
@@ -196,6 +225,13 @@ class LibraryViewModel @Inject constructor(
     }
 }
 
+data class ScriptureDetailsUiState(
+    val isLoading: Boolean = true,
+    val scripture: ScriptureDetailModel? = null,
+    val sections: List<SectionSummaryModel> = emptyList(),
+    val selectedSectionForOverview: SectionSummaryModel? = null,
+)
+
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScriptureDetailsViewModel @Inject constructor(
@@ -203,35 +239,50 @@ class ScriptureDetailsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val scriptureIdFlow = MutableStateFlow("bhagavad-gita")
+    private val selectedSectionIdFlow = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<ScriptureDetailsUiState> = scriptureIdFlow
-        .flatMapLatest { id ->
-            flow { emit(repository.getPrimaryEditionId(id)) }.flatMapLatest { editionId ->
-                combine(
-                    repository.observeScriptureDetails(id),
-                    repository.observeSections(editionId),
-                ) { detail, sections ->
-                    ScriptureDetailsUiState(
-                        isLoading = false,
-                        detail = detail,
-                        sections = sections,
-                    )
+    val uiState: StateFlow<ScriptureDetailsUiState> = combine(
+        scriptureIdFlow.flatMapLatest { id ->
+            repository.observeScriptureDetails(id).flatMapLatest { detail ->
+                if (detail == null) {
+                    flowOf(null to emptyList<SectionSummaryModel>())
+                } else {
+                    repository.observeSections(detail.editionId).combine(flowOf(detail)) { sections, sc ->
+                        sc to sections
+                    }
                 }
             }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ScriptureDetailsUiState(),
+        },
+        selectedSectionIdFlow,
+    ) { (detail, sections), selectedSecId ->
+        val selectedSection = selectedSecId?.let { id -> sections.firstOrNull { it.id == id } }
+        ScriptureDetailsUiState(
+            isLoading = false,
+            scripture = detail,
+            sections = sections,
+            selectedSectionForOverview = selectedSection,
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ScriptureDetailsUiState(),
+    )
 
-    fun loadScripture(scriptureId: String) {
-        scriptureIdFlow.value = scriptureId
+    fun loadScripture(scriptureId: String, initialSectionId: String? = null) {
+        if (scriptureIdFlow.value != scriptureId) {
+            scriptureIdFlow.value = scriptureId
+        }
+        if (initialSectionId != null) {
+            selectedSectionIdFlow.value = initialSectionId
+        }
     }
 
-    fun toggleFavorite(scriptureId: String) {
-        viewModelScope.launch {
-            repository.toggleScriptureFavorite(scriptureId)
-        }
+    fun openSectionOverview(sectionId: String?) {
+        selectedSectionIdFlow.value = sectionId
+    }
+
+    fun toggleFavorite() {
+        val id = scriptureIdFlow.value
+        viewModelScope.launch { repository.toggleScriptureFavorite(id) }
     }
 }

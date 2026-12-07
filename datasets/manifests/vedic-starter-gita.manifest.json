@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "vedic-starter-gita",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-03T11:32:47Z",
+  "builtAtUtc": "2026-12-07T09:01:13Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -29,7 +29,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "vedic_corpus.db",
-    "sqliteSha256": "fe59c1834ca214842d5ebc29354ee9813e06b2c4bd16270af82c7ea24493ac74",
-    "sqliteBytes": 26808320
+    "sqliteSha256": "d14642495a1159744da79e3760c3947cdd8b3ca4fca93ea464827b4ae747a6e4",
+    "sqliteBytes": 26804224
   }
 }

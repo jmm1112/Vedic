@@ -10,6 +10,7 @@ import com.vedic.app.core.ai.VedicAiMode
 import com.vedic.app.core.ai.VedicAiOrchestrator
 import com.vedic.app.core.datastore.EncryptedCredentialStore
 import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.AiInferencePreferences
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.rag.ValidatedCitation
 import com.vedic.app.data.notes.NotesRepository
@@ -87,13 +88,18 @@ class AiChatViewModelTest {
         val settingsStore = mockk<VedicSettingsStore>(relaxed = true)
         every { settingsStore.localOnlyAiMode } returns MutableStateFlow(false)
         every { settingsStore.languagePreferences } returns flowOf(LanguagePreferences())
+        every { settingsStore.aiInferencePreferences } returns flowOf(AiInferencePreferences())
+
+        val notesRepository = mockk<NotesRepository>(relaxed = true)
+        every { notesRepository.observeActiveNotes() } returns flowOf(emptyList())
 
         val vm = AiChatViewModel(
             aiRepository = aiRepository,
             orchestrator = orchestrator,
             settingsStore = settingsStore,
             credentialStore = mockk<EncryptedCredentialStore>(relaxed = true),
-            notesRepository = mockk<NotesRepository>(relaxed = true),
+            notesRepository = notesRepository,
+            learningRepository = mockk(relaxed = true),
             liteRtEngine = mockk<LiteRtLmLocalEngine>(relaxed = true),
         )
 

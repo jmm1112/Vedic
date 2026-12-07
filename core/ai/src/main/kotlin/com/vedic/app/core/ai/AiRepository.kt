@@ -17,10 +17,40 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+@Serializable
+data class AiConversationExportBundle(
+    val exportedAtEpochMs: Long,
+    val conversations: List<AiConversationExportRecord>,
+)
+
+@Serializable
+data class AiConversationExportRecord(
+    val id: String,
+    val title: String,
+    val folderName: String?,
+    val aiMode: String,
+    val providerId: String,
+    val modelId: String,
+    val updatedAtEpochMs: Long,
+    val messages: List<AiMessageExportRecord>,
+)
+
+@Serializable
+data class AiMessageExportRecord(
+    val id: String,
+    val role: String,
+    val content: String,
+    val retrievedUrns: List<String>,
+    val isAiGenerated: Boolean,
+    val createdAtEpochMs: Long,
+)
 
 interface AiRepository {
     suspend fun ensureDefaultProvidersSeeded()
@@ -42,6 +72,13 @@ interface AiRepository {
 
     suspend fun setActiveProvider(providerId: String)
     suspend fun testProviderConnection(provider: AiProviderProfile): ProviderConnectionCheckResult
+    suspend fun discoverModelsWithKey(
+        kind: AiProviderKind,
+        displayName: String,
+        baseUrl: String,
+        apiKey: String?,
+        existingProviderId: String?,
+    ): ProviderConnectionCheckResult
     suspend fun importLiteRtModel(
         displayName: String,
         fileName: String,
@@ -52,6 +89,9 @@ interface AiRepository {
 
     suspend fun updateLocalModelBackend(model: LocalAiModelInfo, backend: LiteRtBackendPreference)
     suspend fun deleteLocalModel(model: LocalAiModelInfo)
+    fun observeLoadedLocalModelPath(): StateFlow<String?>
+    suspend fun preloadLocalModel(model: LocalAiModelInfo)
+    suspend fun unloadLocalModel()
 
     suspend fun createConversation(
         title: String,
@@ -76,6 +116,8 @@ interface AiRepository {
     )
 
     suspend fun deleteConversation(conversationId: String)
+    suspend fun clearAllConversations()
+    suspend fun exportConversationsJson(): String
 
     suspend fun appendMessage(
         conversationId: String,
@@ -99,26 +141,38 @@ class OfflineAiRepository @Inject constructor(
 
     override suspend fun ensureDefaultProvidersSeeded() {
         val existing = userKnowledgeDao.getAllAiProviders()
-        if (existing.isNotEmpty()) return
+        val nvidiaPreset = AiProviderEntity(
+            id = "nvidia-cloud",
+            kind = AiProviderKind.NVIDIA.name,
+            displayName = "NVIDIA AI (NIM)",
+            baseUrl = AiProviderKind.NVIDIA.defaultBaseUrl,
+            defaultModel = AiProviderKind.NVIDIA.defaultModel,
+            isLocal = false,
+            isActive = false,
+        )
+        if (existing.isNotEmpty()) {
+            // Remove legacy built-in Firebase Gemini rows so AI is 100% user-configured.
+            val legacyBuiltIn = existing.filter { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }
+            legacyBuiltIn.forEach { userKnowledgeDao.deleteAiProvider(it.id) }
+
+            val remaining = existing.filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }.toMutableList()
+            if (remaining.none { it.id == nvidiaPreset.id || it.kind == AiProviderKind.NVIDIA.name }) {
+                userKnowledgeDao.upsertAiProvider(nvidiaPreset)
+                remaining.add(nvidiaPreset)
+            }
+
+            if (remaining.none { it.isActive } && remaining.isNotEmpty()) {
+                val configuredKeys = credentialStore.observeConfiguredProviderIds().first()
+                val preferred = remaining.firstOrNull { it.id in configuredKeys }
+                    ?: remaining.firstOrNull { it.id == "nvidia-cloud" }
+                    ?: remaining.firstOrNull { it.id == "ollama-local" }
+                    ?: remaining.first()
+                userKnowledgeDao.setActiveAiProvider(preferred.id)
+            }
+            return
+        }
         val defaults = listOf(
-            AiProviderEntity(
-                id = "litert-local",
-                kind = AiProviderKind.LITERT_LM.name,
-                displayName = "On-Device LiteRT-LM",
-                baseUrl = AiProviderKind.LITERT_LM.defaultBaseUrl,
-                defaultModel = "gemma-3-1b-it",
-                isLocal = true,
-                isActive = false,
-            ),
-            AiProviderEntity(
-                id = "ollama-local",
-                kind = AiProviderKind.OLLAMA.name,
-                displayName = "Ollama (Localhost / LAN)",
-                baseUrl = "http://127.0.0.1:11434",
-                defaultModel = "gemma3:4b",
-                isLocal = true,
-                isActive = true,
-            ),
+            nvidiaPreset.copy(isActive = true),
             AiProviderEntity(
                 id = "gemini-cloud",
                 kind = AiProviderKind.GEMINI.name,
@@ -155,6 +209,24 @@ class OfflineAiRepository @Inject constructor(
                 isLocal = false,
                 isActive = false,
             ),
+            AiProviderEntity(
+                id = "ollama-local",
+                kind = AiProviderKind.OLLAMA.name,
+                displayName = "Ollama (Localhost / LAN)",
+                baseUrl = "http://127.0.0.1:11434",
+                defaultModel = "gemma3:4b",
+                isLocal = true,
+                isActive = false,
+            ),
+            AiProviderEntity(
+                id = "litert-local",
+                kind = AiProviderKind.LITERT_LM.name,
+                displayName = "On-Device LiteRT-LM",
+                baseUrl = AiProviderKind.LITERT_LM.defaultBaseUrl,
+                defaultModel = "gemma-3-1b-it",
+                isLocal = true,
+                isActive = false,
+            ),
         )
         defaults.forEach { userKnowledgeDao.upsertAiProvider(it) }
     }
@@ -163,20 +235,22 @@ class OfflineAiRepository @Inject constructor(
         userKnowledgeDao.observeAiProviders(),
         credentialStore.observeConfiguredProviderIds(),
     ) { entities, keyedIds ->
-        entities.map { entity ->
-            val kind = runCatching { AiProviderKind.valueOf(entity.kind) }
-                .getOrDefault(AiProviderKind.OPENAI_COMPATIBLE)
-            AiProviderProfile(
-                id = entity.id,
-                kind = kind,
-                displayName = entity.displayName,
-                baseUrl = entity.baseUrl,
-                defaultModel = entity.defaultModel,
-                isLocal = entity.isLocal,
-                isActive = entity.isActive,
-                hasApiKeyConfigured = entity.id in keyedIds || !kind.requiresApiKey,
-            )
-        }
+        entities
+            .filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }
+            .map { entity ->
+                val kind = runCatching { AiProviderKind.valueOf(entity.kind) }
+                    .getOrDefault(AiProviderKind.OPENAI_COMPATIBLE)
+                AiProviderProfile(
+                    id = entity.id,
+                    kind = kind,
+                    displayName = entity.displayName,
+                    baseUrl = entity.baseUrl,
+                    defaultModel = entity.defaultModel,
+                    isLocal = entity.isLocal,
+                    isActive = entity.isActive,
+                    hasApiKeyConfigured = entity.id in keyedIds || !kind.requiresApiKey,
+                )
+            }
     }
 
     override fun observeLocalModels(): Flow<List<LocalAiModelInfo>> =
@@ -262,6 +336,32 @@ class OfflineAiRepository @Inject constructor(
         return remoteClient.checkConnection(provider, key)
     }
 
+    override suspend fun discoverModelsWithKey(
+        kind: AiProviderKind,
+        displayName: String,
+        baseUrl: String,
+        apiKey: String?,
+        existingProviderId: String?,
+    ): ProviderConnectionCheckResult {
+        val resolvedKey = when {
+            !kind.requiresApiKey -> null
+            !apiKey.isNullOrBlank() -> apiKey.trim()
+            !existingProviderId.isNullOrBlank() -> credentialStore.getApiKey(existingProviderId)
+            else -> null
+        }
+        val probeProfile = AiProviderProfile(
+            id = existingProviderId ?: "probe-${kind.name.lowercase()}",
+            kind = kind,
+            displayName = displayName.ifBlank { kind.displayName },
+            baseUrl = baseUrl.trim().ifBlank { kind.defaultBaseUrl },
+            defaultModel = kind.defaultModel,
+            isLocal = kind.isLocal,
+            isActive = false,
+            hasApiKeyConfigured = !resolvedKey.isNullOrBlank() || !kind.requiresApiKey,
+        )
+        return remoteClient.checkConnection(probeProfile, resolvedKey)
+    }
+
     override suspend fun importLiteRtModel(
         displayName: String,
         fileName: String,
@@ -315,8 +415,24 @@ class OfflineAiRepository @Inject constructor(
     }
 
     override suspend fun deleteLocalModel(model: LocalAiModelInfo) {
+        if (liteRtEngine.activeLoadedModelPath.value == model.filePath) {
+            liteRtEngine.cancelAndRelease()
+        }
         runCatching { File(model.filePath).delete() }
         userKnowledgeDao.deleteLocalAiModel(model.id)
+    }
+
+    override fun observeLoadedLocalModelPath(): StateFlow<String?> = liteRtEngine.activeLoadedModelPath
+
+    override suspend fun preloadLocalModel(model: LocalAiModelInfo) {
+        liteRtEngine.preloadModel(
+            modelPath = model.filePath,
+            preferredBackend = model.preferredBackend,
+        )
+    }
+
+    override suspend fun unloadLocalModel() {
+        liteRtEngine.cancelAndRelease()
     }
 
     override suspend fun createConversation(
@@ -399,6 +515,46 @@ class OfflineAiRepository @Inject constructor(
 
     override suspend fun deleteConversation(conversationId: String) {
         userKnowledgeDao.deleteAiConversation(conversationId)
+    }
+
+    override suspend fun clearAllConversations() {
+        val all = userKnowledgeDao.observeAiConversations().first()
+        all.forEach { userKnowledgeDao.deleteAiConversation(it.id) }
+    }
+
+    override suspend fun exportConversationsJson(): String {
+        val convs = userKnowledgeDao.observeAiConversations().first()
+        val records = convs.map { conv ->
+            val msgs = userKnowledgeDao.getAiMessages(conv.id).map { msg ->
+                AiMessageExportRecord(
+                    id = msg.id,
+                    role = msg.role,
+                    content = msg.content,
+                    retrievedUrns = runCatching {
+                        json.decodeFromString<List<String>>(msg.retrievedUrnsJson)
+                    }.getOrDefault(emptyList()),
+                    isAiGenerated = msg.isAiGenerated,
+                    createdAtEpochMs = msg.createdAtEpochMs,
+                )
+            }
+            AiConversationExportRecord(
+                id = conv.id,
+                title = conv.title,
+                folderName = conv.folderName,
+                aiMode = conv.aiMode,
+                providerId = conv.providerId,
+                modelId = conv.modelId,
+                updatedAtEpochMs = conv.updatedAtEpochMs,
+                messages = msgs,
+            )
+        }
+        val prettyJson = Json { prettyPrint = true; encodeDefaults = true }
+        return prettyJson.encodeToString(
+            AiConversationExportBundle(
+                exportedAtEpochMs = System.currentTimeMillis(),
+                conversations = records,
+            ),
+        )
     }
 
     override suspend fun appendMessage(

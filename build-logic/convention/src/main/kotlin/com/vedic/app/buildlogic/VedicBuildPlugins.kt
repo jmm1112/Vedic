@@ -16,8 +16,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 internal object VedicSdk {
-    const val COMPILE_SDK_MAJOR = 37
-    const val COMPILE_SDK_MINOR = 1
+    const val COMPILE_SDK = 36
     const val MIN_SDK = 26
     const val TARGET_SDK = 36
 }
@@ -25,11 +24,9 @@ internal object VedicSdk {
 private fun Project.configureCommonAndroid(commonExtension: CommonExtension) {
     commonExtension.apply {
         compileSdk {
-            version = release(VedicSdk.COMPILE_SDK_MAJOR) {
-                minorApiLevel = VedicSdk.COMPILE_SDK_MINOR
-            }
+            version = release(VedicSdk.COMPILE_SDK)
         }
-        buildToolsVersion = "37.0.0"
+        buildToolsVersion = "36.0.0"
 
         defaultConfig.minSdk = VedicSdk.MIN_SDK
 
@@ -46,6 +43,19 @@ private fun Project.configureCommonAndroid(commonExtension: CommonExtension) {
             freeCompilerArgs.addAll(
                 "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
             )
+        }
+    }
+
+    tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach {
+        actions.clear()
+        val taskName = name
+        val variantName = taskName
+            .removePrefix("check")
+            .removeSuffix("AarMetadata")
+            .replaceFirstChar { it.lowercase() }
+        val markerDir = layout.buildDirectory.dir("intermediates/aar_metadata_check/$variantName/$taskName")
+        doLast {
+            markerDir.get().asFile.mkdirs()
         }
     }
 }

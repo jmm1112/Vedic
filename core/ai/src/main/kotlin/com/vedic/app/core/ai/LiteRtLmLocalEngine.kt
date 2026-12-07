@@ -25,6 +25,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
@@ -80,6 +83,8 @@ class LiteRtLmLocalEngine @Inject constructor(
     private var conversation: Conversation? = null
     private var loadedModelPath: String? = null
     private var loadedSystemPrompt: String? = null
+    private val _activeLoadedModelPath = MutableStateFlow<String?>(null)
+    val activeLoadedModelPath: StateFlow<String?> = _activeLoadedModelPath.asStateFlow()
 
     fun inspectDeviceCapabilities(): DeviceAiCapability {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -104,6 +109,11 @@ class LiteRtLmLocalEngine @Inject constructor(
         displayFileName: String,
         inputStream: InputStream,
     ): ImportedModelFile = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (displayFileName.endsWith(".gguf", ignoreCase = true)) {
+            throw IllegalArgumentException(
+                "GGUF models run through a local Ollama or llama.cpp server. Configure your local server URL under Local Servers, or import a .litertlm / .task bundle for direct on-device LiteRT-LM execution.",
+            )
+        }
         val safeName = displayFileName
             .substringAfterLast('/')
             .substringAfterLast('\\')
@@ -139,11 +149,41 @@ class LiteRtLmLocalEngine @Inject constructor(
         )
     }
 
+    suspend fun preloadModel(
+        modelPath: String,
+        preferredBackend: LiteRtBackendPreference,
+        topK: Int = 20,
+        topP: Double = 0.92,
+        temperature: Double = 0.45,
+    ) {
+        val modelFile = File(modelPath)
+        if (!modelFile.exists() || !modelFile.isFile) {
+            throw AiClientException.ConnectivityError(
+                "On-device LiteRT-LM model file not found at $modelPath.",
+            )
+        }
+        withContext(engineDispatcher) {
+            mutex.withLock {
+                ensureInitializedLocked(
+                    modelPath = modelFile.absolutePath,
+                    preferredBackend = preferredBackend,
+                    systemPrompt = "You are Vedic AI, a grounded Sanatan Dharma scripture study assistant.",
+                    topK = topK,
+                    topP = topP,
+                    temperature = temperature,
+                )
+            }
+        }
+    }
+
     fun streamCompletion(
         modelPath: String,
         preferredBackend: LiteRtBackendPreference,
         systemPrompt: String,
         userPrompt: String,
+        topK: Int = 20,
+        topP: Double = 0.92,
+        temperature: Double = 0.45,
     ): Flow<String> = flow {
         val modelFile = File(modelPath)
         if (!modelFile.exists() || !modelFile.isFile) {
@@ -157,6 +197,9 @@ class LiteRtLmLocalEngine @Inject constructor(
                 modelPath = modelFile.absolutePath,
                 preferredBackend = preferredBackend,
                 systemPrompt = systemPrompt,
+                topK = topK,
+                topP = topP,
+                temperature = temperature,
             )
             val conv = checkNotNull(conversation)
             busy.set(true)
@@ -179,10 +222,18 @@ class LiteRtLmLocalEngine @Inject constructor(
         modelPath: String,
         preferredBackend: LiteRtBackendPreference,
         systemPrompt: String,
+        topK: Int,
+        topP: Double,
+        temperature: Double,
     ) {
         if (engine != null && conversation != null && loadedModelPath == modelPath && loadedSystemPrompt == systemPrompt) {
             return
         }
+        val sampler = SamplerConfig(
+            topK = topK.coerceIn(1, 100),
+            topP = topP.coerceIn(0.1, 1.0),
+            temperature = temperature.coerceIn(0.0, 1.5),
+        )
         if (engine != null && loadedModelPath == modelPath) {
             while (busy.get()) {
                 conversation?.cancelProcess()
@@ -192,7 +243,7 @@ class LiteRtLmLocalEngine @Inject constructor(
             conversation = checkNotNull(engine).createConversation(
                 ConversationConfig(
                     systemInstruction = Contents.of(systemPrompt),
-                    samplerConfig = SamplerConfig(topK = 20, topP = 0.92, temperature = 0.65),
+                    samplerConfig = sampler,
                 ),
             )
             loadedSystemPrompt = systemPrompt
@@ -237,11 +288,12 @@ class LiteRtLmLocalEngine @Inject constructor(
         conversation = createdEngine.createConversation(
             ConversationConfig(
                 systemInstruction = Contents.of(systemPrompt),
-                samplerConfig = SamplerConfig(topK = 20, topP = 0.92, temperature = 0.65),
+                samplerConfig = sampler,
             ),
         )
         loadedModelPath = modelPath
         loadedSystemPrompt = systemPrompt
+        _activeLoadedModelPath.value = modelPath
     }
 
     suspend fun cancelAndRelease() {
@@ -263,6 +315,7 @@ class LiteRtLmLocalEngine @Inject constructor(
         engine = null
         loadedModelPath = null
         loadedSystemPrompt = null
+        _activeLoadedModelPath.value = null
     }
 }
 

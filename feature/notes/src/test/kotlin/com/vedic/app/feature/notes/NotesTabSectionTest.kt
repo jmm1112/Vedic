@@ -6,9 +6,23 @@ import org.junit.Test
 class NotesTabSectionTest {
 
     @Test
-    fun notesTabCoversPkmSectionsIncludingBookmarksHighlightsNotebooksGraphAndTrash() {
+    fun notesTabCoversVedicKnowledgeHubSectionsInOrder() {
         assertThat(NotesTabSection.entries.map { it.label })
-            .containsExactly("Notes", "Bookmarks", "Highlights", "Notebooks", "Graph", "Trash")
+            .containsExactly(
+                "All Notes",
+                "Pinned",
+                "Bookmarks",
+                "Highlights",
+                "Saved Words",
+                "Scripture Refs",
+                "Notebooks",
+                "Collections",
+                "AI-Assisted",
+                "Recent",
+                "Archived",
+                "Graph",
+                "Trash",
+            )
             .inOrder()
     }
 }

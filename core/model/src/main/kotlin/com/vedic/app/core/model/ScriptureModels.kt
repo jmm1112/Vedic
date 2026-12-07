@@ -40,16 +40,16 @@ enum class AudioSourceClassification(val displayLabel: String) {
 }
 
 @Serializable
-enum class ScriptureCategory {
-    SHRUTI_VEDAS,
-    UPANISHADS,
-    ITIHASA_EPICS,
-    PURANAS,
-    DEVOTIONAL_REGIONAL,
-    DHARMA_SMRITI,
-    PHILOSOPHY_YOGA,
-    AYURVEDA,
-    JYOTISHA_ASTRONOMY,
+enum class ScriptureCategory(val displayName: String) {
+    SHRUTI_VEDAS("Shruti & Vedas"),
+    UPANISHADS("Upanishads"),
+    ITIHASA_EPICS("Itihasa & Epics"),
+    PURANAS("Puranas"),
+    DEVOTIONAL_REGIONAL("Devotional & Regional"),
+    DHARMA_SMRITI("Dharma & Smriti"),
+    PHILOSOPHY_YOGA("Philosophy & Yoga"),
+    AYURVEDA("Ayurveda"),
+    JYOTISHA_ASTRONOMY("Jyotisha & Astronomy"),
 }
 
 @Serializable

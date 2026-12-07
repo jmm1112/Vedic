@@ -42,11 +42,28 @@ interface NotesRepository {
         isPinned: Boolean = false,
         saveVersionSnapshot: Boolean = false,
         changeOrigin: String = "USER",
+        colorToken: String? = null,
     ): String
 
     suspend fun restoreNoteVersion(noteId: String, version: NoteVersionModel)
 
     suspend fun togglePin(noteId: String)
+
+    suspend fun toggleArchive(noteId: String)
+
+    suspend fun updateNoteColor(noteId: String, colorToken: String)
+
+    suspend fun toggleChecklistLine(noteId: String, lineIndex: Int)
+
+    suspend fun duplicateNote(noteId: String): String?
+
+    suspend fun createQuickChecklistNote(): String
+
+    suspend fun appendToNote(
+        noteId: String,
+        markdownToAppend: String,
+        changeOrigin: String = "AI_ASSISTED",
+    )
 
     suspend fun moveToTrash(noteId: String)
 
@@ -87,6 +104,12 @@ interface NotesRepository {
     suspend fun exportPayload(): VedicBackupPayload
 
     suspend fun exportEncryptedBackup(passphrase: CharArray): ByteArray
+
+    suspend fun verifyEncryptedBackup(
+        encryptedBytes: ByteArray,
+        passphrase: CharArray,
+        sandboxRoot: File,
+    ): BackupVerificationSummary
 
     suspend fun importPayload(payload: VedicBackupPayload)
 

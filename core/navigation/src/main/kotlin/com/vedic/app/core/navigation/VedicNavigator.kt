@@ -11,76 +11,99 @@ import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 
 /**
- * Owns independent back stacks for each of the five primary tabs and follows
- * the Navigation 3 "exit through Home" pattern.
+ * Rich contextual handoff payload when opening Vedic AI from Reader or Notes.
+ */
+data class PendingAiLaunchContext(
+    val prompt: String? = null,
+    val modeName: String? = null,
+    val focusPassageUrn: String? = null,
+    val noteId: String? = null,
+    val noteTitle: String? = null,
+    val includeNotes: Boolean = false,
+)
+
+/**
+ * Multi-back-stack Navigation 3 coordinator holding independent [SnapshotStateList] stacks per
+ * top-level tab (`Home`, `Library`, `Study`, `Notes`, `AI`).
+ *
+ * Opening Settings or Search pushes onto the active tab's back stack so pressing Back always
+ * restores the exact originating tab and scroll/detail state.
  */
 @Stable
 @ActivityRetainedScoped
 class VedicNavigator @Inject constructor() {
 
-    private val topLevelTabs: List<VedicTopLevelRoute> = listOf(
+    val topLevelTabs: List<VedicTopLevelRoute> = listOf(
         VedicTopLevelRoute.Home,
         VedicTopLevelRoute.Library,
-        VedicTopLevelRoute.Search,
+        VedicTopLevelRoute.Study,
         VedicTopLevelRoute.Notes,
         VedicTopLevelRoute.Ai,
     )
 
-    private val backStacks: Map<VedicTopLevelRoute, SnapshotStateList<NavKey>> =
-        topLevelTabs.associateWith { route -> mutableStateListOf<NavKey>(route) }
+    private val tabStacks: Map<VedicTopLevelRoute, SnapshotStateList<NavKey>> =
+        topLevelTabs.associateWith { tab -> mutableStateListOf<NavKey>(tab) }
 
-    var currentTopLevelRoute: VedicTopLevelRoute by mutableStateOf(VedicTopLevelRoute.Home)
+    var currentTab: VedicTopLevelRoute by mutableStateOf(VedicTopLevelRoute.Home)
         private set
 
-    var pendingAiPassageUrn: String? by mutableStateOf(null)
+    var pendingAiContext: PendingAiLaunchContext? by mutableStateOf(null)
         private set
 
     val activeBackStack: SnapshotStateList<NavKey>
-        get() = backStacks.getValue(currentTopLevelRoute)
+        get() = checkNotNull(tabStacks[currentTab])
 
-    fun openAiWithPassage(passageUrn: String) {
-        pendingAiPassageUrn = passageUrn
-        selectTab(VedicTopLevelRoute.Ai)
-    }
+    val currentDestination: NavKey
+        get() = activeBackStack.last()
 
-    fun consumePendingAiPassageUrn(): String? {
-        val current = pendingAiPassageUrn
-        pendingAiPassageUrn = null
-        return current
-    }
+    val isAtTopLevelRoot: Boolean
+        get() = activeBackStack.size == 1 && activeBackStack.last() is VedicTopLevelRoute
 
-    fun selectTab(route: VedicTopLevelRoute) {
-        if (currentTopLevelRoute == route) {
-            // Reselecting active tab pops back to tab root.
-            val stack = backStacks.getValue(route)
+    fun selectTab(tab: VedicTopLevelRoute) {
+        if (currentTab == tab) {
+            val stack = checkNotNull(tabStacks[tab])
             while (stack.size > 1) {
                 stack.removeAt(stack.lastIndex)
             }
         } else {
-            currentTopLevelRoute = route
+            currentTab = tab
         }
     }
 
     fun navigateTo(destination: NavKey) {
         if (destination is VedicTopLevelRoute) {
             selectTab(destination)
-        } else if (activeBackStack.lastOrNull() != destination) {
-            activeBackStack.add(destination)
+            return
+        }
+        if (destination is LearningRoute) {
+            selectTab(VedicTopLevelRoute.Study)
+            return
+        }
+        val stack = activeBackStack
+        if (stack.lastOrNull() != destination) {
+            stack.add(destination)
         }
     }
 
-    /**
-     * Pops the current stack or returns to Home when at the root of a non-Home tab.
-     * Returns true if navigation handled back, false if the system should finish the activity.
-     */
+    fun openAiWithContext(context: PendingAiLaunchContext) {
+        pendingAiContext = context
+        selectTab(VedicTopLevelRoute.Ai)
+    }
+
+    fun consumePendingAiContext(): PendingAiLaunchContext? {
+        val current = pendingAiContext
+        pendingAiContext = null
+        return current
+    }
+
     fun goBack(): Boolean {
-        val currentStack = activeBackStack
-        if (currentStack.size > 1) {
-            currentStack.removeAt(currentStack.lastIndex)
+        val stack = activeBackStack
+        if (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
             return true
         }
-        if (currentTopLevelRoute != VedicTopLevelRoute.Home) {
-            currentTopLevelRoute = VedicTopLevelRoute.Home
+        if (currentTab != VedicTopLevelRoute.Home) {
+            currentTab = VedicTopLevelRoute.Home
             return true
         }
         return false

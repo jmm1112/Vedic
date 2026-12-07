@@ -63,9 +63,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.FilterChip
 import com.vedic.app.core.designsystem.VedicPalettes
 import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.DecorativeMandalaStyle
 import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.ui.OdiaMandalaBackground
 import com.vedic.app.core.ui.VedicSettingsGroup
 import com.vedic.app.core.ui.VedicSettingsSectionHeader
 import com.vedic.app.core.ui.VedicSettingsSwitchRow
@@ -82,6 +85,8 @@ fun SettingsAppearanceScreen(
     onSelectThemePreset: (ThemePreset) -> Unit,
     onSelectCustomSeedArgb: (Long) -> Unit,
     onApplyCustomHex: (String) -> Boolean,
+    onToggleDecorativeMandala: (Boolean) -> Unit = {},
+    onSelectDecorativeMandalaStyle: (DecorativeMandalaStyle) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -397,6 +402,74 @@ fun SettingsAppearanceScreen(
                                     ) {
                                         Text("Apply")
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "mandala_header") {
+                VedicSettingsSectionHeader("Cultural Sacred Geometry (Odia Mandala)")
+            }
+
+            item(key = "mandala_controls") {
+                VedicSettingsGroup {
+                    VedicSettingsSwitchRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = "Odia Mandala & Sacred Geometry Motifs",
+                        subtitle = "Show subtle low-contrast Odishan Jhoti, lotus, and manuscript textures behind hero cards and headers",
+                        checked = uiState.themeConfig.decorativeMandalaEnabled,
+                        onCheckedChange = onToggleDecorativeMandala,
+                    )
+                }
+            }
+
+            if (uiState.themeConfig.decorativeMandalaEnabled) {
+                item(key = "mandala_styles") {
+                    VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(92.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                            ) {
+                                OdiaMandalaBackground(
+                                    style = uiState.themeConfig.decorativeMandalaStyle,
+                                    intensity = 1.25f,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = "ॐ  ${uiState.themeConfig.decorativeMandalaStyle.displayName}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = uiState.themeConfig.decorativeMandalaStyle.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                DecorativeMandalaStyle.entries.forEach { style ->
+                                    FilterChip(
+                                        selected = uiState.themeConfig.decorativeMandalaStyle == style,
+                                        onClick = { onSelectDecorativeMandalaStyle(style) },
+                                        label = { Text(style.displayName) },
+                                    )
                                 }
                             }
                         }

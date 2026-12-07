@@ -42,7 +42,7 @@ class VedicUserMigrationTest {
         val v1SchemaText = readSchemaV1Json(context)
         createV1Database(context, dbName, v1SchemaText)
 
-        // Open via production Room.databaseBuilder + VedicUserMigrations 1->2->3
+        // Open via production Room.databaseBuilder + VedicUserMigrations 1->2->3->4
         val migratedDb = Room.databaseBuilder(
             context,
             VedicUserDatabase::class.java,
@@ -51,6 +51,7 @@ class VedicUserMigrationTest {
             .addMigrations(
                 VedicUserMigrations.MIGRATION_1_2,
                 VedicUserMigrations.MIGRATION_2_3,
+                VedicUserMigrations.MIGRATION_3_4,
             )
             .allowMainThreadQueries()
             .build()
@@ -63,6 +64,7 @@ class VedicUserMigrationTest {
             assertThat(notes.single().id).isEqualTo("n-v1")
             assertThat(notes.single().title).isEqualTo("Pre-upgrade Reflection")
             assertThat(notes.single().aiAssistedSummary).isNull()
+            assertThat(notes.single().colorToken).isEqualTo("DEFAULT")
 
             // Verify new v2 & v3 tables work cleanly on migrated database
             dao.upsertTag(TagEntity(id = "t1", name = "karma", colorToken = "saffron"))

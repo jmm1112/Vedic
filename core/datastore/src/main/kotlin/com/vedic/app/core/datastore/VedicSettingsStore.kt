@@ -116,6 +116,38 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    val aiInferencePreferences: Flow<com.vedic.app.core.model.AiInferencePreferences> =
+        context.vedicSettingsDataStore.data.map { prefs ->
+            val raw = prefs[KEY_AI_INFERENCE_PREFS]
+            if (raw.isNullOrBlank()) {
+                com.vedic.app.core.model.AiInferencePreferences()
+            } else {
+                runCatching { json.decodeFromString<com.vedic.app.core.model.AiInferencePreferences>(raw) }
+                    .getOrDefault(com.vedic.app.core.model.AiInferencePreferences())
+            }
+        }
+
+    val bundledCorpusBootstrapVersion: Flow<String?> = context.vedicSettingsDataStore.data.map { prefs ->
+        prefs[KEY_CORPUS_BOOTSTRAP_VERSION]
+    }
+
+    suspend fun setBundledCorpusBootstrapVersion(version: String) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            prefs[KEY_CORPUS_BOOTSTRAP_VERSION] = version
+        }
+    }
+
+    suspend fun updateAiInferencePreferences(
+        transform: (com.vedic.app.core.model.AiInferencePreferences) -> com.vedic.app.core.model.AiInferencePreferences,
+    ) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            val current = prefs[KEY_AI_INFERENCE_PREFS]
+                ?.let { runCatching { json.decodeFromString<com.vedic.app.core.model.AiInferencePreferences>(it) }.getOrNull() }
+                ?: com.vedic.app.core.model.AiInferencePreferences()
+            prefs[KEY_AI_INFERENCE_PREFS] = json.encodeToString(transform(current))
+        }
+    }
+
     suspend fun updateSecurityConfig(transform: (UserSecurityConfig) -> UserSecurityConfig) {
         context.vedicSettingsDataStore.edit { prefs ->
             val current = prefs[KEY_SECURITY_CONFIG]
@@ -155,6 +187,12 @@ class VedicSettingsStore @Inject constructor(
 
     suspend fun setReadingSurfaceTheme(theme: ReadingSurfaceTheme) =
         updateThemeConfig { it.copy(readingSurfaceTheme = theme) }
+
+    suspend fun setDecorativeMandalaEnabled(enabled: Boolean) =
+        updateThemeConfig { it.copy(decorativeMandalaEnabled = enabled) }
+
+    suspend fun setDecorativeMandalaStyle(style: com.vedic.app.core.model.DecorativeMandalaStyle) =
+        updateThemeConfig { it.copy(decorativeMandalaStyle = style) }
 
     suspend fun setAppIcon(icon: VedicAppIcon) =
         updateThemeConfig { it.copy(selectedAppIcon = icon) }
@@ -243,5 +281,7 @@ class VedicSettingsStore @Inject constructor(
         val KEY_LOCAL_ONLY_AI = booleanPreferencesKey("local_only_ai_mode")
         val KEY_DAILY_VERSE_REMINDER = booleanPreferencesKey("daily_verse_reminder_enabled")
         val KEY_SECURITY_CONFIG = stringPreferencesKey("security_config_json")
+        val KEY_AI_INFERENCE_PREFS = stringPreferencesKey("ai_inference_prefs_json")
+        val KEY_CORPUS_BOOTSTRAP_VERSION = stringPreferencesKey("corpus_bootstrap_version")
     }
 }

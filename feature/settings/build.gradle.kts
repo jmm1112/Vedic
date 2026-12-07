@@ -16,10 +16,13 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
     implementation(projects.core.ai)
+    implementation(projects.core.localisation)
     implementation(projects.data.scripture)
     implementation(projects.data.notes)
+    implementation(projects.data.learning)
     implementation(projects.feature.widgets)
 
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

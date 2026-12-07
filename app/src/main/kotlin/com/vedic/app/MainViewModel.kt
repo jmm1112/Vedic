@@ -11,6 +11,8 @@ import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.data.scripture.BundledCorpusBootstrapper
+import com.vedic.app.data.scripture.CorpusBootstrapState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,24 +26,34 @@ data class AppShellUiState(
     val languagePreferences: LanguagePreferences = LanguagePreferences(),
     val localOnlyAiMode: Boolean = false,
     val securityConfig: UserSecurityConfig = UserSecurityConfig(),
+    val bootstrapState: CorpusBootstrapState = CorpusBootstrapState.Idle,
 )
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val settingsStore: VedicSettingsStore,
+    private val corpusBootstrapper: BundledCorpusBootstrapper,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch {
+            corpusBootstrapper.ensureBundledScripturesReady()
+        }
+    }
 
     val uiState: StateFlow<AppShellUiState> = combine(
         settingsStore.themeConfig,
         settingsStore.languagePreferences,
         settingsStore.localOnlyAiMode,
         settingsStore.securityConfig,
-    ) { themeConfig, langPrefs, localOnlyAi, securityConfig ->
+        corpusBootstrapper.state,
+    ) { themeConfig, langPrefs, localOnlyAi, securityConfig, bootstrap ->
         AppShellUiState(
             themeConfig = themeConfig,
             languagePreferences = langPrefs,
             localOnlyAiMode = localOnlyAi,
             securityConfig = securityConfig,
+            bootstrapState = bootstrap,
         )
     }.stateIn(
         scope = viewModelScope,

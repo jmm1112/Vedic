@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.core.localisation)
     implementation(projects.core.artwork)
     implementation(projects.core.audio)
+    implementation(projects.core.ai)
     implementation(projects.feature.widgets)
     implementation(projects.data.scripture)
     implementation(projects.data.learning)

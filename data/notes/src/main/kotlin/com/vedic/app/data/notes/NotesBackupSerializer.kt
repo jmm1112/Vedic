@@ -16,6 +16,17 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
 
+data class BackupVerificationSummary(
+    val isEncrypted: Boolean,
+    val exportedAtEpochMs: Long,
+    val noteCount: Int,
+    val notebookCount: Int,
+    val bookmarkCount: Int,
+    val highlightCount: Int,
+    val tagCount: Int,
+    val collectionCount: Int,
+)
+
 /**
  * Multi-format serializer for Vedic personal notes, highlights, bookmarks, notebooks, and tags:
  * - Plain JSON (`vedic-notes-v1.json`)
@@ -47,6 +58,41 @@ object NotesBackupSerializer {
 
     fun decodeJson(rawJson: String): VedicBackupPayload =
         json.decodeFromString(rawJson)
+
+    fun encodeBookmarksJson(payload: VedicBackupPayload): String {
+        val anchorIds = payload.bookmarks.map { it.anchorId }.toSet()
+        val scoped = VedicBackupPayload(
+            exportedAtEpochMs = payload.exportedAtEpochMs,
+            anchors = payload.anchors.filter { it.id in anchorIds },
+            bookmarks = payload.bookmarks,
+        )
+        return json.encodeToString(scoped)
+    }
+
+    fun encodeHighlightsJson(payload: VedicBackupPayload): String {
+        val anchorIds = payload.highlights.map { it.anchorId }.toSet()
+        val scoped = VedicBackupPayload(
+            exportedAtEpochMs = payload.exportedAtEpochMs,
+            anchors = payload.anchors.filter { it.id in anchorIds },
+            highlights = payload.highlights,
+        )
+        return json.encodeToString(scoped)
+    }
+
+    fun summarize(payload: VedicBackupPayload, isEncrypted: Boolean): BackupVerificationSummary =
+        BackupVerificationSummary(
+            isEncrypted = isEncrypted,
+            exportedAtEpochMs = payload.exportedAtEpochMs,
+            noteCount = payload.notes.size,
+            notebookCount = payload.notebooks.size,
+            bookmarkCount = payload.bookmarks.size,
+            highlightCount = payload.highlights.size,
+            tagCount = payload.tags.size,
+            collectionCount = payload.collections.size,
+        )
+
+    fun isEncryptedBackupBytes(bytes: ByteArray): Boolean =
+        bytes.size > MAGIC.size && bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 
     fun encodeMarkdownZip(payload: VedicBackupPayload): ByteArray {
         val baos = ByteArrayOutputStream()

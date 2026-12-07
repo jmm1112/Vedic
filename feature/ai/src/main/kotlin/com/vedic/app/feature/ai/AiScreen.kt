@@ -1,5 +1,15 @@
 package com.vedic.app.feature.ai
 
+import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,40 +25,53 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.ForkRight
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.SettingsInputComponent
-import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,19 +88,78 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.vedic.app.core.ai.AiMessageModel
+import com.vedic.app.core.ai.AiProviderKind
 import com.vedic.app.core.ai.VedicAiMode
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
-import com.vedic.app.core.model.ExplanationClassification
-import com.vedic.app.core.ui.ProvenanceBadge
-import com.vedic.app.core.ui.VedicSurfaceCard
+import com.vedic.app.core.navigation.PendingAiLaunchContext
+import com.vedic.app.core.ui.VedicDynamicAppLogo
+import com.vedic.app.core.ui.VedicMarkdownContent
+import com.vedic.app.core.ui.VedicTopBarActions
+import com.vedic.app.data.notes.NoteModel
+import kotlinx.coroutines.delay
+
+private data class VedicStarterPrompt(
+    val title: String,
+    val subtitle: String,
+    val prompt: String,
+    val mode: VedicAiMode,
+)
+
+private val DEFAULT_STARTERS = listOf(
+    VedicStarterPrompt(
+        title = "Karma & Detachment",
+        subtitle = "Bhagavad Gita core synthesis",
+        prompt = "Explain Karma Yoga and detachment in the Bhagavad Gita with verified verse citations and practical daily examples.",
+        mode = VedicAiMode.PHILOSOPHY_DEEP_DIVE,
+    ),
+    VedicStarterPrompt(
+        title = "Advaita Insights",
+        subtitle = "Ashtavakra vs Vivekachudamani",
+        prompt = "Compare how Ashtavakra Gita and Vivekachudamani describe self-realization and liberation (moksha).",
+        mode = VedicAiMode.VERSE_COMPARISON,
+    ),
+    VedicStarterPrompt(
+        title = "Yoga Sutras Practice",
+        subtitle = "Patanjali's eight limbs",
+        prompt = "Summarize Patanjali's Ashtanga Yoga (eight limbs) from the Yoga Sutras and how to apply them in modern life.",
+        mode = VedicAiMode.PRACTICAL_LIFE_GUIDANCE,
+    ),
+    VedicStarterPrompt(
+        title = "Sanskrit Deep Dive",
+        subtitle = "Dharma, Yoga & Atman roots",
+        prompt = "Break down the Sanskrit roots, etymology, and nuanced meanings of Dharma, Atman, and Brahman across the scriptures.",
+        mode = VedicAiMode.WORD_BY_WORD_GRAMMAR,
+    ),
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +168,10 @@ fun AiRouteScreen(
     onConsumeInitialPassage: () -> Unit,
     onOpenReader: (scriptureId: String, passageUrn: String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit = {},
+    onOpenAiSettings: () -> Unit = onOpenSettings,
+    pendingContext: PendingAiLaunchContext? = null,
+    onConsumePendingContext: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AiChatViewModel = hiltViewModel(),
 ) {
@@ -96,19 +181,41 @@ fun AiRouteScreen(
             onConsumeInitialPassage()
         }
     }
+    LaunchedEffect(pendingContext) {
+        if (pendingContext != null) {
+            viewModel.applyPendingContext(pendingContext)
+            onConsumePendingContext()
+        }
+    }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+
     var inputQuery by rememberSaveable { mutableStateOf("") }
-    var showProvidersSheet by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
+    var showModeSheet by remember { mutableStateOf(false) }
+    var showProviderModelSheet by remember { mutableStateOf(false) }
+    var historySearchQuery by remember { mutableStateOf("") }
     var folderDialogText by remember { mutableStateOf("") }
     var showFolderDialog by remember { mutableStateOf(false) }
+    var showAttachNoteSheet by remember { mutableStateOf(false) }
+    var appendTargetMessage by remember { mutableStateOf<AiMessageModel?>(null) }
+    var pendingAppendConfirmation by remember { mutableStateOf<Pair<NoteModel, AiMessageModel>?>(null) }
+
+    LaunchedEffect(uiState.prefillPrompt) {
+        val prefill = uiState.prefillPrompt
+        if (!prefill.isNullOrBlank()) {
+            inputQuery = prefill
+            viewModel.consumePrefillPrompt()
+        }
+    }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(uiState.messages.size, uiState.isStreaming) {
+    LaunchedEffect(uiState.messages.size, uiState.isStreaming, uiState.streamingBuffer.length / 80) {
         if (uiState.messages.isNotEmpty() || uiState.isStreaming) {
-            val lastIdx = (uiState.messages.size + 1).coerceAtLeast(0)
-            listState.animateScrollToItem(lastIdx)
+            val targetIdx = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+            listState.animateScrollToItem(targetIdx)
         }
     }
 
@@ -120,252 +227,338 @@ fun AiRouteScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = {
-                    Column {
-                        Text("Vedic AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        val providerLabel = uiState.activeProvider?.displayName ?: "Configure Provider"
-                        Text(
-                            text = if (uiState.localOnlyAiMode) "Local-Only · $providerLabel" else providerLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                navigationIcon = {
+                    IconButton(
+                        onClick = { showHistorySheet = true },
+                        modifier = Modifier.testTag("ai_history_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.History,
+                            contentDescription = "Conversation threads",
                         )
                     }
                 },
+                title = {
+                    val active = uiState.activeProvider
+                    val providerLabel = active?.let { "${it.displayName} · ${it.defaultModel}" } ?: "Select AI Provider"
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { showProviderModelSheet = true }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .testTag("ai_provider_header_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        VedicDynamicAppLogo(
+                            size = 30.dp,
+                            shape = RoundedCornerShape(9.dp),
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            contentDescription = "Vedic AI logo",
+                        )
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = "Vedic AI",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Icon(
+                                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                                    contentDescription = "Switch AI provider and model",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = if (uiState.localOnlyAiMode) "Offline · $providerLabel" else providerLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
                 actions = {
-                    IconButton(onClick = { viewModel.startNewConversation() }) {
-                        Icon(Icons.Outlined.Add, contentDescription = "New Conversation")
+                    IconButton(
+                        onClick = { viewModel.startNewConversation() },
+                        modifier = Modifier.testTag("ai_new_conversation_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = "New conversation",
+                        )
                     }
-                    IconButton(onClick = { showHistorySheet = true }) {
-                        Icon(Icons.Outlined.History, contentDescription = "Threads & Folders")
-                    }
-                    IconButton(onClick = { showProvidersSheet = true }) {
-                        Icon(Icons.Outlined.SettingsInputComponent, contentDescription = "AI Providers & Models")
-                    }
+                    VedicTopBarActions(
+                        onOpenSearch = onOpenSearch,
+                        onOpenSettings = onOpenSettings,
+                    )
                 },
             )
         },
         bottomBar = {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = bottomClearance),
-                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
-                tonalElevation = 3.dp,
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilterChip(
-                            selected = uiState.includePersonalNotesInRag,
-                            onClick = viewModel::toggleIncludePersonalNotes,
-                            label = { Text(if (uiState.includePersonalNotesInRag) "Notes Included" else "Scriptures Only") },
-                        )
-                        if (uiState.focusPassageUrn != null) {
-                            AssistChip(
-                                onClick = viewModel::clearFocusPassage,
-                                label = { Text("Focus: ${uiState.focusPassageUrn}") },
-                                trailingIcon = {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Clear focus", modifier = Modifier.size(16.dp))
-                                },
-                            )
-                        }
-                        if (uiState.localOnlyAiMode) {
-                            AssistChip(
-                                onClick = { showProvidersSheet = true },
-                                leadingIcon = { Icon(Icons.Outlined.WifiOff, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                label = { Text("Offline Lock") },
-                            )
-                        }
+            VedicAiComposerBar(
+                inputQuery = inputQuery,
+                onInputChange = { inputQuery = it },
+                isStreaming = uiState.isStreaming,
+                selectedMode = uiState.selectedMode,
+                includePersonalNotes = uiState.includePersonalNotesInRag,
+                attachedNoteTitle = uiState.targetNoteTitleForSummaryPreview,
+                focusPassageUrn = uiState.focusPassageUrn,
+                localOnlyAiMode = uiState.localOnlyAiMode,
+                bottomClearance = bottomClearance,
+                onOpenModes = { showModeSheet = true },
+                onToggleNotes = viewModel::toggleIncludePersonalNotes,
+                onOpenAttachNote = { showAttachNoteSheet = true },
+                onClearFocusPassage = viewModel::clearFocusPassage,
+                onOpenAiSettings = onOpenAiSettings,
+                onStopStreaming = viewModel::stopStreaming,
+                onSend = {
+                    val prompt = inputQuery.trim()
+                    if (prompt.isNotEmpty()) {
+                        viewModel.submitQuery(prompt)
+                        inputQuery = ""
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = inputQuery,
-                            onValueChange = { inputQuery = it },
-                            placeholder = { Text("Ask a scripture question, BG ref, or grammar query…") },
-                            modifier = Modifier.weight(1f),
-                            maxLines = 3,
-                            shape = RoundedCornerShape(24.dp),
-                        )
-                        if (uiState.isStreaming) {
-                            IconButton(
-                                onClick = viewModel::stopStreaming,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.errorContainer),
-                            ) {
-                                Icon(Icons.Outlined.Stop, contentDescription = "Stop generating", tint = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        } else {
-                            IconButton(
-                                onClick = {
-                                    val prompt = inputQuery.trim()
-                                    if (prompt.isNotEmpty()) {
-                                        viewModel.submitQuery(prompt)
-                                        inputQuery = ""
-                                    }
-                                },
-                                enabled = inputQuery.isNotBlank(),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = "Ask Vedic AI",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                },
+            )
         },
     ) { innerPadding ->
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            item(key = "mode_strip") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(VedicAiMode.entries, key = { it.name }) { mode ->
-                        FilterChip(
-                            selected = uiState.selectedMode == mode,
-                            onClick = { viewModel.selectMode(mode) },
-                            label = { Text(mode.shortLabel) },
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 820.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                if (uiState.statusBanner != null) {
+                    item(key = "status_banner") {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = uiState.statusBanner!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = viewModel::dismissStatusBanner) {
+                                    Text("Dismiss")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (!uiState.hasConfiguredBackend) {
+                    item(key = "setup_model_banner") {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = if (uiState.localOnlyAiMode) {
+                                        "Offline-Only Mode Active"
+                                    } else {
+                                        "Connect Your AI Provider"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                )
+                                Text(
+                                    text = "Add an API key for NVIDIA AI (NIM), Google Gemini, OpenAI, Anthropic, or connect Local Ollama / on-device LiteRT-LM. Your active model also powers Reader explanations and translations.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { showProviderModelSheet = true },
+                                        modifier = Modifier.testTag("ai_quick_configure_provider_cta"),
+                                    ) {
+                                        Text("Select Provider & Key")
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenAiSettings,
+                                        modifier = Modifier.testTag("ai_open_provider_settings_cta"),
+                                    ) {
+                                        Text("Full AI Settings")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.messages.isEmpty() && !uiState.isStreaming) {
+                    item(key = "welcome_canvas") {
+                        AiWelcomeCanvas(
+                            selectedMode = uiState.selectedMode,
+                            focusPassageUrn = uiState.focusPassageUrn,
+                            onSelectStarter = { starter ->
+                                viewModel.selectMode(starter.mode)
+                                viewModel.submitQuery(starter.prompt)
+                            },
+                            onOpenModes = { showModeSheet = true },
                         )
                     }
                 }
-            }
 
-            if (uiState.statusBanner != null) {
-                item(key = "status_banner") {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                    ) {
-                        Row(
+                items(uiState.messages, key = { it.id }) { msg ->
+                    if (msg.role.equals("USER", ignoreCase = true)) {
+                        ModernUserMessageBubble(
+                            content = msg.content,
+                            onCopy = { clipboard.setText(AnnotatedString(msg.content)) },
+                            onEditAndRetry = { inputQuery = msg.content },
+                        )
+                    } else {
+                        ModernAssistantReply(
+                            message = msg,
+                            targetNoteTitle = uiState.targetNoteTitleForSummaryPreview,
+                            showApplyToNote = uiState.targetNoteIdForSummaryPreview != null,
+                            onCitationClick = onOpenReader,
+                            onCopy = { clipboard.setText(AnnotatedString(msg.content)) },
+                            onShare = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, msg.content)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share Vedic AI Study Note"))
+                            },
+                            onBranch = { viewModel.branchFromMessage(msg.id) },
+                            onSaveToNotes = { viewModel.saveAssistantReplyAsNote(msg) },
+                            onAppendToExistingNote = if (uiState.availableNotes.isNotEmpty()) {
+                                { appendTargetMessage = msg }
+                            } else {
+                                null
+                            },
+                            onCreateFlashcards = { viewModel.createFlashcardsFromReply(msg) },
+                            onApplyToTargetNote = { viewModel.applyPreviewSummaryToTargetNote(msg.content) },
+                        )
+                    }
+                }
+
+                if (uiState.isStreaming) {
+                    item(key = "streaming_reply") {
+                        ModernStreamingReply(
+                            buffer = uiState.streamingBuffer,
+                            retrievedCount = uiState.streamingRetrievedRefs.size,
+                        )
+                    }
+                }
+
+                item(key = "bottom_spacer") {
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+    }
+
+    // Study Mode Selector Bottom Sheet (replaces cluttered 16-chip strip)
+    if (showModeSheet) {
+        ModalBottomSheet(onDismissRequest = { showModeSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Study Mode",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Tailor how Vedic AI grounds, explains, and structures responses across your scripture library.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(400.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                ) {
+                    items(VedicAiMode.entries, key = { it.name }) { mode ->
+                        val selected = mode == uiState.selectedMode
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            border = if (selected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                            } else {
+                                null
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    viewModel.selectMode(mode)
+                                    showModeSheet = false
+                                },
                         ) {
-                            Text(
-                                text = uiState.statusBanner!!,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = viewModel::dismissStatusBanner) {
-                                Text("Dismiss")
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = mode.displayName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = mode.systemDirective,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = "Selected mode",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-
-            if (uiState.messages.isEmpty() && !uiState.isStreaming) {
-                item(key = "starter_prompts") {
-                    VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Scripture-Grounded Research Assistant",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Active Mode: ${uiState.selectedMode.displayName}\n${uiState.selectedMode.systemDirective}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        val starters = listOf(
-                            "Explain Bhagavad Gita 2.47 for a student without attachment",
-                            "Break down Sanskrit words in BG 2.47",
-                            "Compare BG 2.47 and BG 18.66 on surrender vs duty",
-                        )
-                        starters.forEach { sample ->
-                            AssistChip(
-                                onClick = { inputQuery = sample },
-                                label = { Text(sample, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                modifier = Modifier.padding(bottom = 4.dp),
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { showProvidersSheet = true }) {
-                                Text("Configure Models / API Keys")
-                            }
-                            TextButton(onClick = onOpenSettings) {
-                                Text("Privacy Settings")
-                            }
-                        }
-                    }
-                }
-            }
-
-            items(uiState.messages, key = { it.id }) { msg ->
-                if (msg.role.equals("USER", ignoreCase = true)) {
-                    UserQueryBubble(content = msg.content)
-                } else {
-                    ResearchAnswerCard(
-                        message = msg,
-                        onCitationClick = onOpenReader,
-                        onBranch = { viewModel.branchFromMessage(msg.id) },
-                        onSaveToNotes = { viewModel.saveAssistantReplyAsNote(msg) },
-                        showApplyToNote = uiState.targetNoteIdForSummaryPreview != null,
-                        onApplyToTargetNote = { viewModel.applyPreviewSummaryToTargetNote(msg.content) },
-                    )
-                }
-            }
-
-            if (uiState.isStreaming) {
-                item(key = "streaming_card") {
-                    VedicSurfaceCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            ProvenanceBadge(ExplanationClassification.AI_GENERATED)
-                            Text(
-                                text = "Grounding in ${uiState.streamingRetrievedRefs.size} passage(s)…",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = uiState.streamingBuffer.ifBlank { "Synthesizing grounded response…" },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
+                Spacer(Modifier.height(14.dp))
             }
         }
     }
@@ -378,9 +571,9 @@ fun AiRouteScreen(
                 Text(
                     "Sending this question and retrieved scripture snippets to external provider '${consent.provider.displayName}' (${consent.provider.baseUrl})." +
                         if (consent.includesNotes) {
-                            "\n\nWARNING: 'Notes Included' is enabled, so matching personal study notes will also be included in the prompt."
+                            "\n\nNote: 'My Notes' is enabled, so matching personal study notes will also be included in the prompt."
                         } else {
-                            "\n\nPersonal notes are NOT included. You can switch to Local-Only AI (LiteRT-LM / Ollama) anytime."
+                            "\n\nPersonal notes are NOT included. You can switch to Local-Only AI anytime in Settings → Vedic AI."
                         },
                 )
             },
@@ -398,11 +591,22 @@ fun AiRouteScreen(
     }
 
     if (showHistorySheet) {
+        val filteredConvs = remember(uiState.conversations, historySearchQuery) {
+            val q = historySearchQuery.trim()
+            if (q.isEmpty()) {
+                uiState.conversations
+            } else {
+                uiState.conversations.filter {
+                    it.title.contains(q, ignoreCase = true) ||
+                        it.folderName?.contains(q, ignoreCase = true) == true
+                }
+            }
+        }
         ModalBottomSheet(onDismissRequest = { showHistorySheet = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
@@ -410,61 +614,227 @@ fun AiRouteScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Conversations & Folders", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    if (uiState.activeConversationId != null) {
-                        TextButton(onClick = { showFolderDialog = true }) {
-                            Icon(Icons.Outlined.Folder, contentDescription = null)
+                    Text("Threads", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (uiState.activeConversationId != null) {
+                            TextButton(onClick = { showFolderDialog = true }) {
+                                Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Folder")
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                viewModel.startNewConversation()
+                                showHistorySheet = false
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Set Folder")
+                            Text("New")
                         }
                     }
                 }
-                if (uiState.conversations.isEmpty()) {
+                OutlinedTextField(
+                    value = historySearchQuery,
+                    onValueChange = { historySearchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    placeholder = { Text("Search threads or folders") },
+                )
+                if (filteredConvs.isEmpty()) {
                     Text(
-                        "No saved threads yet. Start asking questions to organize folders or branch replies.",
+                        "No conversations yet. Start asking about any scripture.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp),
                     )
                 } else {
-                    uiState.conversations.forEach { conv ->
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.selectConversation(conv.id)
-                                    showHistorySheet = false
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(320.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(filteredConvs, key = { it.id }) { conv ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        viewModel.selectConversation(conv.id)
+                                        showHistorySheet = false
+                                    },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (conv.id == uiState.activeConversationId) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
                                 },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (conv.id == uiState.activeConversationId) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(conv.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    val sub = listOfNotNull(
-                                        conv.aiMode.shortLabel,
-                                        conv.folderName?.let { "Folder: $it" },
-                                        if (conv.parentConversationId != null) "Branched" else null,
-                                    ).joinToString(" · ")
-                                    Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                IconButton(onClick = { viewModel.deleteConversation(conv.id) }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete conversation")
+                                Row(
+                                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = conv.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        val sub = listOfNotNull(
+                                            conv.aiMode.shortLabel,
+                                            conv.folderName?.let { "Folder: $it" },
+                                            if (conv.parentConversationId != null) "Branched" else null,
+                                        ).joinToString(" · ")
+                                        Text(
+                                            text = sub,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(onClick = { viewModel.deleteConversation(conv.id) }) {
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete conversation")
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(14.dp))
             }
         }
+    }
+
+    if (showAttachNoteSheet) {
+        ModalBottomSheet(onDismissRequest = { showAttachNoteSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Attach Note Context", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (uiState.targetNoteIdForSummaryPreview != null) {
+                        TextButton(
+                            onClick = {
+                                viewModel.clearAttachedNote()
+                                showAttachNoteSheet = false
+                            },
+                        ) { Text("Clear") }
+                    }
+                }
+                if (uiState.availableNotes.isEmpty()) {
+                    Text(
+                        "No notes yet. Create a note in Vedic Notes to attach it here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    uiState.availableNotes.take(12).forEach { note ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    viewModel.attachNoteContext(note)
+                                    showAttachNoteSheet = false
+                                },
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = note.markdownBody,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+    val msgToAppend = appendTargetMessage
+    if (msgToAppend != null) {
+        ModalBottomSheet(onDismissRequest = { appendTargetMessage = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Append Reply to Note", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Choose a destination note. A version snapshot is always saved before appending.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                uiState.availableNotes.take(12).forEach { note ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                appendTargetMessage = null
+                                pendingAppendConfirmation = note to msgToAppend
+                            },
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = note.markdownBody,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+    pendingAppendConfirmation?.let { (note, msg) ->
+        AlertDialog(
+            onDismissRequest = { pendingAppendConfirmation = null },
+            title = { Text("Confirm Append to Note") },
+            text = {
+                Text("Append this reply to '${note.title}'? Existing content stays untouched and a revision snapshot is saved automatically.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.appendAssistantReplyToNote(note.id, msg)
+                        pendingAppendConfirmation = null
+                    },
+                ) { Text("Append") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAppendConfirmation = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (showFolderDialog) {
@@ -494,141 +864,157 @@ fun AiRouteScreen(
         )
     }
 
-    if (showProvidersSheet) {
-        AiProviderAndModelSheet(
+    if (showProviderModelSheet) {
+        AiQuickProviderAndModelSheet(
             uiState = uiState,
-            onDismiss = { showProvidersSheet = false },
+            onDismiss = { showProviderModelSheet = false },
             onSelectProvider = viewModel::selectProvider,
-            onSaveProviderProfile = viewModel::saveProviderProfile,
-            onTestProvider = viewModel::testProvider,
-            onRemoveApiKey = viewModel::removeApiKey,
-            onImportLiteRtModel = viewModel::importLiteRtModel,
-            onUpdateLocalModelBackend = viewModel::updateLocalModelBackend,
-            onDeleteLocalModel = viewModel::deleteLocalModel,
-            onToggleLocalOnlyMode = viewModel::setLocalOnlyAiMode,
+            onSelectModel = viewModel::selectModelForActiveProvider,
+            onFetchModels = viewModel::fetchModelsForDraft,
+            onSaveApiKeyAndModel = { provider, apiKey, modelId ->
+                viewModel.saveProviderProfile(
+                    providerId = provider.id,
+                    kind = provider.kind,
+                    displayName = provider.displayName,
+                    baseUrl = provider.baseUrl,
+                    defaultModel = modelId.ifBlank { provider.defaultModel },
+                    apiKey = apiKey.takeIf { it.isNotBlank() },
+                    activate = true,
+                )
+            },
+            onOpenFullSettings = {
+                showProviderModelSheet = false
+                onOpenAiSettings()
+            },
         )
     }
 }
 
 @Composable
-private fun UserQueryBubble(content: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+private fun AiWelcomeCanvas(
+    selectedMode: VedicAiMode,
+    focusPassageUrn: String?,
+    onSelectStarter: (VedicStarterPrompt) -> Unit,
+    onOpenModes: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 24.dp, bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.84f),
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+        // Dynamic App Logo Hero Emblem (syncs live with Settings -> App Icon)
+        Box(
+            modifier = Modifier
+                .size(74.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f),
+                        ),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = content,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            VedicDynamicAppLogo(
+                size = 62.dp,
+                shape = RoundedCornerShape(18.dp),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                borderWidth = 1.2.dp,
+                contentDescription = "Vedic AI logo",
             )
         }
-    }
-}
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ResearchAnswerCard(
-    message: AiMessageModel,
-    onCitationClick: (scriptureId: String, passageUrn: String) -> Unit,
-    onBranch: () -> Unit,
-    onSaveToNotes: () -> Unit,
-    showApplyToNote: Boolean,
-    onApplyToTargetNote: () -> Unit,
-) {
-    VedicSurfaceCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
         ) {
-            ProvenanceBadge(ExplanationClassification.AI_GENERATED)
-            Row {
-                IconButton(onClick = onBranch, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.ForkRight, contentDescription = "Branch from reply", modifier = Modifier.size(18.dp))
-                }
-                IconButton(onClick = onSaveToNotes, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save reply to Notes", modifier = Modifier.size(18.dp))
+            Text(
+                text = "What shall we study today?",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "Grounded in your offline Vedic scripture library with verified verse citations.",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (!focusPassageUrn.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "Focused on $focusPassageUrn",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = message.content,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
 
-        if (message.verifiedCitations.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "SOURCES (CORPUS VERIFIED)",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                message.verifiedCitations.forEach { citation ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onCitationClick(citation.scriptureId, citation.canonicalUrn) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+        // 2x2 Gemini / ChatGPT-style starter prompt cards
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DEFAULT_STARTERS.chunked(2).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowItems.forEach { starter ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable { onSelectStarter(starter) },
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.AutoMirrored.Outlined.MenuBook,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = citation.displayLabel,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Icon(
-                                        Icons.Outlined.Verified,
-                                        contentDescription = "Verified verse",
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
                                 Text(
-                                    text = citation.previewText,
+                                    text = starter.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = starter.subtitle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -638,13 +1024,623 @@ private fun ResearchAnswerCard(
             }
         }
 
-        if (showApplyToNote) {
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = onApplyToTargetNote,
-                modifier = Modifier.fillMaxWidth(),
+        // Subtle active mode pill
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onOpenModes),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Preview Approved: Apply TL;DR to Note")
+                Icon(
+                    imageVector = Icons.Outlined.Tune,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "Mode: ${selectedMode.displayName}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModernUserMessageBubble(
+    content: String,
+    onCopy: () -> Unit,
+    onEditAndRetry: () -> Unit,
+) {
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Surface(
+            modifier = Modifier.widthIn(max = 310.dp),
+            shape = RoundedCornerShape(
+                topStart = 22.dp,
+                topEnd = 22.dp,
+                bottomStart = 22.dp,
+                bottomEnd = 6.dp,
+            ),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Text(
+                text = content,
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(top = 2.dp),
+        ) {
+            IconButton(
+                onClick = {
+                    onCopy()
+                    copied = true
+                },
+                modifier = Modifier.size(30.dp),
+            ) {
+                Icon(
+                    imageVector = if (copied) Icons.Filled.Check else Icons.Outlined.ContentCopy,
+                    contentDescription = "Copy prompt",
+                    tint = if (copied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+            IconButton(
+                onClick = onEditAndRetry,
+                modifier = Modifier.size(30.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = "Edit and retry prompt",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModernAssistantReply(
+    message: AiMessageModel,
+    targetNoteTitle: String?,
+    showApplyToNote: Boolean,
+    onCitationClick: (scriptureId: String, passageUrn: String) -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onBranch: () -> Unit,
+    onSaveToNotes: () -> Unit,
+    onAppendToExistingNote: (() -> Unit)?,
+    onCreateFlashcards: () -> Unit,
+    onApplyToTargetNote: () -> Unit,
+) {
+    var showMoreActions by remember(message.id) { mutableStateOf(false) }
+    var copied by remember(message.id) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1800)
+            copied = false
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Minimal editorial attribution header (ChatGPT / Gemini style — no heavy card wrapper)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            VedicDynamicAppLogo(
+                size = 26.dp,
+                shape = CircleShape,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                contentDescription = "Vedic AI avatar",
+            )
+            Text(
+                text = "Vedic AI",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (message.verifiedCitations.isNotEmpty()) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Verified,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = "${message.verifiedCitations.size} verified",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Clean full-width editorial Markdown prose directly on the canvas
+        VedicMarkdownContent(
+            markdown = message.content,
+            textColor = MaterialTheme.colorScheme.onSurface,
+            accentColor = MaterialTheme.colorScheme.primary,
+            mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Sleek horizontal scrollable verified citation pills
+        if (message.verifiedCitations.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 2.dp),
+            ) {
+                items(message.verifiedCitations, key = { it.canonicalUrn }) { citation ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onCitationClick(citation.scriptureId, citation.canonicalUrn) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = citation.displayLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showApplyToNote) {
+            FilledTonalButton(
+                onClick = onApplyToTargetNote,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (!targetNoteTitle.isNullOrBlank()) {
+                        "Apply to '${targetNoteTitle.take(24)}'"
+                    } else {
+                        "Apply Summary to Attached Note"
+                    },
+                )
+            }
+        }
+
+        // Minimalist bottom action toolbar (ChatGPT / Gemini style)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            IconButton(
+                onClick = {
+                    onCopy()
+                    copied = true
+                },
+                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+            ) {
+                AnimatedContent(targetState = copied, label = "copy_state") { isCopied ->
+                    Icon(
+                        imageVector = if (isCopied) Icons.Filled.Check else Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy response",
+                        tint = if (isCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            IconButton(
+                onClick = onSaveToNotes,
+                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.BookmarkAdd,
+                    contentDescription = "Save to Notes",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            if (onAppendToExistingNote != null) {
+                IconButton(
+                    onClick = onAppendToExistingNote,
+                    modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
+                        contentDescription = "Append to existing note",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            IconButton(
+                onClick = onShare,
+                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = "Share response",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Box {
+                IconButton(
+                    onClick = { showMoreActions = true },
+                    modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreHoriz,
+                        contentDescription = "More response actions",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMoreActions,
+                    onDismissRequest = { showMoreActions = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Branch Conversation") },
+                        leadingIcon = { Icon(Icons.Outlined.ForkRight, contentDescription = null) },
+                        onClick = {
+                            showMoreActions = false
+                            onBranch()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Create Study Flashcards") },
+                        leadingIcon = { Icon(Icons.Outlined.School, contentDescription = null) },
+                        onClick = {
+                            showMoreActions = false
+                            onCreateFlashcards()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModernStreamingReply(
+    buffer: String,
+    retrievedCount: Int,
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "ai_thinking_pulse")
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "pulse_alpha",
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            VedicDynamicAppLogo(
+                size = 26.dp,
+                shape = CircleShape,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                modifier = Modifier.alpha(pulseAlpha),
+                contentDescription = "Vedic AI thinking",
+            )
+            Text(
+                text = when {
+                    buffer.isNotBlank() -> "Vedic AI"
+                    retrievedCount > 0 -> "Synthesizing from $retrievedCount passage(s)…"
+                    else -> "Searching sacred corpus…"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.alpha(if (buffer.isBlank()) pulseAlpha else 1f),
+            )
+        }
+
+        if (buffer.isNotBlank()) {
+            VedicMarkdownContent(
+                markdown = buffer,
+                textColor = MaterialTheme.colorScheme.onSurface,
+                accentColor = MaterialTheme.colorScheme.primary,
+                mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                isStreaming = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VedicAiComposerBar(
+    inputQuery: String,
+    onInputChange: (String) -> Unit,
+    isStreaming: Boolean,
+    selectedMode: VedicAiMode,
+    includePersonalNotes: Boolean,
+    attachedNoteTitle: String?,
+    focusPassageUrn: String?,
+    localOnlyAiMode: Boolean,
+    bottomClearance: androidx.compose.ui.unit.Dp,
+    onOpenModes: () -> Unit,
+    onToggleNotes: () -> Unit,
+    onOpenAttachNote: () -> Unit,
+    onClearFocusPassage: () -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onStopStreaming: () -> Unit,
+    onSend: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        MaterialTheme.colorScheme.surface,
+                    ),
+                ),
+            )
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = bottomClearance + 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Compact context chips row above the floating pill
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item(key = "mode_pill") {
+                ComposerCompactChip(
+                    label = selectedMode.shortLabel,
+                    selected = selectedMode != VedicAiMode.GENERAL_ASK,
+                    leadingIcon = Icons.Outlined.Tune,
+                    onClick = onOpenModes,
+                )
+            }
+            item(key = "notes_rag_pill") {
+                ComposerCompactChip(
+                    label = if (includePersonalNotes) "+ My Notes" else "Scriptures",
+                    selected = includePersonalNotes,
+                    onClick = onToggleNotes,
+                )
+            }
+            item(key = "attach_note_pill") {
+                ComposerCompactChip(
+                    label = attachedNoteTitle?.take(18) ?: "Attach Note",
+                    selected = attachedNoteTitle != null,
+                    leadingIcon = Icons.Outlined.AttachFile,
+                    onClick = onOpenAttachNote,
+                )
+            }
+            if (focusPassageUrn != null) {
+                item(key = "focus_urn_pill") {
+                    ComposerCompactChip(
+                        label = focusPassageUrn.substringAfter("vedic:"),
+                        selected = true,
+                        trailingIcon = Icons.Outlined.Close,
+                        onClick = onClearFocusPassage,
+                    )
+                }
+            }
+            if (localOnlyAiMode) {
+                item(key = "offline_lock_pill") {
+                    ComposerCompactChip(
+                        label = "Offline Lock",
+                        selected = true,
+                        leadingIcon = Icons.Outlined.WifiOff,
+                        onClick = onOpenAiSettings,
+                    )
+                }
+            }
+        }
+
+        // Sleek floating ChatGPT / Gemini pill input
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .sizeIn(minHeight = 40.dp)
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (inputQuery.isEmpty()) {
+                        Text(
+                            text = "Ask Vedic AI…",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        )
+                    }
+                    BasicTextField(
+                        value = inputQuery,
+                        onValueChange = onInputChange,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        maxLines = 5,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("ai_prompt_input"),
+                    )
+                }
+
+                if (isStreaming) {
+                    IconButton(
+                        onClick = onStopStreaming,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.errorContainer)
+                            .testTag("ai_stop_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Stop,
+                            contentDescription = "Stop generating",
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                } else {
+                    val canSend = inputQuery.isNotBlank()
+                    IconButton(
+                        onClick = onSend,
+                        enabled = canSend,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (canSend) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                            )
+                            .testTag("ai_send_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowUpward,
+                            contentDescription = "Ask Vedic AI",
+                            tint = if (canSend) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            },
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComposerCompactChip(
+    label: String,
+    selected: Boolean,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = BorderStroke(
+            1.dp,
+            if (selected) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            },
+        ),
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailingIcon != null) {
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(14.dp),
+                )
             }
         }
     }

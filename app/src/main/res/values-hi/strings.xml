@@ -5,6 +5,7 @@
     <string name="nav_home">मुखपृष्ठ</string>
     <string name="nav_library">ग्रंथागार</string>
     <string name="nav_search">खोजें</string>
+    <string name="nav_study">अध्ययन</string>
     <string name="nav_notes">टिप्पणी</string>
     <string name="nav_ai">वैदिक AI</string>
     <string name="section_daily_verse">आज का श्लोक</string>
@@ -21,7 +22,7 @@
     <string name="lock_subtitle">आगे बढ़ने के लिए बायोमेट्रिक या डिवाइस पिन सत्यापित करें।</string>
     <string name="lock_unlock">अनलॉक करें</string>
     <string name="widget_daily_verse_title">वैदिक दैनिक श्लोक</string>
-    <string name="widget_daily_verse_desc">आज का भगवद्गीता श्लोक और अनुवाद प्रदर्शित करता है</string>
+    <string name="widget_daily_verse_desc">आज का शास्त्र श्लोक और अनुवाद प्रदर्शित करता है</string>
     <string name="widget_streak_title">वैदिक पठन क्रम</string>
     <string name="widget_streak_desc">आपका अध्ययन क्रम और पूर्ण किए गए श्लोक दिखाता है</string>
 </resources>

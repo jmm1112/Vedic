@@ -22,9 +22,9 @@ enum class SettingsCategory(
 ) {
     APPEARANCE(
         title = "Appearance",
-        description = "Theme mode, AMOLED Dark & colour palettes",
+        description = "Theme mode, AMOLED Dark, palettes & Odia motifs",
         group = SettingsGroupSection.PERSONALISATION,
-        keywords = listOf("theme", "dark", "light", "system", "amoled", "black", "palette", "color", "colour", "material you", "accent", "hex"),
+        keywords = listOf("theme", "dark", "light", "system", "amoled", "black", "palette", "color", "colour", "material you", "accent", "hex", "mandala", "odia", "jhoti", "lotus"),
     ),
     DESIGN_NAVIGATION(
         title = "Design & Navigation",
@@ -40,15 +40,15 @@ enum class SettingsCategory(
     ),
     LANGUAGE_SCRIPT(
         title = "Language & Script",
-        description = "7-way app, script, translation & audio controls",
+        description = "7-way language controls & offline script coverage",
         group = SettingsGroupSection.READING_LANGUAGE,
-        keywords = listOf("language", "odia", "hindi", "english", "devanagari", "iast", "script", "transliteration", "translation", "audio"),
+        keywords = listOf("language", "odia", "hindi", "english", "devanagari", "iast", "script", "transliteration", "translation", "audio", "coverage", "support"),
     ),
     VEDIC_AI(
         title = "Vedic AI",
-        description = "Local-only offline mode, models & providers",
+        description = "Providers, API keys, LiteRT-LM, local servers & RAG",
         group = SettingsGroupSection.INTELLIGENCE_REMINDERS,
-        keywords = listOf("ai", "local", "offline", "ollama", "gemini", "litert", "model", "provider", "api key"),
+        keywords = listOf("ai", "local", "offline", "ollama", "llama.cpp", "gemini", "openai", "claude", "anthropic", "litert", "model", "provider", "api key", "temperature", "rag", "inference"),
     ),
     APP_ICON(
         title = "App Icon",
@@ -75,10 +75,10 @@ enum class SettingsCategory(
         keywords = listOf("privacy", "biometric", "fingerprint", "pin", "lock", "screenshot", "flag_secure", "security"),
     ),
     BACKUP_RESTORE(
-        title = "Backup & Restore",
-        description = "Export encrypted vaults, JSON & Markdown archives",
+        title = "Backup & Data Management",
+        description = "Export notes, bookmarks, study data, encrypted vault & storage",
         group = SettingsGroupSection.DATA_SECURITY,
-        keywords = listOf("backup", "restore", "export", "import", "vault", "vedicbackup", "json", "markdown", "notes"),
+        keywords = listOf("backup", "restore", "export", "import", "vault", "vedicbackup", "json", "markdown", "notes", "bookmarks", "highlights", "study", "vocabulary", "verify", "storage", "conversations"),
     ),
     ACCESSIBILITY(
         title = "Accessibility",
@@ -120,22 +120,28 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Theme Mode", "Follow System, Light, Dark", SettingsCategory.APPEARANCE, listOf("system", "light", "dark")),
         SettingsSearchEntry("AMOLED Dark", "Pure #000000 black surfaces in Dark mode", SettingsCategory.APPEARANCE, listOf("amoled", "black", "oled")),
         SettingsSearchEntry("Colour Palettes", "12 curated presets, Dynamic Color & Custom Seed", SettingsCategory.APPEARANCE, ThemePreset.entries.map { it.displayName }),
+        SettingsSearchEntry("Odia Mandala & Sacred Geometry", "Toggle decorative Jhoti, Lotus, Temple & Manuscript motifs", SettingsCategory.APPEARANCE, listOf("mandala", "odia", "jhoti", "lotus", "background", "motif")),
         SettingsSearchEntry("Design Engine", "Material 3 Expressive, Liquid Glass & Frosted Glass", SettingsCategory.DESIGN_NAVIGATION, listOf("m3e", "liquid", "frosted", "glass", "blur")),
         SettingsSearchEntry("Modern Navigation Bar", "Use a floating pill-shaped navigation bar with fluid animations.", SettingsCategory.DESIGN_NAVIGATION, listOf("classic", "modern", "pill", "floating", "navigation")),
         SettingsSearchEntry("Hide Navigation Bar on Scroll", "Glides floating pill away while scrolling down", SettingsCategory.DESIGN_NAVIGATION, listOf("hide", "scroll", "floating")),
         SettingsSearchEntry("Selected Tab Label Beside Icon", "Expand selected pill tab to display icon and label side-by-side", SettingsCategory.DESIGN_NAVIGATION, listOf("label", "beside", "pill")),
         SettingsSearchEntry("Reading Paper Theme", "Paper White, Warm Parchment, Sepia, Slate, AMOLED Ink", SettingsCategory.READING_PREFERENCES, listOf("paper", "parchment", "sepia", "slate")),
         SettingsSearchEntry("Sanskrit & Translation Font Size", "Global reader text scale & line spacing", SettingsCategory.READING_PREFERENCES, listOf("font", "size", "typography", "spacing", "serif")),
-        SettingsSearchEntry("7-Way Language & Script Controls", "App UI language, Devanagari/Odia/IAST scripts & audio", SettingsCategory.LANGUAGE_SCRIPT, ScriptOption.entries.map { it.displayName } + listOf("odia", "hindi", "english")),
+        SettingsSearchEntry("Language & Script Support", "7-way language controls, 11-script preview & offline coverage status", SettingsCategory.LANGUAGE_SCRIPT, ScriptOption.entries.map { it.displayName } + listOf("odia", "hindi", "english", "coverage")),
         SettingsSearchEntry("Local-Only Offline AI Mode", "Block remote AI calls and run exclusively offline", SettingsCategory.VEDIC_AI, listOf("offline", "local", "privacy")),
-        SettingsSearchEntry("AI Providers & LiteRT Models", "Manage Ollama, OpenAI-compatible, Gemini & on-device models", SettingsCategory.VEDIC_AI, listOf("ollama", "gemini", "model", "provider")),
+        SettingsSearchEntry("AI Providers & API Keys", "Configure Gemini, OpenAI-compatible, Claude & Tink-encrypted keys", SettingsCategory.VEDIC_AI, listOf("gemini", "openai", "claude", "api key", "provider")),
+        SettingsSearchEntry("Local Servers (Ollama / llama.cpp)", "Connect to localhost or LAN inference servers", SettingsCategory.VEDIC_AI, listOf("ollama", "llama.cpp", "lan", "server", "local")),
+        SettingsSearchEntry("On-Device LiteRT-LM Models", "Import, load/unload, switch CPU/GPU & inspect device RAM", SettingsCategory.VEDIC_AI, listOf("litert", "model", "on-device", "gpu", "cpu", "ram")),
+        SettingsSearchEntry("AI Inference & RAG Settings", "Temperature, Top-P, context length, citation verification & chat history", SettingsCategory.VEDIC_AI, listOf("temperature", "top-p", "context", "rag", "citations", "clear chat")),
         SettingsSearchEntry("Launcher App Icon", "Switch between 10 adaptive launcher icons", SettingsCategory.APP_ICON, listOf("icon", "launcher", "adaptive")),
-        SettingsSearchEntry("Daily Verse Reminder", "Schedule daily Bhagavad Gita study notifications", SettingsCategory.NOTIFICATIONS_WIDGETS, listOf("notification", "reminder", "daily")),
+        SettingsSearchEntry("Daily Verse Reminder", "Schedule daily scripture study notifications", SettingsCategory.NOTIFICATIONS_WIDGETS, listOf("notification", "reminder", "daily")),
         SettingsSearchEntry("Home Screen Widgets", "Refresh Daily Verse and Reading Streak widgets", SettingsCategory.NOTIFICATIONS_WIDGETS, listOf("widget", "glance", "streak")),
         SettingsSearchEntry("Offline Content Packs & Cache", "Install verified .vpack editions and clear temporary cache", SettingsCategory.DOWNLOADS_STORAGE, listOf("pack", "download", "cache", "storage")),
         SettingsSearchEntry("Biometric App Lock", "Require fingerprint or device PIN on launch", SettingsCategory.PRIVACY_SECURITY, listOf("biometric", "lock", "fingerprint", "pin")),
         SettingsSearchEntry("Screen Capture Protection", "Enable FLAG_SECURE screenshot & recents privacy shield", SettingsCategory.PRIVACY_SECURITY, listOf("screenshot", "capture", "flag_secure")),
-        SettingsSearchEntry("Notes Vault Backup & Restore", "Export AES-256-GCM .vedicbackup, JSON, Markdown ZIP or HTML", SettingsCategory.BACKUP_RESTORE, listOf("backup", "export", "import", "vault", "notes")),
+        SettingsSearchEntry("Encrypted Vault Backup & Restore", "Create, verify & restore AES-256-GCM .vedicbackup archives", SettingsCategory.BACKUP_RESTORE, listOf("backup", "restore", "vault", "vedicbackup", "verify", "encrypted")),
+        SettingsSearchEntry("Export Notes, Bookmarks & Study Data", "Export Notes, Bookmarks, Highlights, Vocabulary & AI chats", SettingsCategory.BACKUP_RESTORE, listOf("export", "notes", "bookmarks", "highlights", "study", "vocabulary", "json", "markdown", "html")),
+        SettingsSearchEntry("Storage Usage Overview", "Inspect corpus DB, user vault, local models & cache footprint", SettingsCategory.BACKUP_RESTORE, listOf("storage", "usage", "size", "database", "disk")),
         SettingsSearchEntry("Animation Intensity", "Full, Subtle or Reduced motion", SettingsCategory.ACCESSIBILITY, AnimationIntensity.entries.map { it.name }),
         SettingsSearchEntry("Reduce Transparency", "Force opaque high-contrast Material 3 Expressive surfaces", SettingsCategory.ACCESSIBILITY, listOf("transparency", "contrast", "glass")),
         SettingsSearchEntry("Open-Source Licences & Provenance", "View verified text editions & software notices", SettingsCategory.LICENCES_PROVENANCE, listOf("license", "licence", "oss", "provenance")),
@@ -174,7 +180,7 @@ fun SettingsCategory.summaryFor(uiState: SettingsUiState, appMetadata: SettingsA
         "$uiLang · ${script.displayName}"
     }
     SettingsCategory.VEDIC_AI ->
-        if (uiState.localOnlyAiMode) "Local-Only offline mode" else "Offline + configured providers"
+        if (uiState.localOnlyAiMode) "Local-Only offline mode" else "Providers, API keys, LiteRT-LM & RAG"
     SettingsCategory.APP_ICON -> uiState.themeConfig.selectedAppIcon.displayName
     SettingsCategory.NOTIFICATIONS_WIDGETS ->
         if (uiState.dailyVerseReminderEnabled) "Daily reminder active · 2 Glance widgets" else "Reminder off · 2 Glance widgets"
@@ -186,7 +192,7 @@ fun SettingsCategory.summaryFor(uiState: SettingsUiState, appMetadata: SettingsA
         uiState.securityConfig.screenCaptureLockEnabled -> "Screen capture protected"
         else -> "Biometric & screen protection off"
     }
-    SettingsCategory.BACKUP_RESTORE -> "JSON, Markdown ZIP, HTML & encrypted vault"
+    SettingsCategory.BACKUP_RESTORE -> "Encrypted vault, granular exports, verification & storage"
     SettingsCategory.ACCESSIBILITY -> buildString {
         append("Motion: ${uiState.themeConfig.animationIntensity.name.lowercase().replaceFirstChar { it.uppercase() }}")
         if (uiState.themeConfig.reduceTransparency) append(" · Opaque mode")

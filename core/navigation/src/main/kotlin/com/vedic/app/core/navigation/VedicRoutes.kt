@@ -1,13 +1,11 @@
 package com.vedic.app.core.navigation
 
-import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-typealias EntryProviderInstaller = EntryProviderScope<NavKey>.() -> Unit
-
 /**
- * Five primary top-level destinations of Vedic.
+ * Top-level bottom navigation destinations for Vedic:
+ * Home | Library | Study | Notes | AI
  */
 @Serializable
 sealed interface VedicTopLevelRoute : NavKey {
@@ -18,7 +16,7 @@ sealed interface VedicTopLevelRoute : NavKey {
     data object Library : VedicTopLevelRoute
 
     @Serializable
-    data object Search : VedicTopLevelRoute
+    data object Study : VedicTopLevelRoute
 
     @Serializable
     data object Notes : VedicTopLevelRoute
@@ -27,14 +25,36 @@ sealed interface VedicTopLevelRoute : NavKey {
     data object Ai : VedicTopLevelRoute
 }
 
+/**
+ * Unified Search destination launched from the top-right header Search action
+ * across Home, Library, Study, Notes, and AI.
+ */
 @Serializable
-data class ScriptureDetailsRoute(val scriptureId: String) : NavKey
+data class SearchRoute(
+    val initialQuery: String? = null,
+    val initialScriptureId: String? = null,
+) : NavKey
+
+@Serializable
+data class ScriptureDetailsRoute(
+    val scriptureId: String,
+    val initialSectionId: String? = null,
+) : NavKey
 
 @Serializable
 data class ReaderRoute(
     val scriptureId: String,
     val passageUrn: String? = null,
 ) : NavKey
+
+@Serializable
+data class NoteEditorRoute(
+    val noteId: String? = null,
+    val initialPassageUrn: String? = null,
+) : NavKey
+
+@Serializable
+data object LearningRoute : NavKey
 
 @Serializable
 data object SettingsRoute : NavKey
@@ -77,15 +97,6 @@ data object SettingsAboutRoute : NavKey
 
 @Serializable
 data object SettingsLicencesProvenanceRoute : NavKey
-
-@Serializable
-data class NoteEditorRoute(
-    val noteId: String? = null,
-    val initialPassageUrn: String? = null,
-) : NavKey
-
-@Serializable
-data object LearningRoute : NavKey
 
 @Serializable
 data object OssLicensesRoute : NavKey

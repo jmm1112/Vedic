@@ -36,7 +36,7 @@ class ScriptureRagRetriever @Inject constructor(
 
         inlineRefRegex.findAll(query).forEach { match ->
             val ref = "${match.groupValues[1].toInt()}.${match.groupValues[2].toInt()}"
-            corpusDao.getVerseByCanonicalRef("bhagavad-gita", ref)?.let { verse ->
+            corpusDao.getVersesByCanonicalRefAnyScripture(ref).forEach { verse ->
                 candidateVerses.putIfAbsent(verse.passageUrn, verse to 0.96)
             }
         }

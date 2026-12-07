@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.aboutlibraries.android)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -12,8 +13,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vedic.app"
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 2
+        versionName = "0.2.0-alpha"
     }
 
     buildTypes {
@@ -86,6 +87,10 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.aboutlibraries.compose.m3)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.recaptcha)
+    implementation(libs.firebase.appcheck.debug)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
@@ -103,4 +108,14 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.compose.ui.test.junit4)
+}
+
+tasks.matching { it.name.startsWith("prepareLibraryDefinitions") }.configureEach {
+    val rawDirs = listOf(
+        layout.buildDirectory.dir("generated/aboutLibraries/debug/res/raw"),
+        layout.buildDirectory.dir("generated/aboutLibraries/release/res/raw"),
+    )
+    doFirst {
+        rawDirs.forEach { it.get().asFile.mkdirs() }
+    }
 }

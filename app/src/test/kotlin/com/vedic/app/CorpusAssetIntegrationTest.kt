@@ -7,12 +7,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.database.VedicCorpusDatabase
 import com.vedic.app.core.database.VedicUserDatabase
+import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.data.scripture.BundledCorpusBootstrapper
 import com.vedic.app.data.scripture.ContentPackInstaller
+import com.vedic.app.data.scripture.CorpusBootstrapState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,19 +25,24 @@ import org.junit.runner.RunWith
 class CorpusAssetIntegrationTest {
 
     private lateinit var db: VedicCorpusDatabase
+    private var hasBundledCorpusAsset: Boolean = false
 
     @Before
     fun setup() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.deleteDatabase("vedic_asset_verify.db")
-        db = Room.databaseBuilder(
+        hasBundledCorpusAsset = runCatching {
+            context.assets.open("vedic_corpus.db").use { true }
+        }.getOrDefault(false)
+        val builder = Room.databaseBuilder(
             context,
             VedicCorpusDatabase::class.java,
             "vedic_asset_verify.db",
-        )
-            .createFromAsset("vedic_corpus.db")
-            .allowMainThreadQueries()
-            .build()
+        ).allowMainThreadQueries()
+        if (hasBundledCorpusAsset) {
+            builder.createFromAsset("vedic_corpus.db")
+        }
+        db = builder.build()
     }
 
     @After
@@ -44,6 +53,7 @@ class CorpusAssetIntegrationTest {
 
     @Test
     fun bundledSqliteAssetOpensInRoomWithAll701GitaVersesAndFts() = runTest {
+        assumeTrue("vedic_corpus.db binary asset not present in workspace snapshot", hasBundledCorpusAsset)
         val dao = db.corpusDao()
         val scriptures = dao.observeAllScriptures().first()
         assertThat(scriptures.map { it.id }).containsExactly("bhagavad-gita")
@@ -101,15 +111,115 @@ class CorpusAssetIntegrationTest {
 
             val installedIds = db.corpusDao().observeAllScriptures().first().map { it.id }
             assertThat(installedIds).containsAtLeast(
-                "bhagavad-gita",
                 "principal-upanishads",
                 "ashtavakra-gita",
                 "samaveda-griffith",
             )
+            if (hasBundledCorpusAsset) {
+                assertThat(installedIds).contains("bhagavad-gita")
+            }
 
             val svHits = db.corpusDao().searchVersesFtsInScripture("Agni", "samaveda-griffith", 10)
             assertThat(svHits).isNotEmpty()
         } finally {
+            userDb.close()
+        }
+    }
+
+    @Test
+    fun bundledCorpusBootstrapperInstallsOfflinePacksIdempotently() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val userDb = Room.inMemoryDatabaseBuilder(context, VedicUserDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val installer = ContentPackInstaller(
+                context = context,
+                corpusDb = db,
+                corpusDao = db.corpusDao(),
+                userDao = userDb.userKnowledgeDao(),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+            val bootstrapper = BundledCorpusBootstrapper(
+                packInstaller = installer,
+                corpusDao = db.corpusDao(),
+                settingsStore = VedicSettingsStore(context),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+
+            // Verify catalog has 21 verified bundled offline packs (including Bhagavad Gita + expanded archives)
+            val catalog = installer.loadCatalog()
+            assertThat(catalog).hasSize(21)
+            assertThat(catalog.first().scriptureId).isEqualTo("bhagavad-gita")
+            assertThat(catalog.map { it.scriptureId }).containsAtLeast(
+                "valmiki-ramayana",
+                "patanjali-yoga-sutras",
+                "manu-smriti-contextual",
+                "parashara-smriti",
+                "devi-mahatmyam",
+                "markandeya-purana",
+                "bhagavata-purana",
+                "charaka-samhita",
+                "yoga-vasishtha",
+                "rigveda",
+                "yajurveda",
+                "atharvaveda",
+                "ramopakhyana",
+            )
+
+            // Pre-install lightweight packs including newly added Yoga Sutras and Devi Mahatmyam
+            installer.installBundledAssetPack("principal-upanishads", markAsBundled = true).getOrThrow()
+            installer.installBundledAssetPack("patanjali-yoga-sutras", markAsBundled = true).getOrThrow()
+            installer.installBundledAssetPack("devi-mahatmyam", markAsBundled = true).getOrThrow()
+            val afterInstalls = db.corpusDao().getAllScripturesOnce().map { it.id }
+            assertThat(afterInstalls).containsAtLeast(
+                "bhagavad-gita",
+                "principal-upanishads",
+                "patanjali-yoga-sutras",
+                "devi-mahatmyam",
+            )
+
+            // Verify idempotent bootstrap state transitions cleanly
+            assertThat(bootstrapper.state.value).isEqualTo(CorpusBootstrapState.Idle)
+        } finally {
+            userDb.close()
+        }
+    }
+
+    @Test
+    fun bhagavadGitaVpackRestoresAll701VersesIntoExistingEmptyDatabase() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val emptyCorpusDb = Room.inMemoryDatabaseBuilder(context, VedicCorpusDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val userDb = Room.inMemoryDatabaseBuilder(context, VedicUserDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val installer = ContentPackInstaller(
+                context = context,
+                corpusDb = emptyCorpusDb,
+                corpusDao = emptyCorpusDb.corpusDao(),
+                userDao = userDb.userKnowledgeDao(),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+            val res = installer.installBundledAssetPack("bhagavad-gita", markAsBundled = true).getOrThrow()
+            assertThat(res.scriptureId).isEqualTo("bhagavad-gita")
+            assertThat(res.verseCount).isEqualTo(701)
+
+            val gita = emptyCorpusDb.corpusDao().observeScriptureById("bhagavad-gita").first()
+            assertThat(gita).isNotNull()
+            assertThat(gita!!.totalVerses).isEqualTo(701)
+
+            val sections = emptyCorpusDb.corpusDao().observeSections("bg-701").first()
+            assertThat(sections).hasSize(18)
+
+            val bg247 = emptyCorpusDb.corpusDao().getVerseByUrn("vedic:bg:2.47")
+            assertThat(bg247).isNotNull()
+            assertThat(bg247!!.originalText).contains("कर्मण्येवाधिकारस्ते")
+            assertThat(emptyCorpusDb.corpusDao().getTranslationsForVerse("vedic:bg:2.47")).hasSize(2)
+        } finally {
+            emptyCorpusDb.close()
             userDb.close()
         }
     }

@@ -249,11 +249,13 @@ class OfflineNotesRepository @Inject constructor(
         isPinned: Boolean,
         saveVersionSnapshot: Boolean,
         changeOrigin: String,
+        colorToken: String?,
     ): String = withContext(ioDispatcher) {
         val now = System.currentTimeMillis()
         val id = noteId ?: "note-${UUID.randomUUID()}"
         val existing = userDao.getNoteById(id)
-        val cleanTitle = title.trim().ifBlank { "Untitled Study Note" }
+        val cleanTitle = title.trim().ifBlank { "Untitled Note" }
+        val resolvedColor = colorToken ?: existing?.colorToken ?: "DEFAULT"
 
         userDao.upsertNote(
             NoteEntity(
@@ -267,6 +269,7 @@ class OfflineNotesRepository @Inject constructor(
                 deletedAtEpochMs = existing?.deletedAtEpochMs,
                 createdAtEpochMs = existing?.createdAtEpochMs ?: now,
                 updatedAtEpochMs = now,
+                colorToken = resolvedColor,
             ),
         )
 
@@ -324,20 +327,23 @@ class OfflineNotesRepository @Inject constructor(
 
         urns.filter { it !in existingAnchorUrns }.forEach { urn ->
             val verse = corpusDao.getVerseByUrn(urn)
+            val scripture = verse?.scriptureId?.let { corpusDao.observeScriptureById(it).first() }
             val quote = verse?.originalText ?: urn
             val anchorId = "anc-${UUID.randomUUID()}"
+            val inferredScriptureId = verse?.scriptureId
+                ?: urn.removePrefix("vedic:").substringBefore(':', "unknown")
             userDao.insertAnchor(
                 AnnotationAnchorEntity(
                     id = anchorId,
                     targetKind = AnnotationTargetKind.VERSE.name,
-                    scriptureId = verse?.scriptureId ?: "bhagavad-gita",
-                    editionId = verse?.editionId ?: "bg-701",
-                    sectionId = verse?.sectionId ?: "bg-701:ch:1",
+                    scriptureId = inferredScriptureId,
+                    editionId = verse?.editionId ?: "$inferredScriptureId-primary",
+                    sectionId = verse?.sectionId ?: "$inferredScriptureId:sec:1",
                     passageUrn = urn,
                     endPassageUrn = null,
                     lineNumber = null,
-                    languageCode = "sa",
-                    scriptCode = "Deva",
+                    languageCode = scripture?.primaryLanguageCode ?: "sa",
+                    scriptCode = scripture?.primaryScriptCode ?: "Deva",
                     translationId = null,
                     translatorId = null,
                     commentaryId = null,
@@ -377,6 +383,93 @@ class OfflineNotesRepository @Inject constructor(
     override suspend fun togglePin(noteId: String) = withContext(ioDispatcher) {
         val note = userDao.getNoteById(noteId) ?: return@withContext
         userDao.upsertNote(note.copy(isPinned = !note.isPinned, updatedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    override suspend fun toggleArchive(noteId: String) = withContext(ioDispatcher) {
+        val note = userDao.getNoteById(noteId) ?: return@withContext
+        userDao.upsertNote(note.copy(isArchived = !note.isArchived, updatedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    override suspend fun updateNoteColor(noteId: String, colorToken: String) = withContext(ioDispatcher) {
+        val note = userDao.getNoteById(noteId) ?: return@withContext
+        userDao.upsertNote(note.copy(colorToken = colorToken, updatedAtEpochMs = System.currentTimeMillis()))
+    }
+
+    override suspend fun toggleChecklistLine(noteId: String, lineIndex: Int) = withContext(ioDispatcher) {
+        val note = userDao.getNoteById(noteId) ?: return@withContext
+        val lines = note.markdownBody.split("\n").toMutableList()
+        if (lineIndex !in lines.indices) return@withContext
+        val line = lines[lineIndex]
+        val uncheckedRegex = Regex("^(\\s*[-*]\\s+)\\[ \\](.*)$")
+        val checkedRegex = Regex("^(\\s*[-*]\\s+)\\[[xX]\\](.*)$")
+        val updated = when {
+            uncheckedRegex.matches(line) -> uncheckedRegex.replace(line, "$1[x]$2")
+            checkedRegex.matches(line) -> checkedRegex.replace(line, "$1[ ]$2")
+            else -> return@withContext
+        }
+        lines[lineIndex] = updated
+        userDao.upsertNote(
+            note.copy(
+                markdownBody = lines.joinToString("\n"),
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    override suspend fun duplicateNote(noteId: String): String? {
+        val existing = getNoteById(noteId) ?: return null
+        val copyTitle = if (existing.title.endsWith("(Copy)")) {
+            existing.title
+        } else {
+            "${existing.title} (Copy)"
+        }
+        return saveNote(
+            noteId = null,
+            title = copyTitle,
+            markdownBody = existing.markdownBody,
+            aiAssistedSummary = existing.aiAssistedSummary,
+            notebookId = existing.notebookId,
+            tags = existing.tags.map { it.name },
+            isPinned = false,
+            saveVersionSnapshot = true,
+            changeOrigin = "USER",
+            colorToken = existing.colorToken,
+        )
+    }
+
+    override suspend fun createQuickChecklistNote(): String =
+        saveNote(
+            noteId = null,
+            title = "",
+            markdownBody = "- [ ] ",
+            isPinned = false,
+            saveVersionSnapshot = false,
+            changeOrigin = "USER",
+            colorToken = "DEFAULT",
+        )
+
+    override suspend fun appendToNote(
+        noteId: String,
+        markdownToAppend: String,
+        changeOrigin: String,
+    ) {
+        val existing = getNoteById(noteId) ?: return
+        val combinedBody = buildString {
+            append(existing.markdownBody.trimEnd())
+            if (isNotEmpty()) append("\n\n---\n\n")
+            append(markdownToAppend.trim())
+        }
+        saveNote(
+            noteId = existing.id,
+            title = existing.title,
+            markdownBody = combinedBody,
+            aiAssistedSummary = existing.aiAssistedSummary,
+            notebookId = existing.notebookId,
+            tags = existing.tags.map { it.name },
+            isPinned = existing.isPinned,
+            saveVersionSnapshot = true,
+            changeOrigin = changeOrigin,
+        )
     }
 
     override suspend fun moveToTrash(noteId: String) = withContext(ioDispatcher) {
@@ -554,7 +647,7 @@ class OfflineNotesRepository @Inject constructor(
                 BackupNotebook(it.id, it.parentFolderId, it.title, it.colorToken, it.isArchived, it.deletedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs)
             },
             notes = notes.map {
-                BackupNote(it.id, it.notebookId, it.title, it.markdownBody, it.aiAssistedSummary, it.isPinned, it.isArchived, it.deletedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs)
+                BackupNote(it.id, it.notebookId, it.title, it.markdownBody, it.aiAssistedSummary, it.isPinned, it.isArchived, it.deletedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs, it.colorToken)
             },
             tags = tags.map { BackupTag(it.id, it.name, it.colorToken) },
             noteTags = noteTags.map { BackupNoteTag(it.noteId, it.tagId) },
@@ -602,6 +695,7 @@ class OfflineNotesRepository @Inject constructor(
                 NoteEntity(
                     it.id, it.notebookId, it.title, it.markdownBody, it.aiAssistedSummary,
                     it.isPinned, it.isArchived, it.deletedAtEpochMs, it.createdAtEpochMs, it.updatedAtEpochMs,
+                    it.colorToken,
                 ),
             )
         }
@@ -611,6 +705,15 @@ class OfflineNotesRepository @Inject constructor(
         payload.highlights.forEach { userDao.insertHighlight(HighlightEntity(it.id, it.anchorId, it.colorToken, it.style, it.createdAtEpochMs, it.updatedAtEpochMs)) }
         payload.bookmarks.forEach { userDao.insertBookmark(BookmarkEntity(it.id, it.anchorId, it.title, it.category, it.createdAtEpochMs)) }
         payload.collections.forEach { userDao.upsertCollection(CollectionEntity(it.id, it.title, it.description, it.ruleJson, it.isSmart, it.createdAtEpochMs)) }
+    }
+
+    override suspend fun verifyEncryptedBackup(
+        encryptedBytes: ByteArray,
+        passphrase: CharArray,
+        sandboxRoot: File,
+    ): BackupVerificationSummary = withContext(ioDispatcher) {
+        val payload = NotesBackupSerializer.decodeEncryptedBackup(encryptedBytes, passphrase, sandboxRoot)
+        NotesBackupSerializer.summarize(payload, isEncrypted = true)
     }
 
     override suspend fun importEncryptedBackup(
@@ -640,6 +743,7 @@ class OfflineNotesRepository @Inject constructor(
             .mapNotNull { bundle.anchorsById[it]?.toModel() },
         outgoingNoteIds = bundle.outgoingBySource[id].orEmpty(),
         incomingBacklinkNoteIds = bundle.incomingByTarget[id].orEmpty(),
+        colorToken = colorToken,
     )
 
     private fun AnnotationAnchorEntity.toModel(): AnchorDetailModel = AnchorDetailModel(

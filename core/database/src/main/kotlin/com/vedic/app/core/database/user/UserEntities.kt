@@ -138,6 +138,7 @@ data class NoteEntity(
     @ColumnInfo(name = "deleted_at_epoch_ms") val deletedAtEpochMs: Long? = null,
     @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
     @ColumnInfo(name = "updated_at_epoch_ms") val updatedAtEpochMs: Long,
+    @ColumnInfo(name = "color_token", defaultValue = "'DEFAULT'") val colorToken: String = "DEFAULT",
 )
 
 @Fts4(contentEntity = NoteEntity::class)

@@ -104,25 +104,11 @@ enum class AiProviderKind(
     val defaultModel: String,
     val requiresApiKey: Boolean,
 ) {
-    LITERT_LM(
-        displayName = "On-Device LiteRT-LM",
-        isLocal = true,
-        defaultBaseUrl = "local://litert-lm",
-        defaultModel = "unconfigured",
-        requiresApiKey = false,
-    ),
-    OLLAMA(
-        displayName = "Ollama (Local / LAN)",
-        isLocal = true,
-        defaultBaseUrl = "http://127.0.0.1:11434",
-        defaultModel = "gemma3:4b",
-        requiresApiKey = false,
-    ),
-    OPENAI_COMPATIBLE(
-        displayName = "OpenAI / Compatible API",
+    NVIDIA(
+        displayName = "NVIDIA AI (NIM)",
         isLocal = false,
-        defaultBaseUrl = "https://api.openai.com/v1",
-        defaultModel = "gpt-4o-mini",
+        defaultBaseUrl = "https://integrate.nvidia.com/v1",
+        defaultModel = "meta/llama-3.3-70b-instruct",
         requiresApiKey = true,
     ),
     GEMINI(
@@ -132,6 +118,13 @@ enum class AiProviderKind(
         defaultModel = "gemini-2.5-flash",
         requiresApiKey = true,
     ),
+    OPENAI_COMPATIBLE(
+        displayName = "OpenAI / Compatible API",
+        isLocal = false,
+        defaultBaseUrl = "https://api.openai.com/v1",
+        defaultModel = "gpt-4o-mini",
+        requiresApiKey = true,
+    ),
     ANTHROPIC(
         displayName = "Anthropic Claude",
         isLocal = false,
@@ -139,7 +132,30 @@ enum class AiProviderKind(
         defaultModel = "claude-sonnet-4-20250514",
         requiresApiKey = true,
     ),
+    OLLAMA(
+        displayName = "Ollama (Local / LAN)",
+        isLocal = true,
+        defaultBaseUrl = "http://127.0.0.1:11434",
+        defaultModel = "gemma3:4b",
+        requiresApiKey = false,
+    ),
+    LITERT_LM(
+        displayName = "On-Device LiteRT-LM",
+        isLocal = true,
+        defaultBaseUrl = "local://litert-lm",
+        defaultModel = "unconfigured",
+        requiresApiKey = false,
+    ),
 }
+
+data class StructuredVerseInsight(
+    val simpleExplanation: String,
+    val realLifeApplication: String,
+    val keyPhilosophicalThemes: String,
+    val sectionNarrativeContext: String,
+    val historicalTextualContext: String,
+    val translatedText: String? = null,
+)
 
 enum class LiteRtBackendPreference {
     CPU,

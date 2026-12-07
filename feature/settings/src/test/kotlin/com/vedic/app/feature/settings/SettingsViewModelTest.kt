@@ -10,14 +10,26 @@ import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.DecorativeMandalaStyle
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.NavigationBarStyle
+import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.data.scripture.CorpusSearchHit
+import com.vedic.app.data.scripture.DailyVerseSnapshot
+import com.vedic.app.data.scripture.LibraryRoadmapCatalogItem
+import com.vedic.app.data.scripture.PassageStudyModel
+import com.vedic.app.data.scripture.ReadingStatsSummary
+import com.vedic.app.data.scripture.ScriptureDetailModel
+import com.vedic.app.data.scripture.ScriptureRepository
+import com.vedic.app.data.scripture.SectionSummaryModel
 import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -44,13 +56,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun updatingDesignStylePaletteIconAndSecurityPersistsCleanly() = runBlocking {
+    fun updatingDesignStylePaletteMandalaIconAndSecurityPersistsCleanly() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
         val store = VedicSettingsStore(context)
         val iconManager = AndroidAppIconManager(context)
         val widgetCoordinator = WidgetAndReminderCoordinator(context)
-        val vm = SettingsViewModel(store, iconManager, widgetCoordinator)
+        val vm = SettingsViewModel(store, iconManager, widgetCoordinator, FakeSettingsScriptureRepository())
 
         vm.selectDesignStyle(DesignStyle.LIQUID_GLASS)
         vm.selectNavigationBarStyle(NavigationBarStyle.MODERN)
@@ -58,6 +70,8 @@ class SettingsViewModelTest {
         vm.setNavBarSelectedLabelBesideIcon(true)
         vm.selectAppearanceMode(AppearanceMode.DARK)
         vm.setAmoledDarkEnabled(true)
+        vm.setDecorativeMandalaEnabled(false)
+        vm.setDecorativeMandalaStyle(DecorativeMandalaStyle.TEMPLE_GEOMETRY)
         assertThat(vm.setCustomSeedHex("#3B82F6")).isTrue()
         assertThat(vm.setCustomSeedHex("invalid")).isFalse()
         vm.setAnimationIntensity(AnimationIntensity.REDUCED)
@@ -74,13 +88,15 @@ class SettingsViewModelTest {
                     !it.navBarHideOnScroll &&
                     it.appearanceMode == AppearanceMode.DARK &&
                     it.amoledDarkEnabled &&
+                    !it.decorativeMandalaEnabled &&
+                    it.decorativeMandalaStyle == DecorativeMandalaStyle.TEMPLE_GEOMETRY &&
                     it.themePreset == ThemePreset.CUSTOM &&
                     it.customSeedArgb == 0xFF3B82F6L &&
                     it.animationIntensity == AnimationIntensity.REDUCED &&
                     it.selectedAppIcon == VedicAppIcon.LOTUS_GEOMETRY
             }
         }
-        // Switching engine must NOT reset navigationBarStyle or amoledDarkEnabled!
+        // Switching engine must NOT reset navigationBarStyle, amoledDarkEnabled, or mandala style!
         vm.selectDesignStyle(DesignStyle.MATERIAL_EXPRESSIVE)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         val decoupledTheme = withTimeout(5_000) {
@@ -88,6 +104,7 @@ class SettingsViewModelTest {
         }
         assertThat(decoupledTheme.navigationBarStyle).isEqualTo(NavigationBarStyle.MODERN)
         assertThat(decoupledTheme.amoledDarkEnabled).isTrue()
+        assertThat(decoupledTheme.decorativeMandalaStyle).isEqualTo(DecorativeMandalaStyle.TEMPLE_GEOMETRY)
 
         val security = withTimeout(5_000) {
             store.securityConfig.first { it.screenCaptureLockEnabled }
@@ -105,7 +122,57 @@ class SettingsViewModelTest {
         assertThat(localAi).isTrue()
         assertThat(dailyReminder).isTrue()
 
-        val hits = SettingsSearchIndex.filterEntries("floating pill")
-        assertThat(hits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
+        val navHits = SettingsSearchIndex.filterEntries("floating pill")
+        assertThat(navHits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
+
+        val backupHits = SettingsSearchIndex.filterEntries("Encrypted Vault")
+        assertThat(backupHits.map { it.category }).contains(SettingsCategory.BACKUP_RESTORE)
+
+        val aiHits = SettingsSearchIndex.filterEntries("LiteRT-LM")
+        assertThat(aiHits.map { it.category }).contains(SettingsCategory.VEDIC_AI)
+
+        val mandalaHits = SettingsSearchIndex.filterEntries("Odia")
+        assertThat(mandalaHits.map { it.category }).contains(SettingsCategory.APPEARANCE)
+    }
+
+    private class FakeSettingsScriptureRepository : ScriptureRepository {
+        override fun observeBundledScriptures(): Flow<List<ScriptureDetailModel>> = flowOf(emptyList())
+        override fun observePlannedCatalog(): Flow<List<LibraryRoadmapCatalogItem>> = flowOf(emptyList())
+        override fun observeScriptureDetails(scriptureId: String): Flow<ScriptureDetailModel?> = flowOf(null)
+        override fun observeSections(editionId: String): Flow<List<SectionSummaryModel>> = flowOf(emptyList())
+        override fun observeReadingStats(): Flow<ReadingStatsSummary> = flowOf(ReadingStatsSummary(0, 0, 0, 0))
+        override fun observeDailyVerse(): Flow<DailyVerseSnapshot?> = flowOf(null)
+        override fun observePassagesForScripture(
+            scriptureId: String,
+            editionId: String,
+            displayScript: ScriptOption,
+        ): Flow<List<PassageStudyModel>> = flowOf(emptyList())
+        override fun observePassagesInSection(
+            scriptureId: String,
+            sectionId: String,
+            displayScript: ScriptOption,
+        ): Flow<List<PassageStudyModel>> = flowOf(emptyList())
+        override suspend fun getPrimaryEditionId(scriptureId: String): String = ""
+        override suspend fun toggleScriptureFavorite(scriptureId: String) = Unit
+        override suspend fun updateCurrentPosition(
+            scriptureId: String,
+            editionId: String,
+            passageUrn: String,
+            sectionId: String,
+        ) = Unit
+        override suspend fun recordVerifiedVerseRead(
+            scriptureId: String,
+            editionId: String,
+            passageUrn: String,
+            sectionId: String,
+            dwellMs: Long,
+            explicitComplete: Boolean?,
+        ) = Unit
+        override suspend fun toggleVerseBookmark(passage: PassageStudyModel) = Unit
+        override suspend fun searchCorpus(
+            rawQuery: String,
+            scriptureFilter: String?,
+            limit: Int,
+        ): List<CorpusSearchHit> = emptyList()
     }
 }

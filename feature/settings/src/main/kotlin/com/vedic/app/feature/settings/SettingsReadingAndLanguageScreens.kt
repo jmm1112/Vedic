@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicScriptFonts
+import com.vedic.app.core.localisation.IndicTransliterator
+import com.vedic.app.core.model.LanguageCoverageStatus
 import com.vedic.app.core.model.ReaderMode
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
@@ -172,7 +174,7 @@ fun SettingsReadingPreferencesScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "LIVE SCRIPTURE PREVIEW · BG 2.47",
+                            text = "LIVE SCRIPTURE PREVIEW · SANSKRIT & TRANSLATION",
                             style = MaterialTheme.typography.labelSmall,
                             color = paperColors.accentInk,
                             fontWeight = FontWeight.SemiBold,
@@ -485,6 +487,82 @@ fun SettingsLanguageScriptScreen(
                         },
                         onClick = { activeSlot = LanguagePickerSlot.AUDIO_LANGUAGE },
                     )
+                }
+            }
+
+            item(key = "coverage_header") {
+                VedicSettingsSectionHeader("Language & Script Support Status")
+            }
+
+            item(key = "coverage_preview_card") {
+                val sampleDeva = "धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः"
+                val renderedSample = remember(activeScript) {
+                    IndicTransliterator.transliterateFromDevanagari(sampleDeva, activeScript)
+                }
+                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Live Script Preview · ${activeScript.displayName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = renderedSample,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = if (activeScript.isTransliteratedFromDevanagari) {
+                                "Script transliteration converts Sanskrit characters into ${activeScript.displayName} script offline. It is separate from verified human translations."
+                            } else {
+                                "Original Devanagari Sanskrit source script preserved offline."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (uiState.languageCoverageMatrix.isNotEmpty()) {
+                            VedicSettingsDivider(startIndent = false)
+                            uiState.languageCoverageMatrix.forEach { entry ->
+                                val badgeColor = when (entry.status) {
+                                    LanguageCoverageStatus.AVAILABLE_OFFLINE -> MaterialTheme.colorScheme.tertiaryContainer
+                                    LanguageCoverageStatus.AVAILABLE_ONLINE -> MaterialTheme.colorScheme.primaryContainer
+                                    LanguageCoverageStatus.PARTIALLY_AVAILABLE -> MaterialTheme.colorScheme.secondaryContainer
+                                    LanguageCoverageStatus.TRANSLATION_NOT_VERIFIED,
+                                    LanguageCoverageStatus.NOT_YET_AVAILABLE,
+                                    LanguageCoverageStatus.FONT_OR_RENDERING_ISSUE -> MaterialTheme.colorScheme.errorContainer
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "${entry.roleLabel}: ${entry.languageName}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = badgeColor,
+                                        ) {
+                                            Text(
+                                                text = entry.status.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = entry.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

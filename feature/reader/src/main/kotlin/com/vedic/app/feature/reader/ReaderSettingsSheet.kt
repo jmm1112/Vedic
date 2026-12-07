@@ -158,7 +158,7 @@ fun ReaderSettingsSheet(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(ReadingSurfaceTheme.entries) { surface ->
                             FilterChip(
-                                selected = (uiState.preferences.readingSurfaceTheme ?: ReadingSurfaceTheme.WARM_PARCHMENT) == surface,
+                                selected = (uiState.preferences.readingSurfaceTheme ?: ReadingSurfaceTheme.MATCH_APP) == surface,
                                 onClick = { onSelectSurfaceTheme(surface) },
                                 label = { Text(surface.displayName) },
                             )

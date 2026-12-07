@@ -226,6 +226,9 @@ interface UserKnowledgeDao {
     @Query("UPDATE ai_providers SET is_active = CASE WHEN id = :providerId THEN 1 ELSE 0 END")
     suspend fun setActiveAiProvider(providerId: String)
 
+    @Query("DELETE FROM ai_providers WHERE id = :providerId")
+    suspend fun deleteAiProvider(providerId: String)
+
     @Upsert
     suspend fun upsertLocalAiModel(model: LocalAiModelEntity)
 

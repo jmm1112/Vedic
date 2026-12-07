@@ -5,6 +5,7 @@
     <string name="nav_home">ମୂଳ ପୃଷ୍ଠା</string>
     <string name="nav_library">ଗ୍ରନ୍ଥାଗାର</string>
     <string name="nav_search">ଖୋଜନ୍ତୁ</string>
+    <string name="nav_study">ଅଧ୍ୟୟନ</string>
     <string name="nav_notes">ଟିପ୍ପଣୀ</string>
     <string name="nav_ai">ବୈଦିକ AI</string>
     <string name="section_daily_verse">ଆଜିର ଶ୍ଳୋକ</string>
@@ -21,7 +22,7 @@
     <string name="lock_subtitle">ଆଗକୁ ଯିବା ପାଇଁ ବାୟୋମେଟ୍ରିକ୍ କିମ୍ବା ଡିଭାଇସ୍ ପିନ୍ ଯାଞ୍ଚ କରନ୍ତୁ ।</string>
     <string name="lock_unlock">ଖୋଲନ୍ତୁ</string>
     <string name="widget_daily_verse_title">ବୈଦିକ ଦୈନିକ ଶ୍ଳୋକ</string>
-    <string name="widget_daily_verse_desc">ଆଜିର ଭଗବଦ୍ ଗୀତା ଶ୍ଳୋକ ଓ ଅନୁବାଦ ପ୍ରଦର୍ଶନ କରେ</string>
+    <string name="widget_daily_verse_desc">ଆଜିର ଶାସ୍ତ୍ର ଶ୍ଳୋକ ଓ ଅନୁବାଦ ପ୍ରଦର୍ଶନ କରେ</string>
     <string name="widget_streak_title">ବୈଦିକ ପଠନ ଧାରା</string>
     <string name="widget_streak_desc">ଆପଣଙ୍କ ନିରନ୍ତର ପଠନ ଦିନ ଓ ସମ୍ପୂର୍ଣ୍ଣ ଶ୍ଳୋକ ଦେଖାଏ</string>
 </resources>

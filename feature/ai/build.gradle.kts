@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.core.rag)
     implementation(projects.core.ai)
     implementation(projects.data.notes)
+    implementation(projects.data.learning)
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

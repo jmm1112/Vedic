@@ -103,6 +103,8 @@ fun SettingsCategoryRouteScreen(
             onSelectThemePreset = viewModel::selectThemePreset,
             onSelectCustomSeedArgb = viewModel::setCustomSeedArgb,
             onApplyCustomHex = viewModel::setCustomSeedHex,
+            onToggleDecorativeMandala = viewModel::setDecorativeMandalaEnabled,
+            onSelectDecorativeMandalaStyle = viewModel::setDecorativeMandalaStyle,
             modifier = modifier,
         )
         SettingsCategory.DESIGN_NAVIGATION -> SettingsDesignNavigationScreen(
@@ -197,128 +199,6 @@ fun SettingsCategoryRouteScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsAiRouteScreen(
-    onBack: () -> Unit,
-    onOpenAiWorkspace: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: SettingsAiViewModel = hiltViewModel(),
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            VedicSettingsTopAppBar(
-                title = "Vedic AI",
-                subtitle = if (uiState.localOnlyAiMode) "Local-Only offline mode" else uiState.activeProvider?.displayName,
-                onBack = onBack,
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            uiState.statusBanner?.let { msg ->
-                item(key = "ai_banner") {
-                    StatusBannerCard(message = msg, onDismiss = viewModel::dismissBanner)
-                }
-            }
-
-            item(key = "ai_privacy_group") {
-                VedicSettingsGroup {
-                    VedicSettingsSwitchRow(
-                        icon = Icons.Outlined.Lock,
-                        title = "Local-Only Offline AI Mode",
-                        subtitle = "Block all outbound remote LLM calls; allow only local Ollama or on-device LiteRT-LM",
-                        checked = uiState.localOnlyAiMode,
-                        onCheckedChange = viewModel::setLocalOnlyAiMode,
-                    )
-                }
-            }
-
-            item(key = "ai_device_header") {
-                VedicSettingsSectionHeader("On-Device Hardware & Models")
-            }
-
-            item(key = "ai_device_card") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Outlined.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("On-Device Readiness", style = MaterialTheme.typography.titleMedium)
-                        }
-                        if (uiState.deviceCapability.summary.isNotBlank()) {
-                            Text(
-                                text = uiState.deviceCapability.summary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = "Imported LiteRT-LM models: ${uiState.localModels.size}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Button(onClick = onOpenAiWorkspace) {
-                            Text("Manage Models & Open AI Workspace")
-                        }
-                    }
-                }
-            }
-
-            if (uiState.providers.isNotEmpty()) {
-                item(key = "ai_providers_header") {
-                    VedicSettingsSectionHeader("Configured Providers")
-                }
-
-                item(key = "ai_providers_group") {
-                    VedicSettingsGroup {
-                        uiState.providers.forEachIndexed { idx, profile ->
-                            if (idx > 0) VedicSettingsDivider()
-                            VedicSettingsRadioRow(
-                                title = profile.displayName,
-                                subtitle = "${profile.kind.displayName} · ${profile.defaultModel} · ${if (profile.isLocal) "Local" else "Remote"}",
-                                selected = profile.isActive,
-                                badge = if (profile.isLocal) "Local" else if (profile.hasApiKeyConfigured) "Key saved" else "No key",
-                                onClick = { viewModel.selectActiveProvider(profile.id) },
-                            )
-                        }
-                    }
-                }
-
-                uiState.activeProvider?.let { active ->
-                    item(key = "test_active_provider") {
-                        OutlinedButton(
-                            onClick = { viewModel.testProviderConnection(active) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Test Active Connection (${active.displayName})")
-                        }
-                    }
-                }
-            }
-
-            item(key = "ai_spacer") {
-                Spacer(Modifier.navigationBarsPadding().height(8.dp))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun SettingsNotificationsWidgetsScreen(
     uiState: SettingsUiState,
     onBack: () -> Unit,
@@ -370,7 +250,7 @@ fun SettingsNotificationsWidgetsScreen(
                     VedicSettingsSwitchRow(
                         icon = Icons.Outlined.NotificationsActive,
                         title = "Daily Verse & Streak Reminder",
-                        subtitle = "Schedule a gentle once-daily notification linking directly into the Bhagavad Gita Reader",
+                        subtitle = "Schedule a gentle once-daily notification linking directly into the Scripture Reader",
                         checked = uiState.dailyVerseReminderEnabled,
                         onCheckedChange = { enable ->
                             if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -640,8 +520,8 @@ fun SettingsPrivacySecurityScreen(
                 VedicSettingsGroup {
                     VedicSettingsNavigationRow(
                         icon = Icons.Outlined.Backup,
-                        title = "Encrypted Notes Backup",
-                        subtitle = "Manage AES-256-GCM .vedicbackup archives",
+                        title = "Backup & Data Management",
+                        subtitle = "Manage encrypted .vedicbackup vaults, granular exports & verification",
                         onClick = onOpenBackupRestore,
                     )
                 }
@@ -661,262 +541,6 @@ fun SettingsPrivacySecurityScreen(
                 Spacer(Modifier.navigationBarsPadding().height(8.dp))
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsBackupRestoreRouteScreen(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: SettingsBackupViewModel = hiltViewModel(),
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    var pendingPassphraseMode by remember { mutableStateOf<String?>(null) }
-    var passphraseText by remember { mutableStateOf("") }
-    var pendingImportBytes by remember { mutableStateOf<ByteArray?>(null) }
-
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val payload = viewModel.buildPlainJsonBackup()
-                context.contentResolver.openOutputStream(uri)?.use { it.write(payload.toByteArray()) }
-                viewModel.reportStatus("Exported JSON backup")
-            }
-        }
-    }
-
-    val exportZipLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val bytes = viewModel.buildMarkdownZipBackup()
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                viewModel.reportStatus("Exported Markdown ZIP archive")
-            }
-        }
-    }
-
-    val exportHtmlLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/html"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val html = viewModel.buildHtmlBackup()
-                context.contentResolver.openOutputStream(uri)?.use { it.write(html.toByteArray()) }
-                viewModel.reportStatus("Exported standalone HTML archive")
-            }
-        }
-    }
-
-    val exportVaultLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { uri ->
-        val pass = passphraseText.toCharArray()
-        passphraseText = ""
-        if (uri != null && pass.size >= 6) {
-            scope.launch {
-                val bytes = viewModel.buildEncryptedVaultBackup(pass)
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                viewModel.reportStatus("Exported encrypted .vedicbackup vault")
-            }
-        }
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes != null) {
-                val isVault = bytes.size >= 7 && bytes.sliceArray(0..5).decodeToString() == "VEDICB"
-                if (isVault) {
-                    pendingImportBytes = bytes
-                    pendingPassphraseMode = "IMPORT"
-                } else {
-                    viewModel.importBackupBytes(
-                        bytes = bytes,
-                        passphrase = null,
-                        sandboxDir = File(context.cacheDir, "vault_restore").apply { mkdirs() },
-                    )
-                }
-            }
-        }
-    }
-
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            VedicSettingsTopAppBar(
-                title = "Backup & Restore",
-                subtitle = "${uiState.activeNotesCount} notes · ${uiState.bookmarksCount} bookmarks",
-                onBack = onBack,
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            uiState.statusBanner?.let { banner ->
-                item(key = "backup_banner") {
-                    StatusBannerCard(message = banner, onDismiss = viewModel::dismissBanner)
-                }
-            }
-
-            item(key = "backup_summary") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Your Personal Study Vault", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "${uiState.activeNotesCount} notes · ${uiState.notebooksCount} notebooks · ${uiState.bookmarksCount} bookmarks · ${uiState.highlightsCount} highlights",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            item(key = "backup_export_header") {
-                VedicSettingsSectionHeader("Export Knowledge Base")
-            }
-
-            item(key = "backup_export_group") {
-                VedicSettingsGroup {
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Lock,
-                        title = "Encrypted Vault (.vedicbackup)",
-                        subtitle = "AES-256-GCM password-protected full archive",
-                        onClick = { pendingPassphraseMode = "EXPORT" },
-                    )
-                    VedicSettingsDivider()
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Backup,
-                        title = "Export JSON (vedic-notes.json)",
-                        subtitle = "Structured portable backup of notes, links & tags",
-                        onClick = { exportJsonLauncher.launch("vedic-notes-backup.json") },
-                    )
-                    VedicSettingsDivider()
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Backup,
-                        title = "Export Markdown ZIP Archive",
-                        subtitle = "Plain .md files with Obsidian/Logseq compatible links",
-                        onClick = { exportZipLauncher.launch("vedic-notes-markdown.zip") },
-                    )
-                    VedicSettingsDivider()
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Backup,
-                        title = "Export Printable HTML",
-                        subtitle = "Self-contained readable study archive",
-                        onClick = { exportHtmlLauncher.launch("vedic-notes.html") },
-                    )
-                }
-            }
-
-            item(key = "backup_restore_header") {
-                VedicSettingsSectionHeader("Restore From Backup")
-            }
-
-            item(key = "backup_restore_group") {
-                VedicSettingsGroup {
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Restore,
-                        title = "Import JSON or .vedicbackup Vault",
-                        subtitle = "Restores notes, notebooks, bookmarks & verse highlights safely",
-                        onClick = {
-                            importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
-                        },
-                    )
-                }
-            }
-
-            item(key = "backup_spacer") {
-                Spacer(Modifier.navigationBarsPadding().height(8.dp))
-            }
-        }
-    }
-
-    pendingPassphraseMode?.let { mode ->
-        AlertDialog(
-            onDismissRequest = {
-                pendingPassphraseMode = null
-                pendingImportBytes = null
-                passphraseText = ""
-            },
-            title = {
-                Text(if (mode == "EXPORT") "Set Vault Passphrase" else "Enter Vault Passphrase")
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = if (mode == "EXPORT") {
-                            "Choose at least 6 characters to encrypt your .vedicbackup archive with AES-256-GCM."
-                        } else {
-                            "Enter the passphrase used when this .vedicbackup file was created."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedTextField(
-                        value = passphraseText,
-                        onValueChange = { passphraseText = it },
-                        label = { Text("Passphrase") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = passphraseText.length >= 6,
-                    onClick = {
-                        if (mode == "EXPORT") {
-                            pendingPassphraseMode = null
-                            exportVaultLauncher.launch("vedic_notes.vedicbackup")
-                        } else {
-                            val bytes = pendingImportBytes
-                            val pass = passphraseText.toCharArray()
-                            pendingPassphraseMode = null
-                            pendingImportBytes = null
-                            passphraseText = ""
-                            if (bytes != null) {
-                                viewModel.importBackupBytes(
-                                    bytes = bytes,
-                                    passphrase = pass,
-                                    sandboxDir = File(context.cacheDir, "vault_restore").apply { mkdirs() },
-                                )
-                            }
-                        }
-                    },
-                ) {
-                    Text(if (mode == "EXPORT") "Continue" else "Decrypt & Restore")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        pendingPassphraseMode = null
-                        pendingImportBytes = null
-                        passphraseText = ""
-                    },
-                ) {
-                    Text("Cancel")
-                }
-            },
-        )
     }
 }
 
@@ -1206,7 +830,7 @@ private fun AboutDetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun StatusBannerCard(
+internal fun StatusBannerCard(
     message: String,
     onDismiss: () -> Unit,
 ) {

@@ -6,9 +6,9 @@ import org.junit.Test
 class LibraryFilterTest {
 
     @Test
-    fun availabilityFilterCoversBundledAndAllStates() {
-        assertThat(LibraryAvailabilityFilter.entries.map { it.label })
-            .containsExactly("All", "Bundled Offline", "Favorites")
+    fun sortOrderCoversRecentTitleAndVerseCounts() {
+        assertThat(LibrarySortOrder.entries.map { it.label })
+            .containsExactly("Recently Read", "Title A–Z", "Most Passages")
             .inOrder()
     }
 }

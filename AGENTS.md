@@ -10,7 +10,7 @@ This is the canonical entry point for all AI coding agents and human engineers w
 | --- | --- |
 | **Application Name** | Vedic |
 | **Package / Application ID** | `com.vedic.app` (debug suffix `.debug`, `app/build.gradle.kts`) |
-| **Version** | `0.1.0-alpha` (`versionCode = 1`, `app/build.gradle.kts`) |
+| **Version** | `0.2.0-alpha` (`versionCode = 2`, `app/build.gradle.kts`) |
 | **Target Platform** | Native Android (Kotlin + Jetpack Compose) |
 | **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 37.1` · `buildToolsVersion = "37.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
 | **Current Status** | Phases 1–13 implemented and verified (`docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |
@@ -23,13 +23,13 @@ This is the canonical entry point for all AI coding agents and human engineers w
 **Vedic** is an offline-first, native Android Hindu scripture reading, Sanskrit learning, personal knowledge management (PKM), and scripture-grounded AI research application.
 
 - **Target Users:** Everyday readers, Sanskrit learners, serious researchers, and Odia/Hindi/English multilingual readers seeking authentic texts with clear provenance.
-- **Implemented Today (Phases 1–13):**
-  - Bundled *Bhagavad Gita* corpus (`701` passages, `1,402` PD translations, `13` classical Sanskrit commentators + Sivananda) + `7` downloadable/importable `.vpack` expansion packs (`63,379` passages).
-  - Multi-hierarchy 13-mode Reader, FTS5 search, 11-script Indic transliterator (`Devanagari`, `IAST`, `ISO-15919`, `Odia`, `Bengali`, `Gujarati`, `Telugu`, `Kannada`, `Malayalam`, `Tamil`, `Gurmukhi`), and 7-way independent language preferences.
-  - Vedic Notes PKM (W3C-style `PassageUrn` + SHA-256 anchored notes, highlights, bookmarks, notebooks, tags, wiki-links, knowledge graph, AES-256-GCM encrypted backup/restore).
-  - Sanskrit learning (word breakdown sheet, curated vs heuristic grammar provenance, SM-2 flashcards, reading plans).
-  - Vedic AI & RAG (16 modes, cloud BYOK with Tink-encrypted keys, local LAN Ollama/`llama.cpp`, on-device LiteRT-LM `0.18.0`, `PromptInjectionGuard`, `CitationValidator`).
-  - Three design engines (`Material 3 Expressive`, `Liquid Glass`, `Frosted Glass`) decoupled from `Classic` / `Modern` navigation bars, `Light`/`Dark`/`Follow System` + independent `AMOLED Dark`, 12 WCAG-AA contrast-verified palettes, 10 adaptive launcher icons, categorized 13-screen Settings, Media3 audio/TTS, and Glance home widgets.
+- **Implemented Today (Phases 1–14 / `v0.2.0-alpha`):**
+  - Bundled *Bhagavad Gita* corpus (`701` passages, `1,402` PD translations, `13` classical Sanskrit commentators + Sivananda) + automatic idempotent offline bootstrap (`BundledCorpusBootstrapper`) of all `7` bundled `.vpack` scriptures (`63,379` passages) from `assets/packs/`.
+  - Universal metadata-driven Scripture & Section Overview (`ScriptureHierarchyProfile` across `Kanda/Sarga/Shloka`, `Parva/Adhyaya/Shloka`, `Mandala/Sukta/Mantra`, `Skandha/Adhyaya/Shloka`, `Pada/Sutra`, `Sthana/Adhyaya/Shloka`, `Kanda/Doha/Chaupai`, `Chapter/Verse`), universal Om Hero Card (`ॐ` + Odia mandala), permanent vertical List View in Library, 13-mode Reader with real multi-layered explanations (`ScriptureExplanationResolver`) and dynamic **Language & Script Support** (`LanguageCoverageResolver`), FTS5/FTS4 unified search (`SearchRoute`), 11-script Indic transliterator, and 7-way independent language preferences.
+  - Vedic Knowledge Hub PKM (`13` sections including Bookmarks, Highlights, Saved Words, Scripture Refs, Collections, Archive, Graph, Trash), upgraded Markdown editor (undo/redo, formatting toolbar, rich anchors), and centralized `Settings → Backup & Data Management` (granular JSON/Markdown/HTML/Bookmarks/Highlights/Study/opt-in AI exports, non-mutating backup verification, storage breakdown, AES-256-GCM encrypted `.vedicbackup`).
+  - Dedicated `Study` top-level tab (Sanskrit word/sandhi breakdown, SM-2 flashcards, structured reading plans) + bidirectional Reader <-> Notes <-> Study <-> AI handoffs (`PendingAiLaunchContext`).
+  - Vedic AI & RAG (16 modes, cloud BYOK with Tink-encrypted keys, local LAN Ollama/`llama.cpp`, on-device LiteRT-LM, `PromptInjectionGuard`, `CitationValidator`), with all provider/API key/LiteRT-LM/inference controls consolidated in `Settings → Vedic AI`.
+  - Three design engines (`Material 3 Expressive`, `Liquid Glass`, `Frosted Glass`) decoupled from `Classic` / `Modern` navigation bars, `Light`/`Dark`/`Follow System` + independent `AMOLED Dark`, 12 WCAG-AA contrast-verified palettes, optional 6-style Odia-inspired sacred geometry/mandala backgrounds (`OdiaMandalaBackground`), 10 adaptive launcher icons, standardized top-right `Search` + `Settings` header actions, categorized 13-screen Settings, Media3 audio/TTS, and Glance home widgets.
 - **Planned / Blocked:**
   - *Narasaraopet Hora Sastra* is **BLOCKED** (not a verified classical treatise).
   - `vedicheritage.gov.in` Rigveda/Yajurveda/Atharvaveda scrapes remain **EXCLUDED** pending written IGNCA permission.
@@ -105,7 +105,7 @@ flowchart TD
 
 - **Module Boundaries & Dependency Direction:** `:app` wires everything; `:feature:*` depends on `:core:*` and `:data:*`, never on sibling `:feature:*` modules; `:data:*` mediates Room/DataStore/files; `:core:model` has zero Android UI dependencies.
 - **Dual Room Databases:** `VedicCorpusDatabase` (read-only/pack-synced scripture corpus `vedic_corpus.db`, v1) and `VedicUserDatabase` (user notes, progress, AI history, vocabulary `vedic_user.db`, v3 with non-destructive `MIGRATION_1_2` and `MIGRATION_2_3`).
-- **Navigation 3:** `VedicNavigator` (`@ActivityRetainedScoped`) owns 5 independent per-tab `SnapshotStateList<NavKey>` back stacks (`Home`, `Library`, `Search`, `Notes`, `Ai`) with "exit through Home" back behavior.
+- **Navigation 3:** `VedicNavigator` (`@ActivityRetainedScoped`) owns 5 independent per-tab `SnapshotStateList<NavKey>` back stacks (`Home`, `Library`, `Study`, `Notes`, `Ai`) with unified `SearchRoute` & `SettingsRoute` header actions and "exit through Home" back behavior.
 - **Theme & Glass Rendering:** `VedicTheme` resolves `ColorScheme` (`VedicPalettes`) + `VedicGlassSurfacePalette` + `VedicRenderCapabilities` (API/hardware/RAM guards) + acyclic `LocalVedicAmbientBackdrop`/`LocalVedicLayerBackdrop` and `HazeState` pairs so glass chrome never triggers cyclic `RenderNode` recursion.
 
 Full details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md), [`docs/NAVIGATION_ARCHITECTURE.md`](docs/NAVIGATION_ARCHITECTURE.md), [`docs/THEME_ARCHITECTURE.md`](docs/THEME_ARCHITECTURE.md).

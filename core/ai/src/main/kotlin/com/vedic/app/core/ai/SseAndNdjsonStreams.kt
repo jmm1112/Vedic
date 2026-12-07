@@ -65,23 +65,31 @@ object SseAndNdjsonStreams {
         runCatching {
             val root = json.parseToJsonElement(rawJson).jsonObject
             root["data"]?.jsonArray?.mapNotNull { el ->
-                (el as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull
-            }.orEmpty()
+                (el as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            }.orEmpty().distinct().sorted()
         }.getOrDefault(emptyList())
 
     fun parseGeminiModelsResponse(rawJson: String): List<String> =
         runCatching {
             val root = json.parseToJsonElement(rawJson).jsonObject
             root["models"]?.jsonArray?.mapNotNull { el ->
-                (el as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.removePrefix("models/")
-            }.orEmpty()
+                val obj = el as? JsonObject ?: return@mapNotNull null
+                val methods = obj["supportedGenerationMethods"]?.jsonArray
+                    ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                    .orEmpty()
+                if (methods.isNotEmpty() && "generateContent" !in methods) return@mapNotNull null
+                obj["name"]?.jsonPrimitive?.contentOrNull
+                    ?.removePrefix("models/")
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+            }.orEmpty().distinct().sorted()
         }.getOrDefault(emptyList())
 
     fun parseOllamaTagsResponse(rawJson: String): List<String> =
         runCatching {
             val root = json.parseToJsonElement(rawJson).jsonObject
             root["models"]?.jsonArray?.mapNotNull { el ->
-                (el as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
-            }.orEmpty()
+                (el as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+            }.orEmpty().distinct().sorted()
         }.getOrDefault(emptyList())
 }
