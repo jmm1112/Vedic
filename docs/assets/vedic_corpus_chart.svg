@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="Vedic Offline Corpus Distribution Chart: 41 Scriptures, 143,997 Passages across 9 Sanatan Dharma Traditions">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F8EFE4"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#C85A17"/><stop offset="100%" stop-color="#E58632"/></linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9A3B1E"/><stop offset="100%" stop-color="#CE663E"/></linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8C2D52"/><stop offset="100%" stop-color="#C2527A"/></linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2D5A9E"/><stop offset="100%" stop-color="#5384CE"/></linearGradient>
+    <linearGradient id="bar5" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1E7454"/><stop offset="100%" stop-color="#43A47E"/></linearGradient>
+    <linearGradient id="bar6" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#6B469E"/><stop offset="100%" stop-color="#9870CE"/></linearGradient>
+    <linearGradient id="bar7" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#A66B14"/><stop offset="100%" stop-color="#D4983A"/></linearGradient>
+    <linearGradient id="bar8" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1C727D"/><stop offset="100%" stop-color="#41A3B0"/></linearGradient>
+    <linearGradient id="bar9" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#B04B3B"/><stop offset="100%" stop-color="#DF7C6B"/></linearGradient>
+  </defs>
+
+  <!-- Outer Material 3 Card Surface -->
+  <rect x="2" y="2" width="956" height="466" rx="28" fill="url(#bgGrad)" stroke="#E7D8C7" stroke-width="1.5"/>
+
+  <!-- Header Row -->
+  <text x="36" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="700" fill="#2A1C12">Bundled Offline Corpus Analytics</text>
+  <text x="36" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#6F5B4B">Verified authentic editions bundled inside Vedic v0.2.0-alpha · Zero fabricated verses · 100% offline SQLite + .vpack</text>
+
+  <!-- Material 3 KPI Pills -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <rect x="576" y="24" width="110" height="48" rx="14" fill="#FCE9D9" stroke="#ECC8A9" stroke-width="1"/>
+    <text x="631" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="#9E3F0E">41</text>
+    <text x="631" y="62" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6F5B4B">SCRIPTURES</text>
+
+    <rect x="698" y="24" width="122" height="48" rx="14" fill="#FCE9D9" stroke="#ECC8A9" stroke-width="1"/>
+    <text x="759" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="#9E3F0E">143,997</text>
+    <text x="759" y="62" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6F5B4B">PASSAGES</text>
+
+    <rect x="832" y="24" width="94" height="48" rx="14" fill="#E4F4EC" stroke="#B7DFC9" stroke-width="1"/>
+    <text x="879" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="#1A6A4B">32.5 MB</text>
+    <text x="879" y="62" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3B6E59">PACK SIZE</text>
+  </g>
+
+  <line x1="36" y1="88" x2="924" y2="88" stroke="#E7D8C7" stroke-width="1"/>
+
+  <!-- Subtle vertical gridlines for chart area (x=255..815, width=560) -->
+  <g stroke="#EDE1D3" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="255" y1="102" x2="255" y2="420"/>
+    <line x1="395" y1="102" x2="395" y2="420"/>
+    <line x1="535" y1="102" x2="535" y2="420"/>
+    <line x1="675" y1="102" x2="675" y2="420"/>
+    <line x1="815" y1="102" x2="815" y2="420"/>
+  </g>
+
+  <!-- Horizontal Bars (Scale: max 56,000 -> 560px => 1px = 100 passages, min visible 18px) -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <!-- 1. Devotional & Regional: 55,615 (7 texts) -->
+    <text x="36" y="128" font-size="13" font-weight="600" fill="#2A1C12">Devotional &amp; Regional</text>
+    <text x="36" y="143" font-size="11" fill="#7D6857">7 texts · Odia Bhagabata, Chalisa, Manas…</text>
+    <rect x="255" y="114" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="114" width="556" height="22" rx="11" fill="url(#bar1)"/>
+    <text x="826" y="130" font-size="12.5" font-weight="700" fill="#2A1C12">55,615</text>
+
+    <!-- 2. Itihasa Epics: 30,724 (5 texts) -->
+    <text x="36" y="164" font-size="13" font-weight="600" fill="#2A1C12">Itihasa Epics</text>
+    <text x="36" y="179" font-size="11" fill="#7D6857">5 texts · Gita, Ramayana, Mahabharata…</text>
+    <rect x="255" y="150" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="150" width="307" height="22" rx="11" fill="url(#bar2)"/>
+    <text x="826" y="166" font-size="12.5" font-weight="700" fill="#2A1C12">30,724</text>
+
+    <!-- 3. Puranas: 21,369 (4 texts) -->
+    <text x="36" y="200" font-size="13" font-weight="600" fill="#2A1C12">Puranas &amp; Shakti</text>
+    <text x="36" y="215" font-size="11" fill="#7D6857">4 texts · Bhagavata, Vishnu, Markandeya…</text>
+    <rect x="255" y="186" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="186" width="214" height="22" rx="11" fill="url(#bar3)"/>
+    <text x="826" y="202" font-size="12.5" font-weight="700" fill="#2A1C12">21,369</text>
+
+    <!-- 4. Shruti Vedas: 13,929 (7 texts) -->
+    <text x="36" y="236" font-size="13" font-weight="600" fill="#2A1C12">Shruti &amp; Samhitas</text>
+    <text x="36" y="251" font-size="11" fill="#7D6857">7 texts · Rig, Yajur, Sama, Atharva, Rudram</text>
+    <rect x="255" y="222" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="222" width="139" height="22" rx="11" fill="url(#bar4)"/>
+    <text x="826" y="238" font-size="12.5" font-weight="700" fill="#2A1C12">13,929</text>
+
+    <!-- 5. Ayurveda: 10,059 (2 texts) -->
+    <text x="36" y="272" font-size="13" font-weight="600" fill="#2A1C12">Ayurveda Treatises</text>
+    <text x="36" y="287" font-size="11" fill="#7D6857">2 texts · Charaka &amp; Sushruta Samhita</text>
+    <rect x="255" y="258" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="258" width="101" height="22" rx="11" fill="url(#bar5)"/>
+    <text x="826" y="274" font-size="12.5" font-weight="700" fill="#2A1C12">10,059</text>
+
+    <!-- 6. Jyotisha: 4,429 (2 texts) -->
+    <text x="36" y="308" font-size="13" font-weight="600" fill="#2A1C12">Jyotisha &amp; Hora</text>
+    <text x="36" y="323" font-size="11" fill="#7D6857">2 texts · Brihat Parashara Hora, Brihat Jataka</text>
+    <rect x="255" y="294" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="294" width="44" height="22" rx="11" fill="url(#bar6)"/>
+    <text x="826" y="310" font-size="12.5" font-weight="700" fill="#2A1C12">4,429</text>
+
+    <!-- 7. Dharma & Smriti: 3,761 (4 texts) -->
+    <text x="36" y="344" font-size="13" font-weight="600" fill="#2A1C12">Dharma, Niti &amp; Smriti</text>
+    <text x="36" y="359" font-size="11" fill="#7D6857">4 texts · Chanakya Niti, Yajnavalkya, Manu…</text>
+    <rect x="255" y="330" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="330" width="38" height="22" rx="11" fill="url(#bar7)"/>
+    <text x="826" y="346" font-size="12.5" font-weight="700" fill="#2A1C12">3,761</text>
+
+    <!-- 8. Philosophy & Yoga: 3,697 (7 texts) -->
+    <text x="36" y="380" font-size="13" font-weight="600" fill="#2A1C12">Darshanas &amp; Yoga</text>
+    <text x="36" y="395" font-size="11" fill="#7D6857">7 texts · Yoga Sutras, Sankhya, Nyaya, Advaita</text>
+    <rect x="255" y="366" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="366" width="37" height="22" rx="11" fill="url(#bar8)"/>
+    <text x="826" y="382" font-size="12.5" font-weight="700" fill="#2A1C12">3,697</text>
+
+    <!-- 9. Upanishads: 414 (3 texts) -->
+    <text x="36" y="416" font-size="13" font-weight="600" fill="#2A1C12">Upanishads</text>
+    <text x="36" y="431" font-size="11" fill="#7D6857">3 packs · Isha, Kena, Mundaka, Shvetashvatara…</text>
+    <rect x="255" y="402" width="560" height="22" rx="11" fill="#F1E6D9"/>
+    <rect x="255" y="402" width="18" height="22" rx="9" fill="url(#bar9)"/>
+    <text x="826" y="418" font-size="12.5" font-weight="700" fill="#2A1C12">414</text>
+  </g>
+
+  <!-- X-axis labels -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" fill="#8B7562">
+    <text x="255" y="446" text-anchor="middle">0</text>
+    <text x="395" y="446" text-anchor="middle">14k</text>
+    <text x="535" y="446" text-anchor="middle">28k</text>
+    <text x="675" y="446" text-anchor="middle">42k</text>
+    <text x="815" y="446" text-anchor="middle">56k passages</text>
+  </g>
+</svg>

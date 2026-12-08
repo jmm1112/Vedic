@@ -24,8 +24,6 @@ import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -67,7 +65,6 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
-import com.vedic.app.core.designsystem.LocalVedicRenderCapabilities
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.ui.VedicSettingsDivider
 import com.vedic.app.core.ui.VedicSettingsGroup
@@ -90,6 +87,8 @@ fun SettingsCategoryRouteScreen(
     onOpenOssLicenses: () -> Unit,
     onOpenAiWorkspace: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenChangelog: () -> Unit = {},
+    onOpenLicencesProvenance: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -189,12 +188,8 @@ fun SettingsCategoryRouteScreen(
         SettingsCategory.ABOUT_VEDIC -> SettingsAboutRouteScreen(
             appMetadata = appMetadata,
             onBack = onBack,
-            onOpenLicences = { onOpenCategory(SettingsCategory.LICENCES_PROVENANCE) },
-            modifier = modifier,
-        )
-        SettingsCategory.LICENCES_PROVENANCE -> SettingsLicencesProvenanceRouteScreen(
-            onBack = onBack,
-            onOpenOssLicenses = onOpenOssLicenses,
+            onOpenChangelog = onOpenChangelog,
+            onOpenLicences = onOpenLicencesProvenance,
             modifier = modifier,
         )
     }
@@ -639,205 +634,6 @@ fun SettingsAccessibilityScreen(
                 Spacer(Modifier.navigationBarsPadding().height(8.dp))
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsAboutRouteScreen(
-    appMetadata: SettingsAppMetadata,
-    onBack: () -> Unit,
-    onOpenLicences: () -> Unit,
-    modifier: Modifier = Modifier,
-    infoViewModel: SettingsInfoViewModel = hiltViewModel(),
-) {
-    val infoState by infoViewModel.uiState.collectAsStateWithLifecycle()
-    val capabilities = LocalVedicRenderCapabilities.current
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            VedicSettingsTopAppBar(
-                title = "About Vedic",
-                subtitle = "Version ${appMetadata.versionName} (${appMetadata.versionCode})",
-                onBack = onBack,
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "about_hero") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Vedic", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "Ancient Wisdom. Modern Understanding.",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = "Privacy-first Hindu scripture reading, study notes, and citation-grounded AI assistant.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            item(key = "about_details") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Application Details", style = MaterialTheme.typography.titleMedium)
-                        AboutDetailRow("Version", "${appMetadata.versionName} (Build ${appMetadata.versionCode})")
-                        AboutDetailRow("Application ID", appMetadata.applicationId)
-                        AboutDetailRow("Loaded Texts", "${infoState.bundledScriptures.size} scriptures (${infoState.totalVersesLoaded} passages)")
-                        AboutDetailRow("Telemetry & Ads", "None · 100% local-first database")
-                        AboutDetailRow(
-                            "Graphics Tier",
-                            "API ${capabilities.sdkInt} · ${
-                                when {
-                                    capabilities.supportsLiquidGlass -> "Aether Prism Ready"
-                                    capabilities.supportsFrostedGlass -> "Himalayan Mist Ready"
-                                    else -> "Vedic Silk"
-                                }
-                            }",
-                        )
-                    }
-                }
-            }
-
-            item(key = "about_links") {
-                VedicSettingsGroup {
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Gavel,
-                        title = "Licences & Provenance",
-                        subtitle = "Inspect primary text editions and open-source notices",
-                        onClick = onOpenLicences,
-                    )
-                }
-            }
-
-            item(key = "about_spacer") {
-                Spacer(Modifier.navigationBarsPadding().height(8.dp))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsLicencesProvenanceRouteScreen(
-    onBack: () -> Unit,
-    onOpenOssLicenses: () -> Unit,
-    modifier: Modifier = Modifier,
-    infoViewModel: SettingsInfoViewModel = hiltViewModel(),
-) {
-    val infoState by infoViewModel.uiState.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            VedicSettingsTopAppBar(
-                title = "Licences & Provenance",
-                subtitle = "Authentic public-domain corpus & OSS",
-                onBack = onBack,
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "prov_policy") {
-                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Content Provenance Guarantee", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "Primary Sanskrit verses use critical and scholarly digital editions (BORI / GRETIL). English translations originate exclusively from public-domain scholarship (Shri Purohit Swami, Swami Sivananda) paired with 13 classical Sanskrit commentators. Restricted copyrighted works are excluded.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            if (infoState.bundledScriptures.isNotEmpty()) {
-                item(key = "prov_editions_header") {
-                    VedicSettingsSectionHeader("Bundled Corpus Sources")
-                }
-
-                items(infoState.bundledScriptures, key = { it.id }) { sc ->
-                    VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(sc.romanTitle, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Edition: ${sc.editionTitle} · Source: ${sc.sourceName ?: "Canonical archive"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            sc.licenseName?.let { lic ->
-                                Text(
-                                    text = "License: $lic",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item(key = "oss_group") {
-                VedicSettingsGroup {
-                    VedicSettingsNavigationRow(
-                        icon = Icons.Outlined.Gavel,
-                        title = "Open-Source Software Licences",
-                        subtitle = "View third-party library licences (Compose, Navigation 3, Haze, Backdrop, Tink, Room)",
-                        onClick = onOpenOssLicenses,
-                    )
-                }
-            }
-
-            item(key = "prov_spacer") {
-                Spacer(Modifier.navigationBarsPadding().height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AboutDetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-        )
     }
 }
 

@@ -11,7 +11,7 @@ enum class SettingsGroupSection(val title: String) {
     READING_LANGUAGE("Reading & Language"),
     INTELLIGENCE_REMINDERS("Intelligence & Reminders"),
     DATA_SECURITY("Data, Backup & Security"),
-    SYSTEM_INFO("System & Provenance"),
+    SYSTEM_INFO("System & About"),
 }
 
 enum class SettingsCategory(
@@ -88,15 +88,9 @@ enum class SettingsCategory(
     ),
     ABOUT_VEDIC(
         title = "About Vedic",
-        description = "Version, corpus editions & offline architecture",
+        description = "Version, creator, changelog, contact & licences",
         group = SettingsGroupSection.SYSTEM_INFO,
-        keywords = listOf("about", "version", "build", "edition", "telemetry"),
-    ),
-    LICENCES_PROVENANCE(
-        title = "Licences & Provenance",
-        description = "Scripture source provenance & open-source notices",
-        group = SettingsGroupSection.SYSTEM_INFO,
-        keywords = listOf("license", "licence", "provenance", "oss", "open source", "bori", "gretil", "public domain"),
+        keywords = listOf("about", "version", "build", "edition", "creator", "developer", "changelog", "website", "github", "contact", "license", "licence", "provenance", "oss", "open source", "bori", "gretil", "public domain"),
     ),
 }
 
@@ -144,7 +138,8 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Storage Usage Overview", "Inspect corpus DB, user vault, local models & cache footprint", SettingsCategory.BACKUP_RESTORE, listOf("storage", "usage", "size", "database", "disk")),
         SettingsSearchEntry("Animation Intensity", "Full, Subtle or Reduced motion", SettingsCategory.ACCESSIBILITY, AnimationIntensity.entries.map { it.name }),
         SettingsSearchEntry("Reduce Transparency", "Force opaque high-contrast Vedic Silk surfaces", SettingsCategory.ACCESSIBILITY, listOf("transparency", "contrast", "glass", "vedic silk")),
-        SettingsSearchEntry("Open-Source Licences & Provenance", "View verified text editions & software notices", SettingsCategory.LICENCES_PROVENANCE, listOf("license", "licence", "oss", "provenance")),
+        SettingsSearchEntry("Changelog & Release Notes", "View Vedic version history and recent updates", SettingsCategory.ABOUT_VEDIC, listOf("changelog", "releases", "updates", "version", "history")),
+        SettingsSearchEntry("Licences & Provenance", "View app licence, verified text editions & open-source notices", SettingsCategory.ABOUT_VEDIC, listOf("license", "licence", "oss", "open source", "provenance", "legal")),
     )
 
     fun filterEntries(query: String): List<SettingsSearchEntry> {
@@ -198,5 +193,4 @@ fun SettingsCategory.summaryFor(uiState: SettingsUiState, appMetadata: SettingsA
         if (uiState.themeConfig.reduceTransparency) append(" · Opaque mode")
     }
     SettingsCategory.ABOUT_VEDIC -> "v${appMetadata.versionName} (${appMetadata.versionCode})"
-    SettingsCategory.LICENCES_PROVENANCE -> "Public domain corpus & OSS licences"
 }

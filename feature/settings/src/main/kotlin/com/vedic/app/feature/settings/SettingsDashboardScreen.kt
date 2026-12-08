@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ColorLens
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
@@ -352,5 +351,4 @@ internal fun SettingsCategory.icon(): ImageVector = when (this) {
     SettingsCategory.BACKUP_RESTORE -> Icons.Outlined.Backup
     SettingsCategory.ACCESSIBILITY -> Icons.Outlined.AccessibilityNew
     SettingsCategory.ABOUT_VEDIC -> Icons.Outlined.Info
-    SettingsCategory.LICENCES_PROVENANCE -> Icons.Outlined.Gavel
 }

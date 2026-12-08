@@ -103,6 +103,9 @@ data object SettingsAccessibilityRoute : NavKey
 data object SettingsAboutRoute : NavKey
 
 @Serializable
+data object SettingsChangelogRoute : NavKey
+
+@Serializable
 data object SettingsLicencesProvenanceRoute : NavKey
 
 @Serializable

@@ -133,6 +133,28 @@ class SettingsViewModelTest {
 
         val mandalaHits = SettingsSearchIndex.filterEntries("Odia")
         assertThat(mandalaHits.map { it.category }).contains(SettingsCategory.APPEARANCE)
+
+        val changelogHits = SettingsSearchIndex.filterEntries("Changelog")
+        assertThat(changelogHits.map { it.category }).contains(SettingsCategory.ABOUT_VEDIC)
+
+        val licenceHits = SettingsSearchIndex.filterEntries("Licences")
+        assertThat(licenceHits.map { it.category }).contains(SettingsCategory.ABOUT_VEDIC)
+        assertThat(SettingsCategory.entries.map { it.name }).doesNotContain("LICENCES_PROVENANCE")
+
+        val creditIds = VEDIC_DATA_CREDITS.map { it.id }
+        assertThat(creditIds).containsAtLeast(
+            "sa-wikisource",
+            "or-wikisource",
+            "dharmic-data",
+            "gita-corpus",
+            "chanakya-niti-mit",
+            "hanuman-chalisa-apache",
+            "noto-indic-fonts",
+            "met-smithsonian",
+            "wikimedia-commons",
+            "core-oss-engines",
+        )
+        assertThat(VEDIC_DATA_CREDITS.all { it.url.startsWith("https://") && it.licenseBadge.isNotBlank() }).isTrue()
     }
 
     private class FakeSettingsScriptureRepository : ScriptureRepository {

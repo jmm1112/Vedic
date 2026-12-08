@@ -66,6 +66,7 @@ import com.vedic.app.core.navigation.SettingsAiRoute
 import com.vedic.app.core.navigation.SettingsAppIconRoute
 import com.vedic.app.core.navigation.SettingsAppearanceRoute
 import com.vedic.app.core.navigation.SettingsBackupRestoreRoute
+import com.vedic.app.core.navigation.SettingsChangelogRoute
 import com.vedic.app.core.navigation.SettingsDesignNavigationRoute
 import com.vedic.app.core.navigation.SettingsDownloadsStorageRoute
 import com.vedic.app.core.navigation.SettingsLanguageScriptRoute
@@ -94,7 +95,9 @@ import com.vedic.app.feature.search.SearchRouteScreen
 import com.vedic.app.feature.settings.SettingsAppMetadata
 import com.vedic.app.feature.settings.SettingsCategory
 import com.vedic.app.feature.settings.SettingsCategoryRouteScreen
+import com.vedic.app.feature.settings.SettingsChangelogScreen
 import com.vedic.app.feature.settings.SettingsDashboardRouteScreen
+import com.vedic.app.feature.settings.SettingsLicencesProvenanceRouteScreen
 import dev.chrisbanes.haze.hazeSource
 
 private data class TopLevelTabSpec(
@@ -481,16 +484,20 @@ fun VedicAppShell(
                             onOpenCategory = navigateToSettingsCategory,
                             onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                            onOpenChangelog = { navigator.navigateTo(SettingsChangelogRoute) },
+                            onOpenLicencesProvenance = { navigator.navigateTo(SettingsLicencesProvenanceRoute) },
+                        )
+                    }
+                    entry<SettingsChangelogRoute> {
+                        SettingsChangelogScreen(
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
                         )
                     }
                     entry<SettingsLicencesProvenanceRoute> {
-                        SettingsCategoryRouteScreen(
-                            category = SettingsCategory.LICENCES_PROVENANCE,
-                            appMetadata = appMetadata,
+                        SettingsLicencesProvenanceRouteScreen(
                             onBack = { navigator.goBack() },
-                            onOpenCategory = navigateToSettingsCategory,
                             onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
-                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
                     entry<OssLicensesRoute> {
@@ -621,5 +628,4 @@ private fun SettingsCategory.toRoute(): NavKey = when (this) {
     SettingsCategory.BACKUP_RESTORE -> SettingsBackupRestoreRoute
     SettingsCategory.ACCESSIBILITY -> SettingsAccessibilityRoute
     SettingsCategory.ABOUT_VEDIC -> SettingsAboutRoute
-    SettingsCategory.LICENCES_PROVENANCE -> SettingsLicencesProvenanceRoute
 }

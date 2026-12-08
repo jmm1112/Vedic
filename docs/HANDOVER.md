@@ -7,20 +7,19 @@
 
 ## 1. Current Development Objective
 
-Completed **Universal 3-Tier Word Meaning Support Across All 41 Scriptures** (instant offline classical Sanskrit/Vedic/Awadhi/Odia/English-Vedic lexicon + compound sandhi resolver, plus automatic user-configured AI word-by-word enrichment cached offline in Room).
+Completed the **Professional Licences & Data Source Credits Screen + About Vedic Legal Deduplication** (Open-Source Software Licences moved to the very top of the Licence screen, duplicate row removed from About Vedic, and comprehensive clickable credits added for all scripture, linguistic, font, artwork, and open-source engine providers; `OssLicensesScreen.kt` left untouched).
 
 ---
 
 ## 2. Most Recent Completed Work (`v0.2.0-alpha`)
 
-1. **Universal Word Meaning Across All 41 Scriptures (2026-12-08):**
-   - Built `OfflineWordMeaningResolver` (`:data:scripture`) with a curated classical Sanskrit, Vedic, Upanishadic, Epic, Puranic, Yoga, Nyaya, Sankhya, Smriti, Jyotisha, Ayurveda, Awadhi, Odia, and English-Vedic lexicon featuring inflectional stem stripping, savarna-dirgha & guna sandhi compound (samasa) decomposition, Odia-to-Devanagari (`ବ`/`व`) script mapping, and wiki-markup filtering—providing immediate, authentic offline Word Meanings for all 38 scriptures that previously lacked bundled `wordMeaningsRaw`.
-   - Extended `StructuredVerseInsight`, `VedicAiOrchestrator.generateReaderPassageInsights`, `ScriptureExplanationResolver` (`sectionType = "WORD_MEANING_<lang>"`, zero Room schema migration), and `ReaderViewModel` so passages without bundled word meanings automatically fetch and locally cache context-aware word-by-word meanings when the user has an AI provider configured in `Settings → Vedic AI`.
-   - Updated `ReaderScreen` (both Paged Immersive Reader and Continuous Scroll mode) to render the 3-tier Word Meaning section (`Bundled` → `AI Word-by-Word · Cached offline` → `Offline Sanskrit Lexicon`) with matching centered saffron-term `—` meaning rows, subtle provenance captions, and clickable `WordStudyPreviewSheet` grammar/flashcard/AI actions.
-2. **Complete Shri Hanuman Chalisa Added to Offline Library (2026-12-08):**
-   - Bundled `app/src/main/assets/packs/hanuman-chalisa.vpack` (`43` authentic verses by Goswami Tulsidas, word-by-word meanings, English & Hindi translations, Hanuman Bhakti artwork, `BundledCorpusBootstrapper` `v6.0.0`).
-3. **Full Untruncated Chapter Names & Horizontal `Scholar Reviewed` Badge Fix (2026-12-08):**
-   - Removed truncation on section titles across `ScriptureDetailsScreen`, `VedicOmHeroCard`, and `ReaderScreen`, and enforced single-line horizontal `ProvenanceBadge` rendering in `ReaderExplanationAndLanguageCards` and `ReaderScreen`.
+1. **Professional Licences & Data Credits Screen + Legal Deduplication (2026-12-08):**
+   - Removed the duplicate `"Open-source licences"` row from `SettingsAboutRouteScreen`'s **Legal** section so `About Vedic → Legal` cleanly shows the single `Licence` entry.
+   - Created dedicated `SettingsLicencesProvenanceScreen.kt` (`:feature:settings`) and removed the basic stub from `SettingsSystemAndDataScreens.kt`: placed **Open-Source Software Licences** prominently at the **top** (opening the untouched `OssLicensesScreen`), added a polished **Vedic Software & Content Governance** notice card (`© 2026 Jagamohan Mahapatra`), credited all 12 verified external data & heritage sources across 4 categorized sections with license pills and clickable links (Sanskrit Wikisource, Odia Wikisource, DharmicData, `gita/gita`, `cyberdragon55k/ChanakyaNiti`, `sanatan-learnings/hanuman-gpt`, BORI/GRETIL, Indic Transliteration & Cologne Sanskrit Lexicon, Google Noto Indic Fonts, The Met & Smithsonian Open Access, Wikimedia Commons, and AndroidX/Compose/AndroidLiquidGlass/Haze), and made the 41-scripture installed edition list cleanly expandable.
+2. **About Vedic Redesign & Dedicated Full-Screen Changelog (2026-12-08):**
+   - Built `SettingsAboutAndChangelogScreens.kt` + `SettingsChangelogRoute` with live `VedicDynamicAppLogo`, Creator & Developer card (`Jagamohan Mahapatra` / `https://github.com/jmm1112`), full-screen expandable `SettingsChangelogScreen`, Contact links (`https://vedic.netlify.app` and `https://github.com/jmm1112/Vedic`), and removed the standalone Licences & Provenance entry from the Settings Dashboard.
+3. **Universal Word Meaning Across All 41 Scriptures (2026-12-08):**
+   - Built `OfflineWordMeaningResolver` (`:data:scripture`) plus cached AI word-by-word enrichment across Paged & Continuous Reader modes.
 
 ---
 
@@ -28,8 +27,8 @@ Completed **Universal 3-Tier Word Meaning Support Across All 41 Scriptures** (in
 
 | Check | Result | Notes |
 | --- | --- | --- |
+| `./gradlew :feature:settings:testDebugUnitTest --no-daemon` | **Passed** | `SettingsViewModelTest` passed with zero warnings in new files, verifying all data-source credits, URLs, and Settings search routing |
 | `compile_applet` (`:app:assembleDebug`) | **Passed** | All 26 modules compiled cleanly into `app-debug.apk` |
-| `./gradlew :data:scripture:testDebugUnitTest --tests "com.vedic.app.data.scripture.OfflineWordMeaningResolverTest" --no-daemon` | **Passed** | All `6/6` tests passed (Chanakya Niti, Patanjali Yoga Sutras sandhi compound, Ashtavakra Gita & Vivekachudamani, Odia Bhagabata, English Samaveda Griffith, Rigveda markup filtering) |
 
 ---
 
