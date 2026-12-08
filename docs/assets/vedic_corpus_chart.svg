@@ -20,7 +20,7 @@
 
   <!-- Header Row -->
   <text x="36" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="700" fill="#2A1C12">Bundled Offline Corpus Analytics</text>
-  <text x="36" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#6F5B4B">Verified authentic editions bundled inside Vedic v0.2.0-alpha · Zero fabricated verses · 100% offline SQLite + .vpack</text>
+  <text x="36" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" fill="#6F5B4B">Verified authentic editions bundled inside Vedic v0.0.1 · Zero fabricated verses · 100% offline SQLite + .vpack</text>
 
   <!-- Material 3 KPI Pills -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">

@@ -23,7 +23,7 @@ class AiStreamsAndOrchestratorTest {
 
     @Test
     fun nvidiaProviderIsRegisteredAndModelParsersSortCleanly() {
-        assertThat(AiProviderKind.NVIDIA.defaultBaseUrl).isEqualTo("https://integrate.nvidia.com/v1")
+        assertThat(AiProviderKind.NVIDIA.defaultBaseUrl).isEqualTo("https://integrate.api.nvidia.com/v1")
         assertThat(AiProviderKind.NVIDIA.requiresApiKey).isTrue()
 
         val nvidiaModelsJson = """
@@ -69,7 +69,7 @@ class AiStreamsAndOrchestratorTest {
             id = "nvidia-cloud",
             kind = AiProviderKind.NVIDIA,
             displayName = "NVIDIA AI (NIM)",
-            baseUrl = "https://integrate.nvidia.com/v1",
+            baseUrl = "https://integrate.api.nvidia.com/v1",
             defaultModel = "meta/llama-3.3-70b-instruct",
             isLocal = false,
             isActive = true,

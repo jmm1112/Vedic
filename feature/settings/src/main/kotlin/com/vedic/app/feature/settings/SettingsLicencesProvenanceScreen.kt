@@ -73,7 +73,7 @@ import com.vedic.app.core.ui.VedicSettingsSectionHeader
 import com.vedic.app.core.ui.VedicSettingsTopAppBar
 import com.vedic.app.core.ui.VedicSurfaceCard
 
-private const val VEDIC_REPO_URL = "https://github.com/jmm1112/Vedic"
+private const val VEDIC_LICENCE_AUDIT_URL = "https://github.com/jmm1112/Vedic/blob/master/LICENCE.md"
 
 @Immutable
 internal data class DataAttributionCredit(
@@ -285,7 +285,7 @@ fun SettingsLicencesProvenanceRouteScreen(
             item(key = "app_licence_notice") {
                 AppLicenceNoticeCard(
                     installedScriptureCount = infoState.bundledScriptures.size,
-                    onViewRepository = { openUrl(VEDIC_REPO_URL) },
+                    onViewRepository = { openUrl(VEDIC_LICENCE_AUDIT_URL) },
                 )
             }
 

@@ -44,6 +44,7 @@ data class PendingCloudConsent(
     val query: String,
     val provider: AiProviderProfile,
     val includesNotes: Boolean,
+    val editTargetMessageId: String? = null,
 )
 
 data class AiChatUiState(
@@ -337,6 +338,67 @@ class AiChatViewModel @Inject constructor(
         if (query.isEmpty() || isStreaming.value) return
         val provider = uiState.value.activeProvider ?: return
 
+        if (!canDispatchWithPrivacyCheck(query = query, provider = provider, grantCloudConsentNow = grantCloudConsentNow, editTargetMessageId = null)) {
+            return
+        }
+
+        pendingAttachmentsFlow.value = emptyList()
+        launchGeneration(query = query, provider = provider, attachments = attachments)
+    }
+
+    /**
+     * Edits a previously sent user prompt inline (Gemini / ChatGPT style), removes all messages
+     * generated after that turn, and regenerates a fresh response from that conversation point.
+     */
+    fun editUserMessageAndRegenerate(
+        messageId: String,
+        updatedPrompt: String,
+        grantCloudConsentNow: Boolean = false,
+    ) {
+        val convId = activeConversationId.value ?: return
+        val cleanedQuery = updatedPrompt.trim()
+        if (cleanedQuery.isEmpty() || isStreaming.value) return
+        val provider = uiState.value.activeProvider ?: return
+
+        if (
+            !canDispatchWithPrivacyCheck(
+                query = cleanedQuery,
+                provider = provider,
+                grantCloudConsentNow = grantCloudConsentNow,
+                editTargetMessageId = messageId,
+            )
+        ) {
+            return
+        }
+
+        activeGenerationJob?.cancel()
+        activeGenerationJob = viewModelScope.launch {
+            val langCode = settingsStore.languagePreferences.first().aiResponseLanguageCode
+            val languageName = VedicLanguageCatalog.promptNameForCode(langCode)
+            val modelId = resolveEffectiveModelId(provider)
+            val priorHistory = aiRepository.updateMessageAndTruncateAfter(
+                conversationId = convId,
+                messageId = messageId,
+                updatedContent = cleanedQuery,
+            )
+            collectOrchestratorStream(
+                convId = convId,
+                query = cleanedQuery,
+                provider = provider,
+                modelId = modelId,
+                languageName = languageName,
+                historyPairs = priorHistory,
+                attachments = emptyList(),
+            )
+        }
+    }
+
+    private fun canDispatchWithPrivacyCheck(
+        query: String,
+        provider: AiProviderProfile,
+        grantCloudConsentNow: Boolean,
+        editTargetMessageId: String?,
+    ): Boolean {
         if (grantCloudConsentNow) {
             consentedProviderIds.value = consentedProviderIds.value + provider.id
             pendingConsent.value = null
@@ -349,20 +411,19 @@ class AiChatViewModel @Inject constructor(
         if (!provider.isLocal) {
             if (uiState.value.localOnlyAiMode) {
                 statusBanner.value = "Blocked external request to ${provider.displayName} because Local-Only AI Mode is ON. Switch to Ollama or LiteRT-LM, or adjust privacy in Settings → Vedic AI."
-                return
+                return false
             }
             if (!hasConsent) {
                 pendingConsent.value = PendingCloudConsent(
                     query = query,
                     provider = provider,
                     includesNotes = includeNotes.value,
+                    editTargetMessageId = editTargetMessageId,
                 )
-                return
+                return false
             }
         }
-
-        pendingAttachmentsFlow.value = emptyList()
-        launchGeneration(query = query, provider = provider, attachments = attachments)
+        return true
     }
 
     fun confirmPendingCloudConsent(dontAskAgain: Boolean = false) {
@@ -372,7 +433,15 @@ class AiChatViewModel @Inject constructor(
                 settingsStore.setCloudAiPrivacyConsentAccepted(true)
             }
         }
-        submitQuery(pending.query, grantCloudConsentNow = true)
+        if (pending.editTargetMessageId != null) {
+            editUserMessageAndRegenerate(
+                messageId = pending.editTargetMessageId,
+                updatedPrompt = pending.query,
+                grantCloudConsentNow = true,
+            )
+        } else {
+            submitQuery(pending.query, grantCloudConsentNow = true)
+        }
     }
 
     fun dismissPendingCloudConsent() {
@@ -396,6 +465,13 @@ class AiChatViewModel @Inject constructor(
         }
     }
 
+    private fun resolveEffectiveModelId(provider: AiProviderProfile): String =
+        if (provider.kind == AiProviderKind.LITERT_LM) {
+            uiState.value.localModels.firstOrNull { it.isReady }?.displayName ?: provider.defaultModel
+        } else {
+            provider.defaultModel
+        }
+
     private fun launchGeneration(
         query: String,
         provider: AiProviderProfile,
@@ -405,12 +481,7 @@ class AiChatViewModel @Inject constructor(
         activeGenerationJob = viewModelScope.launch {
             val langCode = settingsStore.languagePreferences.first().aiResponseLanguageCode
             val languageName = VedicLanguageCatalog.promptNameForCode(langCode)
-
-            val modelId = if (provider.kind == AiProviderKind.LITERT_LM) {
-                uiState.value.localModels.firstOrNull { it.isReady }?.displayName ?: provider.defaultModel
-            } else {
-                provider.defaultModel
-            }
+            val modelId = resolveEffectiveModelId(provider)
 
             val convId = activeConversationId.value ?: aiRepository.createConversation(
                 title = query.take(42),
@@ -439,66 +510,73 @@ class AiChatViewModel @Inject constructor(
                 isAiGenerated = false,
             )
 
-            isStreaming.value = true
-            streamingBuffer.value = ""
-            streamingRefs.value = emptyList()
-            statusBanner.value = null
-
-            val localModel = if (provider.kind == AiProviderKind.LITERT_LM) {
-                uiState.value.localModels.firstOrNull { it.isReady }
-            } else {
-                null
-            }
-
-            orchestrator.askStream(
-                AiAskRequest(
-                    query = query,
-                    mode = selectedMode.value,
-                    provider = provider,
-                    modelId = modelId,
-                    localModel = localModel,
-                    focusPassageUrn = focusPassageUrn.value,
-                    includeUserNotes = includeNotes.value,
-                    enableWebSearch = webSearchFlow.value && !uiState.value.localOnlyAiMode,
-                    cloudConsentGranted = provider.isLocal ||
-                        uiState.value.hasPermanentCloudConsent ||
-                        provider.id in consentedProviderIds.value,
-                    responseLanguageName = languageName,
-                    conversationHistory = historyPairs,
-                    attachments = attachments,
-                ),
-            ).collect { event ->
-                when (event) {
-                    is AiStreamEvent.ContextReady -> {
-                        streamingRefs.value = event.bundle.retrievedUrns
-                    }
-                    is AiStreamEvent.Delta -> {
-                        streamingBuffer.value += event.textChunk
-                    }
-                    is AiStreamEvent.Completed -> {
-                        isStreaming.value = false
-                        streamingBuffer.value = ""
-                        streamingRefs.value = emptyList()
-                        aiRepository.appendMessage(
-                            conversationId = convId,
-                            role = "ASSISTANT",
-                            content = event.fullContent.ifBlank { "No response text was produced." },
-                            verifiedCitations = event.verifiedCitations,
-                            retrievedUrns = event.retrievedUrns,
-                            isAiGenerated = true,
-                        )
-                        if (event.rejectedMentions.isNotEmpty()) {
-                            statusBanner.value = "CitationValidator omitted ${event.rejectedMentions.size} unverified reference(s) not present in the local corpus."
-                        }
-                    }
-                    is AiStreamEvent.Failed -> {
-                        isStreaming.value = false
-                        streamingBuffer.value = ""
-                        statusBanner.value = event.error.userMessage
-                    }
-                }
-            }
+            collectOrchestratorStream(
+                convId = convId,
+                query = query,
+                provider = provider,
+                modelId = modelId,
+                languageName = languageName,
+                historyPairs = historyPairs,
+                attachments = attachments,
+            )
         }
+    }
+
+    private suspend fun collectOrchestratorStream(
+        convId: String,
+        query: String,
+        provider: AiProviderProfile,
+        modelId: String,
+        languageName: String,
+        historyPairs: List<Pair<String, String>>,
+        attachments: List<AiAttachmentPayload>,
+    ) {
+        isStreaming.value = true
+        streamingBuffer.value = ""
+        streamingRefs.value = emptyList()
+        statusBanner.value = null
+        val localModel = if (provider.kind == AiProviderKind.LITERT_LM) {
+            uiState.value.localModels.firstOrNull { it.isReady }
+        } else {
+            null
+        }
+        val request = AiAskRequest(
+            query = query,
+            mode = selectedMode.value,
+            provider = provider,
+            modelId = modelId,
+            localModel = localModel,
+            focusPassageUrn = focusPassageUrn.value,
+            includeUserNotes = includeNotes.value,
+            enableWebSearch = webSearchFlow.value && !uiState.value.localOnlyAiMode,
+            cloudConsentGranted = provider.isLocal ||
+                uiState.value.hasPermanentCloudConsent ||
+                provider.id in consentedProviderIds.value,
+            responseLanguageName = languageName,
+            conversationHistory = historyPairs,
+            attachments = attachments,
+        )
+        AiChatNoteStudyHelper.streamReplyIntoConversation(
+            conversationId = convId,
+            request = request,
+            orchestrator = orchestrator,
+            aiRepository = aiRepository,
+            onRefsReady = { streamingRefs.value = it },
+            onDelta = { streamingBuffer.value += it },
+            onCompleted = { rejectedCount ->
+                isStreaming.value = false
+                streamingBuffer.value = ""
+                streamingRefs.value = emptyList()
+                if (rejectedCount > 0) {
+                    statusBanner.value = "CitationValidator omitted $rejectedCount unverified reference(s) not present in the local corpus."
+                }
+            },
+            onFailed = { message ->
+                isStreaming.value = false
+                streamingBuffer.value = ""
+                statusBanner.value = message
+            },
+        )
     }
 
     fun branchFromMessage(messageId: String) {
@@ -581,19 +659,12 @@ class AiChatViewModel @Inject constructor(
             aiRepository.setActiveProvider(providerId)
             connectionResult.value = null
             discoveredModelsFlow.value = emptyList()
-            val selected = uiState.value.providers.firstOrNull { it.id == providerId }
-            if (selected != null && selected.kind != AiProviderKind.LITERT_LM) {
-                val canAutoFetch = (selected.isLocal || !uiState.value.localOnlyAiMode) &&
-                    (!selected.kind.requiresApiKey || selected.hasApiKeyConfigured)
-                if (canAutoFetch) {
-                    fetchModelsForDraft(
-                        kind = selected.kind,
-                        displayName = selected.displayName,
-                        baseUrl = selected.baseUrl,
-                        typedApiKey = null,
-                        existingProviderId = selected.id,
-                    )
-                }
+            val selected = uiState.value.providers.firstOrNull { it.id == providerId } ?: return@launch
+            val canAutoFetch = selected.kind != AiProviderKind.LITERT_LM &&
+                (selected.isLocal || !uiState.value.localOnlyAiMode) &&
+                (!selected.kind.requiresApiKey || selected.hasApiKeyConfigured)
+            if (canAutoFetch) {
+                fetchModelsForDraft(selected.kind, selected.displayName, selected.baseUrl, null, selected.id)
             }
         }
     }
@@ -603,36 +674,16 @@ class AiChatViewModel @Inject constructor(
         val trimmed = modelId.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            aiRepository.saveProviderConfig(
-                providerId = active.id,
-                kind = active.kind,
-                displayName = active.displayName,
-                baseUrl = active.baseUrl,
-                defaultModel = trimmed,
-                apiKey = null,
-                activate = true,
-            )
+            aiRepository.saveProviderConfig(active.id, active.kind, active.displayName, active.baseUrl, trimmed, null, true)
             statusBanner.value = "Switched model to $trimmed"
         }
     }
 
-    fun fetchModelsForDraft(
-        kind: AiProviderKind,
-        displayName: String,
-        baseUrl: String,
-        typedApiKey: String?,
-        existingProviderId: String?,
-    ) {
+    fun fetchModelsForDraft(kind: AiProviderKind, displayName: String, baseUrl: String, typedApiKey: String?, existingProviderId: String?) {
         viewModelScope.launch {
             isFetchingModelsFlow.value = true
             try {
-                val res = aiRepository.discoverModelsWithKey(
-                    kind = kind,
-                    displayName = displayName,
-                    baseUrl = baseUrl,
-                    apiKey = typedApiKey,
-                    existingProviderId = existingProviderId,
-                )
+                val res = aiRepository.discoverModelsWithKey(kind, displayName, baseUrl, typedApiKey, existingProviderId)
                 connectionResult.value = res
                 discoveredModelsFlow.value = res.discoveredModels
             } finally {
@@ -641,94 +692,48 @@ class AiChatViewModel @Inject constructor(
         }
     }
 
-    fun saveProviderProfile(
-        providerId: String?,
-        kind: AiProviderKind,
-        displayName: String,
-        baseUrl: String,
-        defaultModel: String,
-        apiKey: String?,
-        activate: Boolean,
-    ) {
+    fun saveProviderProfile(providerId: String?, kind: AiProviderKind, displayName: String, baseUrl: String, defaultModel: String, apiKey: String?, activate: Boolean) {
         viewModelScope.launch {
-            runCatching {
-                aiRepository.saveProviderConfig(
-                    providerId = providerId,
-                    kind = kind,
-                    displayName = displayName,
-                    baseUrl = baseUrl,
-                    defaultModel = defaultModel,
-                    apiKey = apiKey,
-                    activate = activate,
-                )
-            }.onSuccess { savedId ->
-                statusBanner.value = "Saved ${displayName.ifBlank { kind.displayName }} profile (Tink key encrypted)."
-                if (kind != AiProviderKind.LITERT_LM && (!kind.requiresApiKey || !apiKey.isNullOrBlank() || providerId != null)) {
-                    fetchModelsForDraft(
-                        kind = kind,
-                        displayName = displayName.ifBlank { kind.displayName },
-                        baseUrl = baseUrl.ifBlank { kind.defaultBaseUrl },
-                        typedApiKey = apiKey,
-                        existingProviderId = savedId,
-                    )
-                }
-            }.onFailure { err ->
-                statusBanner.value = err.message ?: "Failed saving provider profile."
-            }
+            AiChatNoteStudyHelper.saveAndOptionallyDiscoverProvider(
+                aiRepository = aiRepository,
+                providerId = providerId,
+                kind = kind,
+                displayName = displayName,
+                baseUrl = baseUrl,
+                defaultModel = defaultModel,
+                apiKey = apiKey,
+                activate = activate,
+                onBanner = { statusBanner.value = it },
+                onDiscoveryState = { loading, res ->
+                    isFetchingModelsFlow.value = loading
+                    if (res != null) {
+                        connectionResult.value = res
+                        discoveredModelsFlow.value = res.discoveredModels
+                    }
+                },
+            )
         }
     }
 
-    fun testProvider(provider: AiProviderProfile) {
-        fetchModelsForDraft(
-            kind = provider.kind,
-            displayName = provider.displayName,
-            baseUrl = provider.baseUrl,
-            typedApiKey = null,
-            existingProviderId = provider.id,
-        )
-    }
+    fun testProvider(provider: AiProviderProfile) =
+        fetchModelsForDraft(provider.kind, provider.displayName, provider.baseUrl, null, provider.id)
 
-    fun importLiteRtModel(
-        displayName: String,
-        fileName: String,
-        inputStream: InputStream,
-        backend: LiteRtBackendPreference,
-        minRamGb: Int = 4,
-    ) {
+    fun importLiteRtModel(displayName: String, fileName: String, inputStream: InputStream, backend: LiteRtBackendPreference, minRamGb: Int = 4) {
         viewModelScope.launch {
-            runCatching {
-                aiRepository.importLiteRtModel(displayName, fileName, inputStream, backend, minRamGb)
-            }.onSuccess { model ->
-                statusBanner.value = "Imported '${model.displayName}' (SHA-256: ${model.sha256.take(12)}…)."
-            }.onFailure { err ->
-                statusBanner.value = "Model import failed: ${err.message}"
-            }
+            statusBanner.value = AiChatNoteStudyHelper.importLiteRtModelWithMessage(
+                aiRepository, displayName, fileName, inputStream, backend, minRamGb,
+            )
         }
     }
 
-    fun updateLocalModelBackend(model: LocalAiModelInfo, backend: LiteRtBackendPreference) {
-        viewModelScope.launch {
-            aiRepository.updateLocalModelBackend(model, backend)
-        }
-    }
-
-    fun deleteLocalModel(model: LocalAiModelInfo) {
-        viewModelScope.launch {
-            aiRepository.deleteLocalModel(model)
-        }
-    }
-
+    fun updateLocalModelBackend(model: LocalAiModelInfo, backend: LiteRtBackendPreference) { viewModelScope.launch { aiRepository.updateLocalModelBackend(model, backend) } }
+    fun deleteLocalModel(model: LocalAiModelInfo) { viewModelScope.launch { aiRepository.deleteLocalModel(model) } }
     fun removeApiKey(providerId: String) {
         viewModelScope.launch {
             credentialStore.removeApiKey(providerId)
             statusBanner.value = "Removed encrypted API key from Tink vault."
         }
     }
-
-    fun dismissStatusBanner() {
-        statusBanner.value = null
-    }
-
-    private fun resolveAiModeFromName(raw: String): VedicAiMode =
-        AiChatNoteStudyHelper.resolveAiModeFromName(raw)
+    fun dismissStatusBanner() { statusBanner.value = null }
+    private fun resolveAiModeFromName(raw: String): VedicAiMode = AiChatNoteStudyHelper.resolveAiModeFromName(raw)
 }

@@ -1,5 +1,8 @@
 package com.vedic.app.core.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,22 +33,27 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,281 +62,430 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.util.Date
 
 /**
- * Theme-aware New Tab start page displayed when the user opens a fresh tab inside Vedic Browser.
+ * Firefox-style inline Search Engine Dropdown chip usable on both the Browser Home Screen
+ * search bar and the editable top Omnibox.
  */
 @Composable
-internal fun BrowserNewTabStartPage(
-    bookmarks: List<BrowserBookmark>,
-    forceDarkWebsites: Boolean,
-    isAmoled: Boolean,
-    onToggleForceDark: () -> Unit,
-    onNavigate: (String) -> Unit,
+internal fun BrowserSearchEngineDropdownChip(
+    activeEngine: BrowserSearchEngine,
+    allEngines: List<BrowserSearchEngine>,
+    isIncognito: Boolean,
+    onSelectEngine: (BrowserSearchEngine) -> Unit,
+    onAddCustomEngine: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    var searchInput by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(if (isAmoled) androidx.compose.ui.graphics.Color.Black else cs.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        item(key = "ntp_header") {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+    Box(modifier = modifier) {
+        Surface(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(16.dp),
+            color = if (isIncognito) Color(0xFF2D273B) else cs.primaryContainer.copy(alpha = 0.72f),
+            modifier = Modifier.testTag("browser_search_engine_dropdown"),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                VedicDynamicAppLogo(
-                    size = 52.dp,
-                    shape = RoundedCornerShape(16.dp),
-                    borderColor = cs.primary.copy(alpha = 0.35f),
-                    contentDescription = "Vedic Browser",
+                Icon(
+                    imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = if (isIncognito) Color(0xFFD0BCFF) else cs.primary,
+                    modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = "Vedic Research Browser",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.onBackground,
+                    text = activeEngine.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isIncognito) Color(0xFFF3EFF7) else cs.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "Theme-synced · Private · One-tap Save to Notes",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant,
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = "Choose search engine",
+                    tint = if (isIncognito) Color(0xFFCBC4D6) else cs.onPrimaryContainer,
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }
 
-        item(key = "ntp_search") {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = cs.surfaceContainerHigh,
-                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            allEngines.forEach { engine ->
+                val isSelected = engine.id == activeEngine.id
+                DropdownMenuItem(
+                    text = { Text(engine.name) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isSelected) Icons.Filled.Check else Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = if (isSelected) cs.primary else cs.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectEngine(engine)
+                    },
+                )
+            }
+            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+            DropdownMenuItem(
+                text = { Text("Add Custom Engine…") },
+                leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onAddCustomEngine()
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Clean, customizable New Tab Start Page for Vedic Research Browser.
+ * Defaults to a distraction-free layout with Vedic emblem, search engine dropdown, and search bar.
+ */
+@Composable
+internal fun BrowserNewTabStartPage(
+    isIncognito: Boolean,
+    preferences: BrowserPreferences,
+    bookmarks: List<BrowserBookmark>,
+    recentSearchHistory: List<BrowserSearchHistoryEntry>,
+    isAmoled: Boolean,
+    onSelectEngine: (BrowserSearchEngine) -> Unit,
+    onOpenBrowserSettings: (focusCustomEngine: Boolean) -> Unit,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val activeEngine = preferences.activeSearchEngine()
+    var searchInput by remember(isIncognito) { mutableStateOf("") }
+    val bgColor = when {
+        isIncognito && isAmoled -> Color.Black
+        isIncognito -> Color(0xFF14131A)
+        isAmoled -> Color.Black
+        else -> cs.background
+    }
+    val cardBg = if (isIncognito) Color(0xFF1E1B28) else cs.surfaceContainerHigh
+    val titleColor = if (isIncognito) Color(0xFFF3EFF7) else cs.onBackground
+    val mutedColor = if (isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(bgColor),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                horizontal = 18.dp,
+                vertical = if (preferences.homeStyle == BrowserHomeStyle.MINIMAL) 44.dp else 20.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            item(key = "ntp_top_actions") {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = cs.primary,
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (searchInput.isEmpty()) {
-                            Text(
-                                text = "Search scriptures or enter web address…",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = cs.onSurfaceVariant,
-                            )
-                        }
-                        BasicTextField(
-                            value = searchInput,
-                            onValueChange = { searchInput = it },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
-                            cursorBrush = SolidColor(cs.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    if (searchInput.isNotBlank()) {
-                                        onNavigate(normalizeUserAddressOrSearch(searchInput))
-                                    }
-                                },
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("browser_ntp_search_input"),
+                    IconButton(
+                        onClick = { onOpenBrowserSettings(false) },
+                        modifier = Modifier
+                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                            .testTag("browser_home_settings_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Tune,
+                            contentDescription = "Browser settings",
+                            tint = mutedColor,
                         )
                     }
-                    if (searchInput.isNotBlank()) {
-                        IconButton(
-                            onClick = { onNavigate(normalizeUserAddressOrSearch(searchInput)) },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                contentDescription = "Go to address",
-                                tint = cs.primary,
+                }
+            }
+
+            if (preferences.homeStyle != BrowserHomeStyle.MINIMAL || isIncognito) {
+                item(key = "ntp_header") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = if (preferences.homeStyle == BrowserHomeStyle.CLEAN) 24.dp else 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (isIncognito) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xFF2B2438)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.VisibilityOff,
+                                    contentDescription = "Incognito",
+                                    tint = Color(0xFFD0BCFF),
+                                    modifier = Modifier.size(30.dp),
+                                )
+                            }
+                            Text(
+                                text = "You've gone Incognito",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = titleColor,
+                            )
+                            Text(
+                                text = "Vedic won't save browsing history, searches, cookies, or form entries from private tabs.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = mutedColor,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        } else {
+                            VedicDynamicAppLogo(
+                                size = 58.dp,
+                                shape = RoundedCornerShape(18.dp),
+                                borderColor = cs.primary.copy(alpha = 0.35f),
+                                contentDescription = "Vedic Research Browser",
+                            )
+                            Text(
+                                text = "Vedic Research",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = titleColor,
                             )
                         }
                     }
                 }
             }
-        }
 
-        item(key = "ntp_dark_chip") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                FilterChip(
-                    selected = forceDarkWebsites,
-                    onClick = onToggleForceDark,
-                    label = {
-                        Text(
-                            if (forceDarkWebsites) {
-                                if (isAmoled) "Force Dark Websites: AMOLED" else "Force Dark Websites: On"
-                            } else {
-                                "Force Dark Websites: Off"
-                            },
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (forceDarkWebsites) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    modifier = Modifier.testTag("browser_ntp_force_dark_chip"),
-                )
-            }
-        }
-
-        item(key = "ntp_quick_links_title") {
-            Text(
-                text = "Sacred & Scholarly Archives",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = cs.primary,
-            )
-        }
-
-        item(key = "ntp_quick_links_grid") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                VEDIC_QUICK_LINKS.chunked(2).forEach { pair ->
+            item(key = "ntp_search") {
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = cardBg,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isIncognito) Color(0xFF473E5C) else cs.outlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        pair.forEach { link ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = cs.surfaceContainerLow,
-                                border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.45f)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { onNavigate(link.url) },
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(26.dp)
-                                                .clip(CircleShape)
-                                                .background(cs.primaryContainer),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Public,
-                                                contentDescription = null,
-                                                tint = cs.onPrimaryContainer,
-                                                modifier = Modifier.size(14.dp),
-                                            )
+                        BrowserSearchEngineDropdownChip(
+                            activeEngine = activeEngine,
+                            allEngines = preferences.allSearchEngines(),
+                            isIncognito = isIncognito,
+                            onSelectEngine = onSelectEngine,
+                            onAddCustomEngine = { onOpenBrowserSettings(true) },
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (searchInput.isEmpty()) {
+                                Text(
+                                    text = "Search ${activeEngine.name} or enter URL…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = mutedColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            BasicTextField(
+                                value = searchInput,
+                                onValueChange = { searchInput = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = titleColor),
+                                cursorBrush = SolidColor(if (isIncognito) Color(0xFFD0BCFF) else cs.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        if (searchInput.isNotBlank()) {
+                                            onNavigate(searchInput)
                                         }
-                                        Text(
-                                            text = link.title,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                                    },
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("browser_ntp_search_input"),
+                            )
+                        }
+                        if (searchInput.isNotBlank()) {
+                            IconButton(
+                                onClick = { onNavigate(searchInput) },
+                                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = "Search or open",
+                                    tint = if (isIncognito) Color(0xFFD0BCFF) else cs.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recent searches quick chips when non-incognito & in Standard/Clean mode with matches while typing
+            if (!isIncognito && searchInput.isNotBlank()) {
+                val matchingSearches = recentSearchHistory
+                    .filter { it.query.contains(searchInput.trim(), ignoreCase = true) }
+                    .take(4)
+                if (matchingSearches.isNotEmpty()) {
+                    items(matchingSearches, key = { "ntp_hist_${it.id}" }) { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onNavigate(item.query) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(Icons.Outlined.History, contentDescription = null, tint = mutedColor, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = item.query,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = titleColor,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Optional Quick Links & User Bookmarks when enabled in Browser Settings / Research Hub mode
+            if (!isIncognito && preferences.homeStyle != BrowserHomeStyle.MINIMAL) {
+                val userBookmarks = bookmarks.filterNot { it.isSacredPreset }
+                if (preferences.showBookmarksOnHome && userBookmarks.isNotEmpty()) {
+                    item(key = "ntp_saved_bookmarks_title") {
+                        Text(
+                            text = "Saved Bookmarks",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = cs.primary,
+                        )
+                    }
+                    items(userBookmarks.take(6), key = { "ntp_bm_${it.url}" }) { bm ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = cs.surfaceContainerLow,
+                            border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigate(bm.url) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(Icons.Outlined.Bookmark, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = link.subtitle,
+                                        text = bm.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = extractBrowserHost(bm.url),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = cs.onSurfaceVariant,
-                                        maxLines = 2,
+                                        maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
                         }
-                        if (pair.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
                     }
                 }
-            }
-        }
 
-        val userBookmarks = bookmarks.filterNot { it.isSacredPreset }
-        if (userBookmarks.isNotEmpty()) {
-            item(key = "ntp_saved_bookmarks_title") {
-                Text(
-                    text = "Your Bookmarks",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = cs.primary,
-                )
-            }
-            items(userBookmarks, key = { "ntp_bm_${it.url}" }) { bm ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = cs.surfaceContainerLow,
-                    border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.4f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigate(bm.url) },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Bookmark,
-                            contentDescription = null,
-                            tint = cs.primary,
-                            modifier = Modifier.size(18.dp),
+                if (preferences.showQuickLinksOnHome) {
+                    item(key = "ntp_quick_links_title") {
+                        Text(
+                            text = "Sacred & Scholarly Archives",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = cs.primary,
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = bm.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = extractBrowserHost(bm.url),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = cs.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    }
+                    item(key = "ntp_quick_links_grid") {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            VEDIC_QUICK_LINKS.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    pair.forEach { link ->
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = cs.surfaceContainerLow,
+                                            border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clickable { onNavigate(link.url) },
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                Text(
+                                                    text = link.title,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    text = link.subtitle,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = cs.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
@@ -338,233 +495,423 @@ internal fun BrowserNewTabStartPage(
 }
 
 /**
- * Mobile-browser Tab Switcher overlay with 2-column tab grid, tab creation, duplication,
- * individual close, and close-other-tabs controls.
+ * Upgraded Mobile Tab Switcher:
+ * - Clean `+` icon button instead of "New Tab" full-text button
+ * - Dedicated Incognito tab switcher filter + new Incognito tab action
+ * - Horizontal swipe-to-close gesture per tab card (paired with 5-second Undo bar in parent)
+ * - "Close Others" removed as requested
  */
 @Composable
 internal fun BrowserTabSwitcherOverlay(
     tabs: List<BrowserTabState>,
     activeTabId: String,
+    isIncognitoLocked: Boolean,
     isAmoled: Boolean,
+    recentlyClosedTabTitle: String?,
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
+    onUndoCloseTab: () -> Unit,
     onDuplicateTab: (BrowserTabState) -> Unit,
-    onNewTab: () -> Unit,
-    onCloseOtherTabs: () -> Unit,
+    onNewTab: (incognito: Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
+    val activeTab = tabs.firstOrNull { it.id == activeTabId }
+    var viewingIncognitoSection by remember(activeTab?.isIncognito) {
+        mutableStateOf(activeTab?.isIncognito == true)
+    }
+    val normalTabs = remember(tabs.toList()) { tabs.filterNot { it.isIncognito } }
+    val incognitoTabs = remember(tabs.toList()) { tabs.filter { it.isIncognito } }
+    val shownTabs = if (viewingIncognitoSection) incognitoTabs else normalTabs
+
+    val bgColor = when {
+        viewingIncognitoSection && isAmoled -> Color.Black
+        viewingIncognitoSection -> Color(0xFF14131A)
+        isAmoled -> Color.Black
+        else -> cs.background
+    }
+
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = if (isAmoled) androidx.compose.ui.graphics.Color.Black else cs.background,
+        color = bgColor,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-        ) {
-            Row(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("browser_tabs_done_button"),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Close tab switcher")
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                .testTag("browser_tabs_done_button"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Close,
+                                contentDescription = "Close tab switcher",
+                                tint = if (viewingIncognitoSection) Color(0xFFF3EFF7) else cs.onSurface,
+                            )
+                        }
+                        FilterChip(
+                            selected = !viewingIncognitoSection,
+                            onClick = { viewingIncognitoSection = false },
+                            label = { Text("${normalTabs.size}") },
+                            leadingIcon = { Icon(Icons.Outlined.Public, contentDescription = "Normal tabs", modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier.testTag("browser_tabs_filter_normal"),
+                        )
+                        FilterChip(
+                            selected = viewingIncognitoSection,
+                            onClick = { viewingIncognitoSection = true },
+                            label = { Text("${incognitoTabs.size}") },
+                            leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = "Incognito tabs", modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier.testTag("browser_tabs_filter_incognito"),
+                        )
                     }
-                    Column {
-                        Text(
-                            text = "${tabs.size} ${if (tabs.size == 1) "Tab" else "Tabs"}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "Tap a tab to resume reading",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.onSurfaceVariant,
-                        )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        IconButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = "Browser settings",
+                                tint = if (viewingIncognitoSection) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                viewingIncognitoSection = true
+                                onNewTab(true)
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
+                                .testTag("browser_tabs_new_incognito_button"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.VisibilityOff,
+                                contentDescription = "New Incognito tab",
+                                tint = if (viewingIncognitoSection) Color(0xFFD0BCFF) else cs.onSurfaceVariant,
+                            )
+                        }
+                        FilledTonalIconButton(
+                            onClick = { onNewTab(viewingIncognitoSection) },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                .testTag("browser_tabs_new_tab_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = if (viewingIncognitoSection) "New Incognito tab" else "New tab",
+                            )
+                        }
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (tabs.size > 1) {
-                        TextButton(
-                            onClick = onCloseOtherTabs,
-                            modifier = Modifier.testTag("browser_tabs_close_others_button"),
+                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+
+                if (shownTabs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text("Close Others")
+                            Icon(
+                                imageVector = if (viewingIncognitoSection) Icons.Outlined.VisibilityOff else Icons.Outlined.Public,
+                                contentDescription = null,
+                                tint = if (viewingIncognitoSection) Color(0xFFD0BCFF) else cs.primary,
+                                modifier = Modifier.size(44.dp),
+                            )
+                            Text(
+                                text = if (viewingIncognitoSection) "No Incognito tabs open" else "No regular tabs open",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (viewingIncognitoSection) Color(0xFFF3EFF7) else cs.onBackground,
+                            )
+                            FilledTonalButton(onClick = { onNewTab(viewingIncognitoSection) }) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (viewingIncognitoSection) "Open Incognito Tab" else "Open Tab")
+                            }
                         }
                     }
-                    FilledTonalButton(
-                        onClick = onNewTab,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("browser_tabs_new_tab_button"),
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 84.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("New Tab")
+                        items(shownTabs, key = { it.id }) { tab ->
+                            SwipeableBrowserTabCard(
+                                tab = tab,
+                                isActive = tab.id == activeTabId,
+                                hidePrivatePreview = tab.isIncognito && isIncognitoLocked,
+                                onSelect = { onSelectTab(tab.id) },
+                                onClose = { onCloseTab(tab.id) },
+                                onDuplicate = { onDuplicateTab(tab) },
+                            )
+                        }
                     }
                 }
             }
 
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 160.dp),
+            // 5-Second Undo Notification Banner inside Tab Switcher
+            AnimatedVisibility(
+                visible = recentlyClosedTabTitle != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(16.dp),
             ) {
-                items(tabs, key = { it.id }) { tab ->
-                    val isActive = tab.id == activeTabId
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (isActive) cs.primaryContainer.copy(alpha = 0.34f) else cs.surfaceContainerLow,
-                        border = BorderStroke(
-                            width = if (isActive) 2.dp else 1.dp,
-                            color = if (isActive) cs.primary else cs.outlineVariant.copy(alpha = 0.55f),
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(152.dp)
-                            .clickable { onSelectTab(tab.id) }
-                            .testTag("browser_tab_card_${tab.id}"),
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.inverseSurface,
+                    contentColor = cs.inverseOnSurface,
+                    tonalElevation = 6.dp,
+                    modifier = Modifier.testTag("browser_tab_undo_banner"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween,
+                        Text(
+                            text = "Closed ${recentlyClosedTabTitle.orEmpty()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        TextButton(
+                            onClick = onUndoCloseTab,
+                            modifier = Modifier.testTag("browser_tab_undo_button"),
                         ) {
-                            // Tab header bar
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        if (isActive) cs.primaryContainer.copy(alpha = 0.55f)
-                                        else cs.surfaceContainerHigh.copy(alpha = 0.8f),
-                                    )
-                                    .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                            Text(
+                                text = "UNDO",
+                                fontWeight = FontWeight.Bold,
+                                color = cs.inversePrimary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwipeableBrowserTabCard(
+    tab: BrowserTabState,
+    isActive: Boolean,
+    hidePrivatePreview: Boolean,
+    onSelect: () -> Unit,
+    onClose: () -> Unit,
+    onDuplicate: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val latestOnClose by rememberUpdatedState(onClose)
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.StartToEnd || value == SwipeToDismissBoxValue.EndToStart) {
+                latestOnClose()
+                true
+            } else {
+                false
+            }
+        },
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = cs.errorContainer.copy(alpha = 0.85f),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = "Swipe to close tab",
+                        tint = cs.onErrorContainer,
+                    )
+                }
+            }
+        },
+    ) {
+        val cardBg = when {
+            tab.isIncognito && isActive -> Color(0xFF2B243D)
+            tab.isIncognito -> Color(0xFF1D1A28)
+            isActive -> cs.primaryContainer.copy(alpha = 0.34f)
+            else -> cs.surfaceContainerLow
+        }
+        val activeInk = if (tab.isIncognito) Color(0xFFD0BCFF) else cs.primary
+        val titleText = when {
+            hidePrivatePreview -> "Locked Incognito Tab"
+            else -> tab.title.ifBlank { if (tab.isIncognito) "Incognito" else "New Tab" }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = cardBg,
+            border = BorderStroke(
+                width = if (isActive) 2.dp else 1.dp,
+                color = if (isActive) activeInk else cs.outlineVariant.copy(alpha = 0.55f),
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(152.dp)
+                .clickable(onClick = onSelect)
+                .testTag("browser_tab_card_${tab.id}"),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            when {
+                                tab.isIncognito -> Color(0xFF282238)
+                                isActive -> cs.primaryContainer.copy(alpha = 0.55f)
+                                else -> cs.surfaceContainerHigh.copy(alpha = 0.8f)
+                            },
+                        )
+                        .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = when {
+                            tab.isIncognito -> Icons.Outlined.VisibilityOff
+                            tab.isNewTabPage -> Icons.Outlined.Search
+                            tab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
+                            else -> Icons.Outlined.Public
+                        },
+                        contentDescription = null,
+                        tint = activeInk,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                        color = if (tab.isIncognito) Color(0xFFF3EFF7) else cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Close tab $titleText",
+                            tint = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = when {
+                                hidePrivatePreview -> "Tap to unlock private view"
+                                tab.isNewTabPage -> if (tab.isIncognito) "Private Start Page" else "Start Page"
+                                else -> extractBrowserHost(tab.url)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = activeInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!tab.isNewTabPage && !hidePrivatePreview) {
+                            Text(
+                                text = tab.url,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (tab.isDesktopMode) {
                                 Icon(
-                                    imageVector = when {
-                                        tab.isNewTabPage -> Icons.Outlined.Search
-                                        tab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
-                                        else -> Icons.Outlined.Public
-                                    },
-                                    contentDescription = null,
-                                    tint = if (isActive) cs.primary else cs.onSurfaceVariant,
+                                    imageVector = Icons.Outlined.DesktopWindows,
+                                    contentDescription = "Desktop mode active",
+                                    tint = cs.tertiary,
                                     modifier = Modifier.size(14.dp),
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = tab.title.ifBlank { "New Tab" },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconButton(
-                                    onClick = { onCloseTab(tab.id) },
-                                    modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
-                                        contentDescription = "Close tab ${tab.title}",
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
                             }
-
-                            // Tab preview body
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
+                            if (tab.textZoomPercent != 100) {
+                                Text(
+                                    text = "${tab.textZoomPercent}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.tertiary,
+                                )
+                            }
+                        }
+                        if (!tab.isNewTabPage && !hidePrivatePreview) {
+                            IconButton(
+                                onClick = onDuplicate,
+                                modifier = Modifier.sizeIn(minWidth = 36.dp, minHeight = 36.dp),
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = if (tab.isNewTabPage) {
-                                            "Start Page & Quick Links"
-                                        } else {
-                                            extractBrowserHost(tab.url)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = cs.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (!tab.isNewTabPage) {
-                                        Text(
-                                            text = tab.url,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = cs.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        if (tab.isDesktopMode) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.DesktopWindows,
-                                                contentDescription = "Desktop mode active",
-                                                tint = cs.tertiary,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                        }
-                                        if (tab.textZoomPercent != 100) {
-                                            Text(
-                                                text = "${tab.textZoomPercent}%",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = cs.tertiary,
-                                            )
-                                        }
-                                    }
-                                    if (!tab.isNewTabPage) {
-                                        IconButton(
-                                            onClick = { onDuplicateTab(tab) },
-                                            modifier = Modifier.sizeIn(minWidth = 36.dp, minHeight = 36.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.ContentCopy,
-                                                contentDescription = "Duplicate tab",
-                                                tint = cs.onSurfaceVariant,
-                                                modifier = Modifier.size(15.dp),
-                                            )
-                                        }
-                                    }
-                                }
+                                Icon(
+                                    imageVector = Icons.Outlined.ContentCopy,
+                                    contentDescription = "Duplicate tab",
+                                    tint = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp),
+                                )
                             }
                         }
                     }
@@ -600,19 +947,10 @@ internal fun BrowserFindInPageBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                tint = cs.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
-                    Text(
-                        text = "Find in page…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = cs.onSurfaceVariant,
-                    )
+                    Text(text = "Find in page…", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                 }
                 BasicTextField(
                     value = query,
@@ -629,30 +967,15 @@ internal fun BrowserFindInPageBar(
             }
             if (query.isNotEmpty()) {
                 val matchLabel = if (totalMatches > 0) "${activeMatchOrdinal + 1}/$totalMatches" else "0/0"
-                Text(
-                    text = matchLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.onSurfaceVariant,
-                )
+                Text(text = matchLabel, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
-            IconButton(
-                onClick = onFindPrev,
-                enabled = totalMatches > 0,
-                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
-            ) {
+            IconButton(onClick = onFindPrev, enabled = totalMatches > 0, modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)) {
                 Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = "Previous match")
             }
-            IconButton(
-                onClick = onFindNext,
-                enabled = totalMatches > 0,
-                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
-            ) {
+            IconButton(onClick = onFindNext, enabled = totalMatches > 0, modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)) {
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Next match")
             }
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
-            ) {
+            IconButton(onClick = onClose, modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)) {
                 Icon(Icons.Outlined.Close, contentDescription = "Close find in page")
             }
         }
@@ -660,21 +983,25 @@ internal fun BrowserFindInPageBar(
 }
 
 /**
- * Combined Bookmarks & Session History bottom sheet.
+ * Combined Bookmarks, Browsing History & Search History bottom sheet with granular Clear Data dialog.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BrowserBookmarksAndHistorySheet(
     bookmarks: List<BrowserBookmark>,
     history: List<BrowserHistoryEntry>,
+    searchHistory: List<BrowserSearchHistoryEntry>,
     onOpenUrl: (String) -> Unit,
+    onRunSearchQuery: (String) -> Unit,
     onOpenInNewTab: (String) -> Unit,
     onRemoveBookmark: (String) -> Unit,
-    onClearHistory: () -> Unit,
+    onRemoveSearchEntry: (String) -> Unit,
+    onClearHistoryData: (range: BrowserHistoryRange, clearBrowsing: Boolean, clearSearch: Boolean, clearSiteData: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    var selectedSection by remember { mutableIntStateOf(0) } // 0 = Bookmarks, 1 = History
+    var selectedSection by remember { mutableIntStateOf(0) } // 0 = Bookmarks, 1 = History, 2 = Searches
+    var showClearDialog by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -686,129 +1013,59 @@ internal fun BrowserBookmarksAndHistorySheet(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilterChip(
                     selected = selectedSection == 0,
                     onClick = { selectedSection = 0 },
-                    label = { Text("Bookmarks (${bookmarks.size})") },
-                    leadingIcon = {
-                        Icon(Icons.Outlined.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
+                    label = { Text("Bookmarks") },
+                    leadingIcon = { Icon(Icons.Outlined.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 )
                 FilterChip(
                     selected = selectedSection == 1,
                     onClick = { selectedSection = 1 },
                     label = { Text("History (${history.size})") },
-                    leadingIcon = {
-                        Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
+                    leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 )
-                Spacer(Modifier.weight(1f))
-                if (selectedSection == 1 && history.isNotEmpty()) {
-                    TextButton(onClick = onClearHistory) {
-                        Text("Clear")
+                FilterChip(
+                    selected = selectedSection == 2,
+                    onClick = { selectedSection = 2 },
+                    label = { Text("Searches (${searchHistory.size})") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                )
+            }
+
+            if (selectedSection != 0 && (history.isNotEmpty() || searchHistory.isNotEmpty())) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = { showClearDialog = true },
+                        modifier = Modifier.testTag("browser_open_clear_history_dialog"),
+                    ) {
+                        Text("Clear History…")
                     }
                 }
             }
 
-            if (selectedSection == 0) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(340.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(bookmarks, key = { "bm_${it.url}" }) { bm ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = cs.surfaceContainerLow,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onOpenUrl(bm.url)
-                                    onDismiss()
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = bm.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = extractBrowserHost(bm.url),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = cs.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        onOpenInNewTab(bm.url)
-                                        onDismiss()
-                                    },
-                                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Add,
-                                        contentDescription = "Open ${bm.title} in new tab",
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                                if (!bm.isSacredPreset) {
-                                    IconButton(
-                                        onClick = { onRemoveBookmark(bm.url) },
-                                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.DeleteOutline,
-                                            contentDescription = "Remove bookmark",
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                if (history.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "No pages visited in this browsing session yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = cs.onSurfaceVariant,
-                        )
-                    }
-                } else {
+            when (selectedSection) {
+                0 -> {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(340.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(history, key = { "${it.url}_${it.visitedAtMillis}" }) { item ->
+                        items(bookmarks, key = { "bm_${it.url}" }) { bm ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = cs.surfaceContainerLow,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        onOpenUrl(item.url)
+                                        onOpenUrl(bm.url)
                                         onDismiss()
                                     },
                             ) {
@@ -818,14 +1075,14 @@ internal fun BrowserBookmarksAndHistorySheet(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = item.title,
+                                            text = bm.title,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = item.url,
+                                            text = extractBrowserHost(bm.url),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = cs.onSurfaceVariant,
                                             maxLines = 1,
@@ -834,16 +1091,129 @@ internal fun BrowserBookmarksAndHistorySheet(
                                     }
                                     IconButton(
                                         onClick = {
-                                            onOpenInNewTab(item.url)
+                                            onOpenInNewTab(bm.url)
                                             onDismiss()
                                         },
                                         modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
                                     ) {
-                                        Icon(
-                                            Icons.Outlined.Add,
-                                            contentDescription = "Open in new tab",
-                                            modifier = Modifier.size(18.dp),
-                                        )
+                                        Icon(Icons.Outlined.Add, contentDescription = "Open in new tab", modifier = Modifier.size(18.dp))
+                                    }
+                                    if (!bm.isSacredPreset) {
+                                        IconButton(
+                                            onClick = { onRemoveBookmark(bm.url) },
+                                            modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
+                                        ) {
+                                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove bookmark", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                1 -> {
+                    if (history.isEmpty()) {
+                        EmptyHistoryBox("No pages visited yet.")
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(320.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(history, key = { "${it.url}_${it.visitedAtMillis}" }) { item ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = cs.surfaceContainerLow,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onOpenUrl(item.url)
+                                            onDismiss()
+                                        },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = "${extractBrowserHost(item.url)} · ${formatShortTimestamp(item.visitedAtMillis)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = cs.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                onOpenInNewTab(item.url)
+                                                onDismiss()
+                                            },
+                                            modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
+                                        ) {
+                                            Icon(Icons.Outlined.Add, contentDescription = "Open in new tab", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    if (searchHistory.isEmpty()) {
+                        EmptyHistoryBox("No search queries saved yet.")
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(320.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(searchHistory, key = { it.id }) { item ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = cs.surfaceContainerLow,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onRunSearchQuery(item.query)
+                                            onDismiss()
+                                        },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Outlined.Search, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.query,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = "${item.engineId} · ${formatShortTimestamp(item.searchedAtMillis)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = cs.onSurfaceVariant,
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onRemoveSearchEntry(item.id) },
+                                            modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                                        ) {
+                                            Icon(Icons.Outlined.Close, contentDescription = "Delete search entry", modifier = Modifier.size(16.dp))
+                                        }
                                     }
                                 }
                             }
@@ -862,4 +1232,33 @@ internal fun BrowserBookmarksAndHistorySheet(
             }
         }
     }
+
+    if (showClearDialog) {
+        BrowserClearHistoryDialog(
+            initialSelectBrowsing = selectedSection == 1,
+            initialSelectSearch = selectedSection == 2,
+            onConfirmClear = onClearHistoryData,
+            onDismiss = { showClearDialog = false },
+        )
+    }
 }
+
+@Composable
+private fun EmptyHistoryBox(message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun formatShortTimestamp(epochMillis: Long): String = runCatching {
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(epochMillis))
+}.getOrDefault("")

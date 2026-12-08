@@ -668,8 +668,8 @@ private val GitHubBrandIcon: ImageVector by lazy {
 
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
-        version = "0.2.0-alpha",
-        dateLabel = "December 8, 2026 · 1st Release APK",
+        version = "0.0.1",
+        dateLabel = "December 9, 2026 · 1st Release APK",
         preRelease = false,
         badgeLabel = "1st Release",
         sections = listOf(
@@ -687,8 +687,9 @@ private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
                 items = listOf(
                     "2-column Sanskrit Learning Academy with guided lessons, 48-letter Varṇamālā, Sandhi & grammar tables, SM-2 spaced-repetition flashcards, quizzes, structured reading plans, and inline AI Sanskrit Guru.",
                     "Google Keep-style Vedic Notes Knowledge Hub with 10 adaptive colours, gallery & camera image attachments, advanced category filters, expandable speed-dial FAB, [[WikiLinks]], knowledge graph, inline AI Formatter, and AES-256-GCM encrypted backups.",
-                    "100% user-configured Vedic AI & CitationValidator supporting BYOK cloud providers (NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter), local LAN Ollama/llama.cpp, on-device LiteRT-LM, multimodal attachments, live web search, and a multi-tab Force-Dark In-App Browser.",
-                    "User-initiated GitHub Releases In-App Updater with semantic version checks, categorized release notes, and Play-compliant browser download handoff.",
+                    "100% user-configured Vedic AI & CitationValidator supporting BYOK cloud providers (NVIDIA NIM at integrate.api.nvidia.com/v1, Gemini, OpenAI, Anthropic, Groq, OpenRouter), local LAN Ollama/llama.cpp, on-device LiteRT-LM, Gemini/ChatGPT-style inline prompt editing & regeneration, multimodal attachments, and live web search.",
+                    "Full Vedic Research Browser (optional top-level tab toggle in Settings → Design & Navigation) featuring inline Vedic AI page analysis, Firefox-style Search Engine selector & custom engines, Clean/Minimal/Research Hub home layouts, '+' tab creation with swipe-to-close + 5s Undo, Chrome-exact Incognito biometric lock, OkHttp Download Manager (live speed, ETA, pause/resume) with built-in Photo, Video, PDF, Word, Excel & Text Viewers, granular history cleanup, and upgraded AMOLED Force Dark web rendering.",
+                    "User-initiated GitHub Releases In-App Updater with semantic version checks, categorized release notes, direct LICENCE.md provenance audit link, and Play-compliant browser download handoff.",
                 ),
             ),
             VedicChangelogSection(

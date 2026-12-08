@@ -2,7 +2,7 @@ package com.vedic.app.core.network.update
 
 /**
  * Semantic version parser and comparator tailored for Vedic releases
- * (e.g. `0.2.0-alpha`, `0.2.0-alpha-debug`, `v0.2.0-alpha.2`, `0.2.0`, `1.0.0`).
+ * (e.g. `0.0.1`, `0.0.1-debug`, `v0.0.2-beta.1`, `0.1.0`, `1.0.0`).
  */
 data class VedicSemanticVersion(
     val core: List<Int>,

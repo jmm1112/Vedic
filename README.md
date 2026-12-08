@@ -44,7 +44,7 @@
     <a href="#changelog">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-release-dark.svg">
-        <img alt="1st Release v0.2.0-alpha" src="docs/assets/brand/split-release-light.svg" height="32">
+        <img alt="1st Release v0.0.1" src="docs/assets/brand/split-release-light.svg" height="32">
       </picture>
     </a>
     <a href="#offline-corpus-analytics">
@@ -65,7 +65,7 @@
         <img alt="Signed SHA-256 RSA-4096" src="docs/assets/brand/split-signed-light.svg" height="32">
       </picture>
     </a>
-    <a href="CONTENT_LICENSES.md">
+    <a href="LICENCE.md">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-license-dark.svg">
         <img alt="Open Source and CC BY-SA Governance" src="docs/assets/brand/split-license-light.svg" height="32">
@@ -131,13 +131,13 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 <a id="download"></a>
 ## Download
 
-### 1st Public Release (`v0.2.0-alpha` · Build `2`)
+### 1st Public Release (`v0.0.1` · Build `1`)
 
 | Distribution | Artifact | Ideal For | Notes |
 | --- | --- | --- | --- |
 | **F-Droid / FOSS Direct APK** | `vedic-fdroid-release.apk` | Direct sideloading & F-Droid | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, GitHub Releases update checker |
 | **Google Play Bundle** | `vedic-playstore-release.aab` | Play Console submission | 16 KB page-aligned native libraries (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) |
-| **Play Store Standalone APK** | `vedic-playstore-release.apk` | Standalone release testing | R8-minified & resource-shrunk release build (`117.59 MB`) |
+| **Play Store Standalone APK** | `vedic-playstore-release.apk` | Standalone release testing | R8-minified & resource-shrunk release build |
 | **Debug Builds** | `vedic-fdroid-debug.apk` / `vedic-playstore-debug.apk` | Local development | Side-by-side installable (`com.vedic.app.debug`) |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
@@ -156,15 +156,15 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
-### `v0.2.0-alpha` — 1st Release APK (`2026-12-08`)
+### `v0.0.1` — 1st Release APK (`2026-12-09`)
 
-> This marks Vedic's **1st signed public release APK** (`vedic-fdroid-release.apk`, `vedic-playstore-release.apk`, and `vedic-playstore-release.aab`).
+> This marks Vedic's **1st signed public release** (`vedic-fdroid-release.apk`, `vedic-playstore-release.apk`, and `vedic-playstore-release.aab`).
 
 - **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD translations + `13` classical commentators) paired with memory-safe streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v7.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
 - **13-Mode Immersive Reader & Universal 3-Tier Word Meaning:** Bundled glosses, `OfflineWordMeaningResolver` (classical Sanskrit, Vedic, Odia, and Awadhi stems + sandhi decomposition), and cached user-AI word meanings, with 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
 - **Sanskrit Academy & Google Keep-Style Notes Vault:** 2-column Sanskrit Learning Academy (`6` lessons, `48`-letter Varṇamālā, `12` Sandhi rules, Vibhakti/Lakāra tables, SM-2 flashcards, quizzes, inline AI Guru) and 13-section Vedic Notes (`10` adaptive colours, photo attachments, `[[WikiLinks]]`, knowledge graph, inline AI Formatter, AES-256-GCM `.vedicbackup`).
-- **100% User-Configured Privacy-First AI & Multi-Tab Browser:** Supports NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), `PromptInjectionGuard`, SQLite-backed `CitationValidator`, multimodal attachments, web search, and theme-synced Force-Dark In-App Browser.
-- **Aether Prism UI, Adaptive Icon & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, 12 WCAG-AA palettes, AMOLED Dark, redesigned About/Licences/Changelog screens, Glance widgets, and Play-compliant GitHub Releases update checker.
+- **100% User-Configured Privacy-First AI & Full Vedic Research Browser:** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing & regeneration, and a full optional Navigation Bar **Vedic Research Browser** (inline AI page research, Firefox-style Search Engine dropdown + custom engines, Clean/Minimal/Research Hub home layouts, `+` tab button with swipe-to-close + 5s Undo, Chrome-exact Incognito biometric lock, OkHttp Download Manager with live speed/ETA/pause/resume + built-in Photo, Video, PDF, Word, Excel & Text viewers, granular history clear, and upgraded AMOLED Force Dark web rendering).
+- **Aether Prism UI, Adaptive Icon, Licence Registry & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, 12 WCAG-AA palettes, AMOLED Dark, redesigned About/Licences/Changelog screens linked directly to [`LICENCE.md`](LICENCE.md), Glance widgets, and Play-compliant GitHub Releases update checker.
 
 See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under **Settings → About Vedic → Changelog**.
 
@@ -360,7 +360,7 @@ Vedic maintains clear separation between application source code, third-party op
 | **[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · [Smithsonian](https://www.si.edu/openaccess) · [Wikimedia Commons](https://commons.wikimedia.org)** | Open-access museum miniatures & Odisha temple architectural heritage | `CC0 1.0` · `CC BY-SA 4.0` |
 | **[AndroidX](https://developer.android.com/jetpack) · [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) · [Haze](https://github.com/chrisbanes/haze)** | Compose UI, Material 3 Expressive, Aether Prism liquid glass & Himalayan Mist frosted glass | `Apache-2.0` |
 
-See [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
+See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
 
 ---
 

@@ -526,12 +526,16 @@ private fun VedicModernFloatingPillBar(
     )
 
     val largeFontMode = density.fontScale >= 1.45f
+    val denseTabMode = items.size >= 6
     val pillHeight = when {
         largeFontMode -> 64.dp
         selectedLabelBesideIcon -> 58.dp
         else -> 64.dp
     }
-    val outerHorizontalPadding = if (largeFontMode) 10.dp else 16.dp
+    val outerHorizontalPadding = when {
+        largeFontMode || denseTabMode -> 10.dp
+        else -> 16.dp
+    }
 
     val containerModifier = modifier
         .fillMaxWidth()

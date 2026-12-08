@@ -8,6 +8,7 @@
     <string name="nav_study">अध्ययन</string>
     <string name="nav_notes">टिप्पणी</string>
     <string name="nav_ai">वैदिक AI</string>
+    <string name="nav_browser">ब्राउज़र</string>
     <string name="section_daily_verse">आज का श्लोक</string>
     <string name="section_chapters_overview">अध्याय विवरण</string>
     <string name="section_reading_plans">पठन योजनाएँ</string>

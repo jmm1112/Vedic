@@ -114,6 +114,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setShowResearchBrowserInNavBar(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsStore.setShowResearchBrowserInNavBar(enabled)
+        }
+    }
+
     fun setAmoledDarkEnabled(enabled: Boolean) {
         viewModelScope.launch {
             val current = settingsStore.themeConfig.first()

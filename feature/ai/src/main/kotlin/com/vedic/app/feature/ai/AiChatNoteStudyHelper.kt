@@ -1,13 +1,20 @@
 package com.vedic.app.feature.ai
 
+import com.vedic.app.core.ai.AiAskRequest
 import com.vedic.app.core.ai.AiAttachmentPayload
 import com.vedic.app.core.ai.AiConversationModel
 import com.vedic.app.core.ai.AiMessageModel
+import com.vedic.app.core.ai.AiProviderKind
 import com.vedic.app.core.ai.AiProviderProfile
+import com.vedic.app.core.ai.AiRepository
+import com.vedic.app.core.ai.AiStreamEvent
 import com.vedic.app.core.ai.DeviceAiCapability
+import com.vedic.app.core.ai.LiteRtBackendPreference
 import com.vedic.app.core.ai.LocalAiModelInfo
 import com.vedic.app.core.ai.ProviderConnectionCheckResult
 import com.vedic.app.core.ai.VedicAiMode
+import com.vedic.app.core.ai.VedicAiOrchestrator
+import java.io.InputStream
 import com.vedic.app.data.learning.LearningRepository
 import com.vedic.app.data.notes.NoteModel
 import com.vedic.app.data.notes.NotesRepository
@@ -135,6 +142,98 @@ internal object AiChatNoteStudyHelper {
     fun resolveAiModeFromName(raw: String): VedicAiMode {
         runCatching { VedicAiMode.valueOf(raw) }.getOrNull()?.let { return it }
         return MODE_ALIASES[raw.uppercase()] ?: VedicAiMode.GENERAL_ASK
+    }
+
+    suspend fun saveAndOptionallyDiscoverProvider(
+        aiRepository: AiRepository,
+        providerId: String?,
+        kind: AiProviderKind,
+        displayName: String,
+        baseUrl: String,
+        defaultModel: String,
+        apiKey: String?,
+        activate: Boolean,
+        onBanner: (String) -> Unit,
+        onDiscoveryState: (Boolean, ProviderConnectionCheckResult?) -> Unit,
+    ) {
+        val result = runCatching {
+            aiRepository.saveProviderConfig(
+                providerId = providerId,
+                kind = kind,
+                displayName = displayName,
+                baseUrl = baseUrl,
+                defaultModel = defaultModel,
+                apiKey = apiKey,
+                activate = activate,
+            )
+        }
+        result.onFailure { err ->
+            onBanner(err.message ?: "Failed saving provider profile.")
+            return
+        }
+        val savedId = result.getOrNull() ?: return
+        onBanner("Saved ${displayName.ifBlank { kind.displayName }} profile (Tink key encrypted).")
+        val shouldDiscover = kind != AiProviderKind.LITERT_LM &&
+            (!kind.requiresApiKey || !apiKey.isNullOrBlank() || providerId != null)
+        if (shouldDiscover) {
+            onDiscoveryState(true, null)
+            try {
+                val res = aiRepository.discoverModelsWithKey(
+                    kind = kind,
+                    displayName = displayName.ifBlank { kind.displayName },
+                    baseUrl = baseUrl.ifBlank { kind.defaultBaseUrl },
+                    apiKey = apiKey,
+                    existingProviderId = savedId,
+                )
+                onDiscoveryState(false, res)
+            } catch (_: Throwable) {
+                onDiscoveryState(false, null)
+            }
+        }
+    }
+
+    suspend fun importLiteRtModelWithMessage(
+        aiRepository: AiRepository,
+        displayName: String,
+        fileName: String,
+        inputStream: InputStream,
+        backend: LiteRtBackendPreference,
+        minRamGb: Int,
+    ): String = runCatching {
+        val model = aiRepository.importLiteRtModel(displayName, fileName, inputStream, backend, minRamGb)
+        "Imported '${model.displayName}' (SHA-256: ${model.sha256.take(12)}…)."
+    }.getOrElse { err ->
+        "Model import failed: ${err.message}"
+    }
+
+    suspend fun streamReplyIntoConversation(
+        conversationId: String,
+        request: AiAskRequest,
+        orchestrator: VedicAiOrchestrator,
+        aiRepository: AiRepository,
+        onRefsReady: (List<String>) -> Unit,
+        onDelta: (String) -> Unit,
+        onCompleted: (rejectedCount: Int) -> Unit,
+        onFailed: (String) -> Unit,
+    ) {
+        orchestrator.askStream(request).collect { event ->
+            when (event) {
+                is AiStreamEvent.ContextReady -> onRefsReady(event.bundle.retrievedUrns)
+                is AiStreamEvent.Delta -> onDelta(event.textChunk)
+                is AiStreamEvent.Completed -> {
+                    aiRepository.appendMessage(
+                        conversationId = conversationId,
+                        role = "ASSISTANT",
+                        content = event.fullContent.ifBlank { "No response text was produced." },
+                        verifiedCitations = event.verifiedCitations,
+                        retrievedUrns = event.retrievedUrns,
+                        isAiGenerated = true,
+                    )
+                    onCompleted(event.rejectedMentions.size)
+                }
+                is AiStreamEvent.Failed -> onFailed(event.error.userMessage)
+            }
+        }
     }
 
     @Suppress("UNCHECKED_CAST")

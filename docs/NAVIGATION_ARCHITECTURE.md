@@ -1,6 +1,6 @@
 # Navigation Architecture — Vedic
 
-**Last Verified:** 2026-12-06 (`v0.2.0-alpha`)  
+**Last Verified:** 2026-12-09 (`v0.0.1` / `versionCode = 1`)  
 **Key Files:**
 - `core/navigation/src/main/kotlin/com/vedic/app/core/navigation/VedicRoutes.kt`
 - `core/navigation/src/main/kotlin/com/vedic/app/core/navigation/VedicNavigator.kt`
@@ -14,12 +14,13 @@
 
 Vedic uses **Jetpack Navigation 3** (`androidx.navigation3:navigation3-runtime` & `navigation3-ui`) with `rememberSaveableStateHolderNavEntryDecorator` and `rememberViewModelStoreNavEntryDecorator`.
 
-`VedicNavigator` (`@ActivityRetainedScoped`) maintains **5 independent `SnapshotStateList<NavKey>` back stacks**, one per top-level tab:
+`VedicNavigator` (`@ActivityRetainedScoped`) maintains **6 independent `SnapshotStateList<NavKey>` back stacks** (5 permanent tabs + optional toggleable Research Browser tab controlled by `UserThemeConfig.showResearchBrowserInNavBar` in `Settings → Design & Navigation`):
 1. `VedicTopLevelRoute.Home`
 2. `VedicTopLevelRoute.Library`
 3. `VedicTopLevelRoute.Study`
 4. `VedicTopLevelRoute.Notes`
 5. `VedicTopLevelRoute.Ai`
+6. `VedicTopLevelRoute.Browser` (optional via Navigation Bar toggle)
 
 ### Back & Tab Selection Semantics
 - `selectTab(route)`: switches `currentTab`; reselecting the already-active tab pops its stack back to the tab root.
@@ -42,7 +43,7 @@ Opening either pushes onto the active tab's back stack so pressing Back always r
 ## 3. Route Catalog (`VedicRoutes.kt`)
 
 All routes are `@Serializable` `NavKey` objects/data classes:
-- **Top-Level Tabs:** `VedicTopLevelRoute.Home`, `Library`, `Study`, `Notes`, `Ai`
+- **Top-Level Tabs:** `VedicTopLevelRoute.Home`, `Library`, `Study`, `Notes`, `Ai`, `Browser` (optional toggle)
 - **Unified Search:** `SearchRoute(initialQuery = null, initialScriptureId = null)`
 - **Reader & Content:** `ScriptureDetailsRoute(scriptureId, initialSectionId = null)`, `ReaderRoute(scriptureId, passageUrn = null)`
 - **Notes & Learning:** `NoteEditorRoute(noteId = null, initialPassageUrn = null)`, `LearningRoute`

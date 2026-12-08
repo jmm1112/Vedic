@@ -74,4 +74,23 @@ class VedicNavigatorTest {
         assertThat(navigator.consumePendingAiContext()).isEqualTo(payload)
         assertThat(navigator.consumePendingAiContext()).isNull()
     }
+
+    @Test
+    fun visibleTopLevelTabsExposeBrowserOnlyWhenEnabledAndMaintainStack() {
+        val navigator = VedicNavigator()
+        assertThat(navigator.visibleTopLevelTabs(includeBrowser = false)).hasSize(5)
+        assertThat(navigator.visibleTopLevelTabs(includeBrowser = true)).containsExactly(
+            VedicTopLevelRoute.Home,
+            VedicTopLevelRoute.Library,
+            VedicTopLevelRoute.Study,
+            VedicTopLevelRoute.Notes,
+            VedicTopLevelRoute.Ai,
+            VedicTopLevelRoute.Browser,
+        ).inOrder()
+
+        navigator.selectTab(VedicTopLevelRoute.Browser)
+        assertThat(navigator.currentTab).isEqualTo(VedicTopLevelRoute.Browser)
+        assertThat(navigator.goBack()).isTrue() // returns to Home
+        assertThat(navigator.currentTab).isEqualTo(VedicTopLevelRoute.Home)
+    }
 }

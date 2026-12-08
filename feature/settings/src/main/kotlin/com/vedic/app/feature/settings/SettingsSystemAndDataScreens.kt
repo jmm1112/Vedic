@@ -114,6 +114,7 @@ fun SettingsCategoryRouteScreen(
             onSelectNavigationBarStyle = viewModel::selectNavigationBarStyle,
             onToggleNavBarHideOnScroll = viewModel::setNavBarHideOnScroll,
             onToggleNavBarSelectedLabelBesideIcon = viewModel::setNavBarSelectedLabelBesideIcon,
+            onToggleShowResearchBrowserInNavBar = viewModel::setShowResearchBrowserInNavBar,
             modifier = modifier,
         )
         SettingsCategory.READING_PREFERENCES -> SettingsReadingPreferencesScreen(

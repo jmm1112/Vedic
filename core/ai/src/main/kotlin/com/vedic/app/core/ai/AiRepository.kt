@@ -127,6 +127,16 @@ interface AiRepository {
         retrievedUrns: List<String>,
         isAiGenerated: Boolean,
     ): String
+
+    /**
+     * Updates an existing user prompt message in-place, deletes all trailing messages created
+     * after it in the conversation, and returns the chronological turn pairs strictly preceding it.
+     */
+    suspend fun updateMessageAndTruncateAfter(
+        conversationId: String,
+        messageId: String,
+        updatedContent: String,
+    ): List<Pair<String, String>>
 }
 
 @Singleton
@@ -156,6 +166,17 @@ class OfflineAiRepository @Inject constructor(
             legacyBuiltIn.forEach { userKnowledgeDao.deleteAiProvider(it.id) }
 
             val remaining = existing.filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }.toMutableList()
+            val legacyNvidiaHost = "integrate.nvidia.com"
+            remaining.indices.forEach { index ->
+                val row = remaining[index]
+                if (row.kind == AiProviderKind.NVIDIA.name &&
+                    row.baseUrl.trim().contains(legacyNvidiaHost, ignoreCase = true)
+                ) {
+                    val migrated = row.copy(baseUrl = AiProviderKind.NVIDIA.defaultBaseUrl)
+                    userKnowledgeDao.upsertAiProvider(migrated)
+                    remaining[index] = migrated
+                }
+            }
             if (remaining.none { it.id == nvidiaPreset.id || it.kind == AiProviderKind.NVIDIA.name }) {
                 userKnowledgeDao.upsertAiProvider(nvidiaPreset)
                 remaining.add(nvidiaPreset)
@@ -583,6 +604,36 @@ class OfflineAiRepository @Inject constructor(
             userKnowledgeDao.upsertAiConversation(conv.copy(updatedAtEpochMs = now))
         }
         return msgId
+    }
+
+    override suspend fun updateMessageAndTruncateAfter(
+        conversationId: String,
+        messageId: String,
+        updatedContent: String,
+    ): List<Pair<String, String>> {
+        val now = System.currentTimeMillis()
+        val messages = userKnowledgeDao.getAiMessages(conversationId)
+        val targetIndex = messages.indexOfFirst { it.id == messageId }
+        if (targetIndex < 0) return emptyList()
+
+        val target = messages[targetIndex]
+        val trailingIds = messages.drop(targetIndex + 1).map { it.id }
+        if (trailingIds.isNotEmpty()) {
+            trailingIds.chunked(200).forEach { chunk ->
+                userKnowledgeDao.deleteAiMessagesByIds(chunk)
+            }
+        }
+        userKnowledgeDao.upsertAiMessage(
+            target.copy(
+                content = updatedContent,
+                verifiedCitationsJson = "[]",
+                retrievedUrnsJson = "[]",
+            ),
+        )
+        userKnowledgeDao.getAiConversation(conversationId)?.let { conv ->
+            userKnowledgeDao.upsertAiConversation(conv.copy(updatedAtEpochMs = now))
+        }
+        return messages.take(targetIndex).map { it.role to it.content }
     }
 
     private fun AiConversationEntity.toModel() = AiConversationModel(

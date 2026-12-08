@@ -214,6 +214,9 @@ interface UserKnowledgeDao {
     @Query("SELECT * FROM ai_messages WHERE conversation_id = :conversationId ORDER BY created_at_epoch_ms ASC")
     suspend fun getAiMessages(conversationId: String): List<AiMessageEntity>
 
+    @Query("DELETE FROM ai_messages WHERE id IN (:messageIds)")
+    suspend fun deleteAiMessagesByIds(messageIds: List<String>)
+
     @Upsert
     suspend fun upsertAiProvider(provider: AiProviderEntity)
 

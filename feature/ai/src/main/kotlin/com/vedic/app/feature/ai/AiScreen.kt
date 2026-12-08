@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -223,6 +224,8 @@ fun AiRouteScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var inputQuery by rememberSaveable { mutableStateOf("") }
+    var editingMessageId by rememberSaveable(uiState.activeConversationId) { mutableStateOf<String?>(null) }
+    var editingDraftText by rememberSaveable(uiState.activeConversationId) { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showModeSheet by remember { mutableStateOf(false) }
     var showProviderModelSheet by remember { mutableStateOf(false) }
@@ -528,10 +531,34 @@ fun AiRouteScreen(
 
                 items(uiState.messages, key = { it.id }) { msg ->
                     if (msg.role.equals("USER", ignoreCase = true)) {
+                        val isEditingThis = editingMessageId == msg.id
                         ModernUserMessageBubble(
+                            messageId = msg.id,
                             content = msg.content,
+                            isEditing = isEditingThis,
+                            editDraft = editingDraftText,
+                            isStreaming = uiState.isStreaming,
                             onCopy = { clipboard.setText(AnnotatedString(msg.content)) },
-                            onEditAndRetry = { inputQuery = msg.content },
+                            onStartEdit = {
+                                editingMessageId = msg.id
+                                editingDraftText = msg.content
+                            },
+                            onEditDraftChange = { editingDraftText = it },
+                            onCancelEdit = {
+                                editingMessageId = null
+                                editingDraftText = ""
+                            },
+                            onSaveEditAndRegenerate = {
+                                val edited = editingDraftText.trim()
+                                if (edited.isNotEmpty()) {
+                                    editingMessageId = null
+                                    editingDraftText = ""
+                                    viewModel.editUserMessageAndRegenerate(
+                                        messageId = msg.id,
+                                        updatedPrompt = edited,
+                                    )
+                                }
+                            },
                         )
                     } else {
                         ModernAssistantReply(
@@ -1385,9 +1412,16 @@ private fun AiWelcomeCanvas(
 
 @Composable
 private fun ModernUserMessageBubble(
+    messageId: String,
     content: String,
+    isEditing: Boolean,
+    editDraft: String,
+    isStreaming: Boolean,
     onCopy: () -> Unit,
-    onEditAndRetry: () -> Unit,
+    onStartEdit: () -> Unit,
+    onEditDraftChange: (String) -> Unit,
+    onCancelEdit: () -> Unit,
+    onSaveEditAndRegenerate: () -> Unit,
 ) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
@@ -1398,54 +1432,116 @@ private fun ModernUserMessageBubble(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
         horizontalAlignment = Alignment.End,
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 310.dp),
-            shape = RoundedCornerShape(
-                topStart = 22.dp,
-                topEnd = 22.dp,
-                bottomStart = 22.dp,
-                bottomEnd = 6.dp,
-            ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Text(
-                text = content,
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(top = 2.dp),
-        ) {
-            IconButton(
-                onClick = {
-                    onCopy()
-                    copied = true
-                },
-                modifier = Modifier.size(30.dp),
+        if (isEditing) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.95f),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
             ) {
-                Icon(
-                    imageVector = if (copied) Icons.Filled.Check else Icons.Outlined.ContentCopy,
-                    contentDescription = "Copy prompt",
-                    tint = if (copied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(15.dp),
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Edit prompt & regenerate",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    OutlinedTextField(
+                        value = editDraft,
+                        onValueChange = onEditDraftChange,
+                        minLines = 2,
+                        maxLines = 8,
+                        placeholder = { Text("Update your prompt…") },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("ai_user_edit_input"),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = onCancelEdit,
+                            modifier = Modifier.testTag("ai_user_edit_cancel"),
+                        ) {
+                            Text("Cancel")
+                        }
+                        FilledTonalButton(
+                            onClick = onSaveEditAndRegenerate,
+                            enabled = editDraft.isNotBlank() && !isStreaming,
+                            modifier = Modifier.testTag("ai_user_edit_save"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Save & Regenerate")
+                        }
+                    }
+                }
+            }
+        } else {
+            Surface(
+                modifier = Modifier.widthIn(max = 310.dp),
+                shape = RoundedCornerShape(
+                    topStart = 22.dp,
+                    topEnd = 22.dp,
+                    bottomStart = 22.dp,
+                    bottomEnd = 6.dp,
+                ),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Text(
+                    text = content,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
                 )
             }
-            IconButton(
-                onClick = onEditAndRetry,
-                modifier = Modifier.size(30.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(top = 2.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = "Edit and retry prompt",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(15.dp),
-                )
+                IconButton(
+                    onClick = {
+                        onCopy()
+                        copied = true
+                    },
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Icon(
+                        imageVector = if (copied) Icons.Filled.Check else Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy prompt",
+                        tint = if (copied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onStartEdit,
+                    enabled = !isStreaming,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .testTag("ai_user_edit_button_$messageId"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Edit prompt",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
             }
         }
     }

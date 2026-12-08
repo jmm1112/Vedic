@@ -11,6 +11,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,15 +45,16 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
@@ -59,7 +62,11 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -81,6 +88,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,64 +105,109 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONTokener
+import java.io.File
 import java.util.UUID
 
+private data class PendingClosedBrowserTab(
+    val tab: BrowserTabState,
+    val index: Int,
+    val wasActive: Boolean,
+    val webView: WebView?,
+)
+
 /**
- * Full-featured, multi-tab, theme-aware In-App Browser for Vedic.
+ * Full-featured, multi-tab, theme-aware Vedic Research Browser.
  *
- * Features:
- * - Multi-tab browsing with preserved live WebView sessions, Tab Switcher grid, and New Tab Start Page
- * - Automatic app-theme synchronization (Light / Dark / AMOLED Dark + accent palette) with
- *   smart Force-Dark web rendering (Android 13+ algorithmic darkening + media-safe dark CSS injector)
- * - Desktop Site toggle, Find in Page with live match navigation, Text Zoom controls,
- *   Bookmarks & Session History sheet, Copy Link, Share, External Open, Clear Browsing Data,
- *   and one-tap Save to Vedic Notes
- * - Security hardened: strict `http`/`https` scheme enforcement, no file/content/javascript navigation,
- *   safe browsing enabled, mixed content blocked, and deterministic WebView cleanup on tab close/exit
+ * Capabilities:
+ * - Multi-tab browsing + Incognito Mode with optional Chrome-exact biometric/PIN screen lock
+ * - Inline Vedic AI page research sheet (Summarize, Key Takeaways, Cross-Check Scriptures, Q&A)
+ * - Browser Settings panel with upgraded Force Dark (AMOLED #000000) DOM/CSS observer engine,
+ *   customizable Clean / Minimal / Research Hub home styles, and default/custom Search Engines
+ * - Firefox-style inline Search Engine dropdown right inside the Search Bar & Omnibox
+ * - Tab Switcher with `+` action, horizontal swipe-to-close with 5-second Undo notification
+ * - Live OkHttp Download Manager (speed, ETA, pause/resume/retry) + built-in Photo, Media3 Video,
+ *   PDF (`PdfRenderer`), Word (`.docx`), Excel (`.xlsx`/`.csv`), PowerPoint (`.pptx`), & Code/Text Viewers
+ * - Browsing History + Search History with granular clear options (Today, This Week, This Month, All Time)
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun VedicInAppBrowserScreen(
     initialUrl: String,
     initialTitle: String? = null,
+    isEmbeddedTopLevelTab: Boolean = false,
+    aiBridge: BrowserAiBridge = BrowserAiBridge.Unconfigured,
+    onAuthenticateDevice: (title: String, subtitle: String, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit = { _, _, onSuccess, _ ->
+        onSuccess()
+    },
+    onIncognitoSecurityChanged: (isProtected: Boolean) -> Unit = {},
     onBack: () -> Unit,
     onSavePageToNote: (title: String, url: String, excerpt: String, onSaved: (noteId: String) -> Unit) -> Unit,
     onOpenSavedNote: (noteId: String) -> Unit = {},
+    onOpenAiWorkspace: () -> Unit = {},
+    onOpenScriptureCitation: (scriptureId: String, passageUrn: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
     val themeConfig = LocalVedicThemeConfig.current
+    val embeddedBottomPadding = if (isEmbeddedTopLevelTab) LocalVedicFloatingNavBottomPadding.current else 0.dp
     val systemDark = isSystemInDarkTheme()
     val isDarkAppTheme = themeConfig.isDarkEffective(systemDark)
     val isAmoledAppTheme = themeConfig.isAmoledEffective(systemDark)
     val cs = MaterialTheme.colorScheme
-    val surfaceBgColor = if (isAmoledAppTheme) Color.Black else cs.background
-    val chromeBgColor = if (isAmoledAppTheme) Color.Black else cs.surfaceContainerLow
     val defaultUserAgent = remember(context) { WebSettings.getDefaultUserAgent(context) }
 
-    // Theme-synced Force Dark Websites setting (automatically follows app dark mode; user can override per session)
-    var forceDarkWebsites by remember { mutableStateOf(isDarkAppTheme) }
-    var userOverrodeForceDark by remember { mutableStateOf(false) }
-    LaunchedEffect(isDarkAppTheme) {
-        if (!userOverrodeForceDark) {
-            forceDarkWebsites = isDarkAppTheme
-        }
+    val persistenceStore = remember(context) { BrowserPersistenceStore(context) }
+    var browserPrefs by remember { mutableStateOf(persistenceStore.loadPreferences()) }
+    fun updateBrowserPrefs(next: BrowserPreferences) {
+        browserPrefs = next
+        persistenceStore.savePreferences(next)
     }
-    val latestForceDark by rememberUpdatedState(forceDarkWebsites)
-    val latestIsAmoled by rememberUpdatedState(isAmoledAppTheme)
-    val webViewBgArgb = remember(forceDarkWebsites, isAmoledAppTheme, surfaceBgColor) {
-        when {
-            forceDarkWebsites && isAmoledAppTheme -> Color.Black.toArgb()
-            forceDarkWebsites -> Color(0xFF121212).toArgb()
-            else -> surfaceBgColor.toArgb()
+
+    val effectiveForceDark = browserPrefs.forceDarkWebsites ?: isDarkAppTheme
+    val effectiveAmoledWeb = effectiveForceDark && (browserPrefs.forceDarkAmoled || isAmoledAppTheme)
+    val latestForceDark by rememberUpdatedState(effectiveForceDark)
+    val latestAmoledWeb by rememberUpdatedState(effectiveAmoledWeb)
+
+    val downloadController = remember(context) { BrowserDownloadController(context, coroutineScope) }
+    var pendingExportItem by remember { mutableStateOf<BrowserDownloadItem?>(null) }
+    val exportDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("*/*"),
+    ) { destUri ->
+        val item = pendingExportItem
+        pendingExportItem = null
+        if (destUri != null && item != null) {
+            coroutineScope.launch {
+                val exported = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val src = File(item.localPath)
+                        if (!src.exists()) return@runCatching false
+                        context.contentResolver.openOutputStream(destUri)?.use { out ->
+                            src.inputStream().use { inp -> inp.copyTo(out) }
+                        }
+                        true
+                    }.getOrDefault(false)
+                }
+                if (exported) {
+                    downloadController.openExternalDownloadedFile(context, item)
+                }
+            }
         }
     }
 
-    // Multi-tab state & live WebView pool
     val safeInitialUrl = remember(initialUrl) {
         initialUrl.trim().takeIf { it.isNotEmpty() }?.let { normalizeSafeBrowserUrl(it) } ?: ""
     }
@@ -174,31 +227,108 @@ fun VedicInAppBrowserScreen(
     var activeTabId by remember { mutableStateOf(initialTab.id) }
     val webViews = remember { mutableStateMapOf<String, WebView>() }
 
-    // Bookmarks & session history
-    val bookmarks = remember { mutableStateListOf<BrowserBookmark>().apply { addAll(VEDIC_QUICK_LINKS) } }
-    val history = remember { mutableStateListOf<BrowserHistoryEntry>() }
+    // Closed-tab 5-second undo queue
+    var pendingClosedTab by remember { mutableStateOf<PendingClosedBrowserTab?>(null) }
+    var undoExpiryJob by remember { mutableStateOf<Job?>(null) }
 
-    // Browser UI chrome state
+    // Persisted Bookmarks, Browsing History & Search History
+    val bookmarks = remember {
+        mutableStateListOf<BrowserBookmark>().apply {
+            addAll(persistenceStore.loadUserBookmarks())
+            addAll(VEDIC_QUICK_LINKS)
+        }
+    }
+    val history = remember {
+        mutableStateListOf<BrowserHistoryEntry>().apply { addAll(persistenceStore.loadBrowsingHistory()) }
+    }
+    val searchHistory = remember {
+        mutableStateListOf<BrowserSearchHistoryEntry>().apply { addAll(persistenceStore.loadSearchHistory()) }
+    }
+
+    // Incognito biometric lock state
+    var isIncognitoLocked by remember { mutableStateOf(false) }
+
+    // Sheets & overlays
     var isEditingUrl by remember { mutableStateOf(false) }
     var addressInput by remember { mutableStateOf(initialTab.url) }
     var showTabSwitcher by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showBookmarksHistorySheet by remember { mutableStateOf(false) }
+    var showBrowserSettingsSheet by remember { mutableStateOf(false) }
+    var focusCustomSearchEngineInSettings by remember { mutableStateOf(false) }
+    var showDownloadsSheet by remember { mutableStateOf(false) }
+    var activeViewerItem by remember { mutableStateOf<BrowserDownloadItem?>(null) }
 
-    // Find-in-page state
+    // Inline Vedic AI sheet state
+    var showAiSheet by remember { mutableStateOf(false) }
+    var aiPageExcerpt by remember { mutableStateOf("") }
+    var aiSelectedAction by remember { mutableStateOf(BrowserAiResearchAction.SUMMARIZE_PAGE) }
+    var aiLastQuestion by remember { mutableStateOf("") }
+    var aiStreaming by remember { mutableStateOf(false) }
+    var aiResponseMarkdown by remember { mutableStateOf("") }
+    var aiCitations by remember { mutableStateOf<List<BrowserAiCitation>>(emptyList()) }
+    var aiError by remember { mutableStateOf<String?>(null) }
+    var aiRequiresCloudConsent by remember { mutableStateOf(false) }
+    var aiStreamJob by remember { mutableStateOf<Job?>(null) }
+
+    // Find in page
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
     var findActiveOrdinal by remember { mutableIntStateOf(0) }
     var findTotalMatches by remember { mutableIntStateOf(0) }
 
-    // Feedback / Save to Note state
+    // Feedback banners
     var isSavingNote by remember { mutableStateOf(false) }
     var savedNoteId by remember { mutableStateOf<String?>(null) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
 
     val activeTab = tabs.firstOrNull { it.id == activeTabId } ?: tabs.first()
     val activeWebView = webViews[activeTab.id]
+    val isIncognitoMode = activeTab.isIncognito
     val isCurrentPageBookmarked = !activeTab.isNewTabPage && bookmarks.any { it.url == activeTab.url }
+    val activeDownloadsCount = downloadController.items.count {
+        it.status == BrowserDownloadStatus.DOWNLOADING || it.status == BrowserDownloadStatus.QUEUED
+    }
+
+    val surfaceBgColor = when {
+        isIncognitoMode && (effectiveAmoledWeb || isAmoledAppTheme) -> Color.Black
+        isIncognitoMode -> Color(0xFF14131A)
+        isAmoledAppTheme -> Color.Black
+        else -> cs.background
+    }
+    val chromeBgColor = when {
+        isIncognitoMode && (effectiveAmoledWeb || isAmoledAppTheme) -> Color.Black
+        isIncognitoMode -> Color(0xFF1D1A28)
+        isAmoledAppTheme -> Color.Black
+        else -> cs.surfaceContainerLow
+    }
+    val webViewBgArgb = remember(effectiveForceDark, effectiveAmoledWeb, isIncognitoMode, surfaceBgColor) {
+        when {
+            effectiveForceDark && effectiveAmoledWeb -> Color.Black.toArgb()
+            effectiveForceDark -> Color(0xFF121212).toArgb()
+            isIncognitoMode -> Color(0xFF14131A).toArgb()
+            else -> surfaceBgColor.toArgb()
+        }
+    }
+
+    // Protect Incognito screens with FLAG_SECURE & re-lock when leaving Vedic if enabled
+    LaunchedEffect(activeTab.isIncognito, isIncognitoLocked) {
+        onIncognitoSecurityChanged(activeTab.isIncognito)
+    }
+    DisposableEffect(lifecycleOwner, browserPrefs.lockIncognitoWhenLeaving) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP &&
+                browserPrefs.lockIncognitoWhenLeaving &&
+                tabs.any { it.isIncognito }
+            ) {
+                isIncognitoLocked = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -212,18 +342,58 @@ fun VedicInAppBrowserScreen(
         val latest = history.firstOrNull()
         if (latest?.url == url) return
         history.add(0, BrowserHistoryEntry(title = title.ifBlank { extractBrowserHost(url) }, url = url))
-        if (history.size > 120) {
+        if (history.size > 200) {
             history.removeAt(history.lastIndex)
+        }
+        persistenceStore.saveBrowsingHistory(history)
+    }
+
+    fun recordSearchQuery(rawQuery: String, engineId: String) {
+        val cleaned = rawQuery.trim()
+        if (cleaned.isEmpty()) return
+        searchHistory.removeAll { it.query.equals(cleaned, ignoreCase = true) }
+        searchHistory.add(0, BrowserSearchHistoryEntry(query = cleaned, engineId = engineId))
+        if (searchHistory.size > 200) {
+            searchHistory.removeAt(searchHistory.lastIndex)
+        }
+        persistenceStore.saveSearchHistory(searchHistory)
+    }
+
+    fun destroyWebViewNow(wv: WebView?) {
+        if (wv != null) {
+            (wv.parent as? ViewGroup)?.removeView(wv)
+            wv.stopLoading()
+            wv.destroy()
         }
     }
 
-    fun openUrlInNewTab(url: String, switchToTab: Boolean = true) {
-        val safeUrl = normalizeSafeBrowserUrl(url)
+    fun openBlankNewTab(incognito: Boolean = false) {
+        val newTab = BrowserTabState(
+            id = UUID.randomUUID().toString(),
+            url = "",
+            title = if (incognito) "Incognito" else "New Tab",
+            isNewTabPage = true,
+            isIncognito = incognito,
+        )
+        if (incognito && tabs.none { it.isIncognito }) {
+            isIncognitoLocked = false
+        }
+        tabs.add(newTab)
+        activeTabId = newTab.id
+        addressInput = ""
+        isEditingUrl = false
+        showTabSwitcher = false
+        showFindBar = false
+    }
+
+    fun openUrlInNewTab(url: String, incognito: Boolean = activeTab.isIncognito, switchToTab: Boolean = true) {
+        val safeUrl = normalizeSafeBrowserUrl(url, browserPrefs.activeSearchEngine())
         val newTab = BrowserTabState(
             id = UUID.randomUUID().toString(),
             url = safeUrl,
             title = extractBrowserHost(safeUrl),
             isNewTabPage = false,
+            isIncognito = incognito,
             isLoading = true,
         )
         tabs.add(newTab)
@@ -236,19 +406,87 @@ fun VedicInAppBrowserScreen(
         }
     }
 
-    fun openBlankNewTab() {
-        val newTab = BrowserTabState(
-            id = UUID.randomUUID().toString(),
-            url = "",
-            title = "New Tab",
-            isNewTabPage = true,
+    fun closeTab(tabId: String) {
+        val idx = tabs.indexOfFirst { it.id == tabId }
+        if (idx < 0) return
+        val closingTab = tabs[idx]
+        val wasActive = activeTabId == tabId
+        val detachedWv = webViews.remove(tabId)
+        (detachedWv?.parent as? ViewGroup)?.removeView(detachedWv)
+
+        // Finalize any older pending-close tab before holding this one
+        undoExpiryJob?.cancel()
+        destroyWebViewNow(pendingClosedTab?.webView)
+
+        tabs.removeAt(idx)
+        pendingClosedTab = PendingClosedBrowserTab(
+            tab = closingTab,
+            index = idx,
+            wasActive = wasActive,
+            webView = detachedWv,
         )
-        tabs.add(newTab)
-        activeTabId = newTab.id
-        addressInput = ""
-        isEditingUrl = false
-        showTabSwitcher = false
-        showFindBar = false
+
+        if (closingTab.isIncognito && tabs.none { it.isIncognito }) {
+            isIncognitoLocked = false
+            scrubIncognitoSessionData(webViews.values)
+        }
+
+        if (tabs.isEmpty()) {
+            openBlankNewTab(incognito = false)
+        } else if (wasActive) {
+            val nextIdx = (idx - 1).coerceIn(0, tabs.lastIndex)
+            activeTabId = tabs[nextIdx].id
+            addressInput = tabs[nextIdx].url
+            showFindBar = false
+        }
+
+        undoExpiryJob = coroutineScope.launch {
+            delay(5_000L)
+            val expired = pendingClosedTab
+            pendingClosedTab = null
+            destroyWebViewNow(expired?.webView)
+        }
+    }
+
+    fun undoLastClosedTab() {
+        val pending = pendingClosedTab ?: return
+        undoExpiryJob?.cancel()
+        pendingClosedTab = null
+        val targetIndex = pending.index.coerceIn(0, tabs.size)
+        tabs.add(targetIndex, pending.tab)
+        if (pending.webView != null) {
+            webViews[pending.tab.id] = pending.webView
+        }
+        activeTabId = pending.tab.id
+        addressInput = pending.tab.url
+        if (pending.tab.isIncognito && browserPrefs.lockIncognitoWhenLeaving) {
+            // keep current lock state as-is
+        }
+    }
+
+    fun closeAllIncognitoTabs() {
+        undoExpiryJob?.cancel()
+        pendingClosedTab?.let {
+            if (it.tab.isIncognito) {
+                destroyWebViewNow(it.webView)
+                pendingClosedTab = null
+            }
+        }
+        val incognitoIds = tabs.filter { it.isIncognito }.map { it.id }
+        incognitoIds.forEach { id ->
+            destroyWebViewNow(webViews.remove(id))
+        }
+        tabs.removeAll { it.isIncognito }
+        isIncognitoLocked = false
+        scrubIncognitoSessionData(webViews.values)
+        if (tabs.isEmpty()) {
+            openBlankNewTab(incognito = false)
+        } else if (tabs.none { it.id == activeTabId }) {
+            val fallback = tabs.first()
+            activeTabId = fallback.id
+            addressInput = fallback.url
+        }
+        transientMessage = "Incognito tabs closed and session scrubbed"
     }
 
     fun getOrCreateWebView(tab: BrowserTabState): WebView {
@@ -257,14 +495,23 @@ fun VedicInAppBrowserScreen(
             context = context,
             tabId = tab.id,
             initialUrl = if (tab.isNewTabPage) "" else tab.url,
+            isIncognito = tab.isIncognito,
             initialDesktopMode = tab.isDesktopMode,
             initialTextZoom = tab.textZoomPercent,
             backgroundColorArgb = webViewBgArgb,
             shouldForceDark = { latestForceDark },
-            isAmoledNow = { latestIsAmoled },
+            isAmoledNow = { latestAmoledWeb },
             onTabStateChange = { id, transform -> updateTab(id, transform) },
             onRecordHistory = ::recordHistory,
-            onOpenUrlInNewTab = { url -> openUrlInNewTab(url, switchToTab = true) },
+            onOpenUrlInNewTab = { url, inc -> openUrlInNewTab(url, incognito = inc, switchToTab = true) },
+            onStartDownload = { url, ua, disp, mime, len ->
+                val started = downloadController.startDownload(url, ua, disp, mime, len)
+                transientMessage = if (started != null) {
+                    "Downloading ${started.fileName}…"
+                } else {
+                    "Blocked unsafe download link"
+                }
+            },
             onFindMatchesChanged = { tabId, activeOrdinal, totalMatches ->
                 if (tabId == activeTabId) {
                     findActiveOrdinal = activeOrdinal
@@ -277,7 +524,12 @@ fun VedicInAppBrowserScreen(
     }
 
     fun navigateActiveTab(rawInput: String) {
-        val targetUrl = normalizeUserAddressOrSearch(rawInput)
+        val trimmed = rawInput.trim()
+        val engine = browserPrefs.activeSearchEngine()
+        if (!activeTab.isIncognito && isLikelySearchQuery(trimmed)) {
+            recordSearchQuery(trimmed, engine.id)
+        }
+        val targetUrl = normalizeUserAddressOrSearch(trimmed, engine)
         val tab = tabs.firstOrNull { it.id == activeTabId } ?: return
         isEditingUrl = false
         focusManager.clearFocus()
@@ -298,104 +550,50 @@ fun VedicInAppBrowserScreen(
         }
     }
 
-    fun closeTab(tabId: String) {
-        val removedWebView = webViews.remove(tabId)
-        if (removedWebView != null) {
-            (removedWebView.parent as? ViewGroup)?.removeView(removedWebView)
-            removedWebView.stopLoading()
-            removedWebView.destroy()
-        }
-        val idx = tabs.indexOfFirst { it.id == tabId }
-        if (idx >= 0) {
-            tabs.removeAt(idx)
-        }
-        if (tabs.isEmpty()) {
-            openBlankNewTab()
-        } else if (activeTabId == tabId) {
-            val nextIdx = (idx - 1).coerceIn(0, tabs.lastIndex)
-            activeTabId = tabs[nextIdx].id
-            addressInput = tabs[nextIdx].url
-            showFindBar = false
-        }
-    }
+    fun runAiResearch(
+        action: BrowserAiResearchAction,
+        customQuestion: String,
+        grantConsentNow: Boolean = false,
+    ) {
+        aiStreamJob?.cancel()
+        aiSelectedAction = action
+        aiLastQuestion = customQuestion
+        aiError = null
+        aiRequiresCloudConsent = false
+        aiResponseMarkdown = ""
+        aiCitations = emptyList()
+        aiStreaming = true
 
-    fun closeOtherTabs() {
-        val keepId = activeTabId
-        val toClose = tabs.filter { it.id != keepId }.map { it.id }
-        toClose.forEach { closeTab(it) }
-    }
-
-    // Re-apply Force-Dark / AMOLED background across all live WebViews immediately on toggle or theme change
-    LaunchedEffect(forceDarkWebsites, isAmoledAppTheme, webViewBgArgb) {
-        webViews.values.forEach { wv ->
-            applyWebViewThemeAndDarkMode(
-                webView = wv,
-                forceDarkWebsites = forceDarkWebsites,
-                isAmoled = isAmoledAppTheme,
-                backgroundColorArgb = webViewBgArgb,
-            )
-        }
-    }
-
-    // Keep address bar synced when active tab changes
-    LaunchedEffect(activeTab.id, activeTab.url) {
-        if (!isEditingUrl) {
-            addressInput = activeTab.url
-        }
-    }
-
-    // Auto-dismiss transient toast
-    LaunchedEffect(transientMessage) {
-        if (transientMessage != null) {
-            delay(2400L)
-            transientMessage = null
-        }
-    }
-
-    // Deterministic cleanup of all pooled WebViews on exit
-    DisposableEffect(Unit) {
-        onDispose {
-            webViews.values.forEach { wv ->
-                (wv.parent as? ViewGroup)?.removeView(wv)
-                wv.stopLoading()
-                wv.destroy()
+        val request = BrowserAiRequest(
+            action = action,
+            pageTitle = activeTab.title,
+            pageUrl = activeTab.url,
+            pageExcerpt = aiPageExcerpt,
+            customQuestion = customQuestion,
+        )
+        aiStreamJob = coroutineScope.launch {
+            aiBridge.streamPageResearch(request, grantCloudConsentNow = grantConsentNow).collect { state ->
+                when (state) {
+                    is BrowserAiStreamState.Streaming -> {
+                        aiResponseMarkdown = state.partialMarkdown
+                    }
+                    is BrowserAiStreamState.Completed -> {
+                        aiStreaming = false
+                        aiResponseMarkdown = state.fullMarkdown
+                        aiCitations = state.citations
+                    }
+                    is BrowserAiStreamState.Error -> {
+                        aiStreaming = false
+                        aiError = state.message
+                        aiRequiresCloudConsent = state.requiresCloudConsent
+                    }
+                }
             }
-            webViews.clear()
         }
     }
 
-    // Layered BackHandler: dismiss chrome -> WebView history -> close extra tab -> exit browser
-    BackHandler {
-        when {
-            isEditingUrl -> {
-                isEditingUrl = false
-                addressInput = activeTab.url
-                focusManager.clearFocus()
-            }
-            showFindBar -> {
-                showFindBar = false
-                findQuery = ""
-                activeWebView?.clearMatches()
-            }
-            showTabSwitcher -> {
-                showTabSwitcher = false
-            }
-            !activeTab.isNewTabPage && activeWebView != null && activeWebView.canGoBack() -> {
-                activeWebView.goBack()
-            }
-            tabs.size > 1 -> {
-                closeTab(activeTab.id)
-            }
-            else -> onBack()
-        }
-    }
-
-    fun triggerSaveToNote() {
-        if (isSavingNote || activeTab.isNewTabPage || !isAllowedWebScheme(activeTab.url)) return
-        isSavingNote = true
-        savedNoteId = null
-        val targetUrl = activeTab.url
-        val targetTitle = activeTab.title.ifBlank { extractBrowserHost(targetUrl) }
+    fun openInlineAiForCurrentPage() {
+        if (activeTab.isNewTabPage || !isAllowedWebScheme(activeTab.url)) return
         val wv = activeWebView
         if (wv != null) {
             wv.evaluateJavascript(READABLE_EXCERPT_SCRIPT) { rawResult ->
@@ -406,7 +604,105 @@ fun VedicInAppBrowserScreen(
                         JSONTokener(rawResult).nextValue()?.toString().orEmpty()
                     }
                 }.getOrDefault("")
-                onSavePageToNote(targetTitle, targetUrl, extracted) { noteId ->
+                aiPageExcerpt = extracted
+                showAiSheet = true
+                runAiResearch(BrowserAiResearchAction.SUMMARIZE_PAGE, "")
+            }
+        } else {
+            aiPageExcerpt = ""
+            showAiSheet = true
+            runAiResearch(BrowserAiResearchAction.SUMMARIZE_PAGE, "")
+        }
+    }
+
+    LaunchedEffect(effectiveForceDark, effectiveAmoledWeb, webViewBgArgb) {
+        webViews.values.forEach { wv ->
+            applyWebViewThemeAndDarkMode(
+                webView = wv,
+                forceDarkWebsites = effectiveForceDark,
+                isAmoled = effectiveAmoledWeb,
+                backgroundColorArgb = webViewBgArgb,
+            )
+        }
+    }
+
+    LaunchedEffect(activeTab.id, activeTab.url) {
+        if (!isEditingUrl) {
+            addressInput = activeTab.url
+        }
+    }
+
+    LaunchedEffect(transientMessage) {
+        if (transientMessage != null) {
+            delay(2500L)
+            transientMessage = null
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onIncognitoSecurityChanged(false)
+            undoExpiryJob?.cancel()
+            aiStreamJob?.cancel()
+            downloadController.dispose()
+            destroyWebViewNow(pendingClosedTab?.webView)
+            pendingClosedTab = null
+            webViews.values.forEach { destroyWebViewNow(it) }
+            webViews.clear()
+        }
+    }
+
+    BackHandler {
+        when {
+            activeViewerItem != null -> activeViewerItem = null
+            showAiSheet -> {
+                aiStreamJob?.cancel()
+                showAiSheet = false
+            }
+            showBrowserSettingsSheet -> showBrowserSettingsSheet = false
+            showDownloadsSheet -> showDownloadsSheet = false
+            showBookmarksHistorySheet -> showBookmarksHistorySheet = false
+            isEditingUrl -> {
+                isEditingUrl = false
+                addressInput = activeTab.url
+                focusManager.clearFocus()
+            }
+            showFindBar -> {
+                showFindBar = false
+                findQuery = ""
+                activeWebView?.clearMatches()
+            }
+            showTabSwitcher -> showTabSwitcher = false
+            !activeTab.isNewTabPage && activeWebView != null && activeWebView.canGoBack() -> {
+                activeWebView.goBack()
+            }
+            tabs.size > 1 -> closeTab(activeTab.id)
+            else -> onBack()
+        }
+    }
+
+    fun triggerSaveToNote(customTitle: String? = null, customExcerpt: String? = null) {
+        if (isSavingNote) return
+        val targetUrl = activeTab.url
+        val targetTitle = customTitle ?: activeTab.title.ifBlank { extractBrowserHost(targetUrl) }
+        if (customExcerpt != null) {
+            isSavingNote = true
+            onSavePageToNote(targetTitle, targetUrl.ifBlank { "local://document" }, customExcerpt) { noteId ->
+                isSavingNote = false
+                if (noteId.isNotBlank()) savedNoteId = noteId
+            }
+            return
+        }
+        if (activeTab.isNewTabPage || !isAllowedWebScheme(activeTab.url)) return
+        isSavingNote = true
+        savedNoteId = null
+        val wv = activeWebView
+        if (wv != null) {
+            wv.evaluateJavascript(READABLE_EXCERPT_SCRIPT) { rawResult ->
+                val extracted = runCatching {
+                    if (rawResult.isNullOrBlank() || rawResult == "null") "" else JSONTokener(rawResult).nextValue()?.toString().orEmpty()
+                }.getOrDefault("")
+                onSavePageToNote(targetTitle, targetUrl, extracted.take(2000)) { noteId ->
                     isSavingNote = false
                     if (noteId.isNotBlank()) savedNoteId = noteId
                 }
@@ -426,7 +722,7 @@ fun VedicInAppBrowserScreen(
             topBar = {
                 Surface(
                     color = chromeBgColor,
-                    tonalElevation = if (isAmoledAppTheme) 0.dp else 2.dp,
+                    tonalElevation = if (isAmoledAppTheme || isIncognitoMode) 0.dp else 2.dp,
                 ) {
                     Column(modifier = Modifier.statusBarsPadding()) {
                         Row(
@@ -436,22 +732,36 @@ fun VedicInAppBrowserScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            IconButton(
-                                onClick = onBack,
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .testTag("browser_close_button"),
-                            ) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Close browser")
+                            if (!isEmbeddedTopLevelTab) {
+                                IconButton(
+                                    onClick = onBack,
+                                    modifier = Modifier
+                                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                        .testTag("browser_close_button"),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = "Close browser",
+                                        tint = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
+                                    )
+                                }
                             }
 
-                            // Interactive Omnibox Pill
+                            // Interactive Omnibox Pill with inline Search Engine Dropdown when editing
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
-                                color = if (isAmoledAppTheme) Color(0xFF141414) else cs.surfaceContainerHigh,
+                                color = when {
+                                    isIncognitoMode -> Color(0xFF282238)
+                                    isAmoledAppTheme -> Color(0xFF141414)
+                                    else -> cs.surfaceContainerHigh
+                                },
                                 border = BorderStroke(
                                     width = if (isEditingUrl) 1.5.dp else 0.8.dp,
-                                    color = if (isEditingUrl) cs.primary else cs.outlineVariant.copy(alpha = 0.45f),
+                                    color = when {
+                                        isEditingUrl -> if (isIncognitoMode) Color(0xFFD0BCFF) else cs.primary
+                                        isIncognitoMode -> Color(0xFF473E5C)
+                                        else -> cs.outlineVariant.copy(alpha = 0.45f)
+                                    },
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
@@ -465,32 +775,33 @@ fun VedicInAppBrowserScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 12.dp),
+                                        .padding(horizontal = if (isEditingUrl) 6.dp else 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Icon(
-                                        imageVector = when {
-                                            activeTab.isNewTabPage -> Icons.Outlined.Search
-                                            activeTab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
-                                            else -> Icons.Outlined.Public
-                                        },
-                                        contentDescription = null,
-                                        tint = if (!activeTab.isNewTabPage && activeTab.url.startsWith("https://", ignoreCase = true)) {
-                                            cs.primary
-                                        } else {
-                                            cs.onSurfaceVariant
-                                        },
-                                        modifier = Modifier.size(16.dp),
-                                    )
-
                                     if (isEditingUrl) {
+                                        BrowserSearchEngineDropdownChip(
+                                            activeEngine = browserPrefs.activeSearchEngine(),
+                                            allEngines = browserPrefs.allSearchEngines(),
+                                            isIncognito = isIncognitoMode,
+                                            onSelectEngine = { engine ->
+                                                updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
+                                            },
+                                            onAddCustomEngine = {
+                                                isEditingUrl = false
+                                                focusManager.clearFocus()
+                                                focusCustomSearchEngineInSettings = true
+                                                showBrowserSettingsSheet = true
+                                            },
+                                        )
                                         BasicTextField(
                                             value = addressInput,
                                             onValueChange = { addressInput = it },
                                             singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
-                                            cursorBrush = SolidColor(cs.primary),
+                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                color = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
+                                            ),
+                                            cursorBrush = SolidColor(if (isIncognitoMode) Color(0xFFD0BCFF) else cs.primary),
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                                             keyboardActions = KeyboardActions(
                                                 onGo = { navigateActiveTab(addressInput) },
@@ -505,17 +816,33 @@ fun VedicInAppBrowserScreen(
                                                 modifier = Modifier.size(28.dp),
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Outlined.Close,
+                                                    Icons.Outlined.Close,
                                                     contentDescription = "Clear address",
+                                                    tint = if (isIncognitoMode) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
                                                     modifier = Modifier.size(16.dp),
                                                 )
                                             }
                                         }
                                     } else {
+                                        Icon(
+                                            imageVector = when {
+                                                isIncognitoMode -> Icons.Outlined.VisibilityOff
+                                                activeTab.isNewTabPage -> Icons.Outlined.Search
+                                                activeTab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
+                                                else -> Icons.Outlined.Public
+                                            },
+                                            contentDescription = null,
+                                            tint = when {
+                                                isIncognitoMode -> Color(0xFFD0BCFF)
+                                                !activeTab.isNewTabPage && activeTab.url.startsWith("https://", ignoreCase = true) -> cs.primary
+                                                else -> cs.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(16.dp),
+                                        )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = if (activeTab.isNewTabPage) {
-                                                    "Search or enter URL"
+                                                    "Search ${browserPrefs.activeSearchEngine().name} or URL"
                                                 } else {
                                                     activeTab.title
                                                 },
@@ -523,13 +850,17 @@ fun VedicInAppBrowserScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                color = if (activeTab.isNewTabPage) cs.onSurfaceVariant else cs.onSurface,
+                                                color = when {
+                                                    isIncognitoMode -> Color(0xFFF3EFF7)
+                                                    activeTab.isNewTabPage -> cs.onSurfaceVariant
+                                                    else -> cs.onSurface
+                                                },
                                             )
                                             if (!activeTab.isNewTabPage) {
                                                 Text(
                                                     text = extractBrowserHost(activeTab.url),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = cs.onSurfaceVariant,
+                                                    color = if (isIncognitoMode) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -547,13 +878,16 @@ fun VedicInAppBrowserScreen(
                                     showTabSwitcher = true
                                 },
                                 modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                                     .testTag("browser_tab_counter_button"),
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(7.dp),
-                                    color = Color.Transparent,
-                                    border = BorderStroke(1.8.dp, cs.onSurfaceVariant),
+                                    color = if (isIncognitoMode) Color(0xFF282238) else Color.Transparent,
+                                    border = BorderStroke(
+                                        1.8.dp,
+                                        if (isIncognitoMode) Color(0xFFD0BCFF) else cs.onSurfaceVariant,
+                                    ),
                                     modifier = Modifier.size(24.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -561,21 +895,25 @@ fun VedicInAppBrowserScreen(
                                             text = if (tabs.size > 99) "∞" else "${tabs.size}",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = cs.onSurface,
+                                            color = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
                                         )
                                     }
                                 }
                             }
 
-                            // Overflow Browser Controls Menu
+                            // Overflow Menu
                             Box {
                                 IconButton(
                                     onClick = { showOverflowMenu = true },
                                     modifier = Modifier
-                                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                                         .testTag("browser_menu_button"),
                                 ) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "Browser menu")
+                                    Icon(
+                                        Icons.Outlined.MoreVert,
+                                        contentDescription = "Browser menu",
+                                        tint = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
+                                    )
                                 }
 
                                 DropdownMenu(
@@ -587,57 +925,64 @@ fun VedicInAppBrowserScreen(
                                         leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            openBlankNewTab()
+                                            openBlankNewTab(incognito = false)
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (forceDarkWebsites) "Force Dark Websites: On" else "Force Dark Websites: Off",
-                                            )
-                                        },
-                                        leadingIcon = { Icon(Icons.Outlined.DarkMode, contentDescription = null) },
-                                        trailingIcon = {
-                                            if (forceDarkWebsites) {
-                                                Icon(
-                                                    Icons.Filled.Check,
-                                                    contentDescription = null,
-                                                    tint = cs.primary,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        },
+                                        text = { Text("New Incognito Tab") },
+                                        leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
                                         onClick = {
-                                            userOverrodeForceDark = true
-                                            forceDarkWebsites = !forceDarkWebsites
                                             showOverflowMenu = false
-                                            transientMessage = if (forceDarkWebsites) {
-                                                "Force Dark enabled for web pages"
-                                            } else {
-                                                "Showing original website colors"
-                                            }
+                                            openBlankNewTab(incognito = true)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Downloads (${downloadController.items.size})") },
+                                        leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showDownloadsSheet = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Bookmarks & History") },
+                                        leadingIcon = { Icon(Icons.Outlined.Bookmarks, contentDescription = null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showBookmarksHistorySheet = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Browser Settings") },
+                                        leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            focusCustomSearchEngineInSettings = false
+                                            showBrowserSettingsSheet = true
                                         },
                                     )
                                     if (!activeTab.isNewTabPage) {
+                                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
+                                        DropdownMenuItem(
+                                            text = { Text("Ask Vedic AI About Page") },
+                                            leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = cs.primary) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                openInlineAiForCurrentPage()
+                                            },
+                                        )
                                         DropdownMenuItem(
                                             text = { Text("Desktop Site") },
                                             leadingIcon = { Icon(Icons.Outlined.DesktopWindows, contentDescription = null) },
                                             trailingIcon = {
                                                 if (activeTab.isDesktopMode) {
-                                                    Icon(
-                                                        Icons.Filled.Check,
-                                                        contentDescription = null,
-                                                        tint = cs.primary,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
+                                                    Icon(Icons.Filled.Check, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
                                                 }
                                             },
                                             onClick = {
                                                 val nextDesktop = !activeTab.isDesktopMode
                                                 updateTab(activeTab.id) { it.copy(isDesktopMode = nextDesktop) }
-                                                activeWebView?.let { wv ->
-                                                    applyWebViewDesktopMode(wv, nextDesktop, defaultUserAgent)
-                                                }
+                                                activeWebView?.let { wv -> applyWebViewDesktopMode(wv, nextDesktop, defaultUserAgent) }
                                                 showOverflowMenu = false
                                             },
                                         )
@@ -649,7 +994,6 @@ fun VedicInAppBrowserScreen(
                                                 showFindBar = true
                                             },
                                         )
-                                        // Inline Text Zoom control row
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -657,10 +1001,7 @@ fun VedicInAppBrowserScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                         ) {
-                                            Text(
-                                                text = "Text Size",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                            )
+                                            Text("Text Size", style = MaterialTheme.typography.bodyMedium)
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 IconButton(
                                                     onClick = {
@@ -673,7 +1014,7 @@ fun VedicInAppBrowserScreen(
                                                     Icon(Icons.Outlined.Remove, contentDescription = "Decrease text size")
                                                 }
                                                 Text(
-                                                    text = "${activeTab.textZoomPercent}%",
+                                                    "${activeTab.textZoomPercent}%",
                                                     style = MaterialTheme.typography.labelMedium,
                                                     fontWeight = FontWeight.SemiBold,
                                                 )
@@ -689,11 +1030,8 @@ fun VedicInAppBrowserScreen(
                                                 }
                                             }
                                         }
-                                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
                                         DropdownMenuItem(
-                                            text = {
-                                                Text(if (isCurrentPageBookmarked) "Remove Bookmark" else "Bookmark Page")
-                                            },
+                                            text = { Text(if (isCurrentPageBookmarked) "Remove Bookmark" else "Bookmark Page") },
                                             leadingIcon = {
                                                 Icon(
                                                     if (isCurrentPageBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -703,6 +1041,7 @@ fun VedicInAppBrowserScreen(
                                             onClick = {
                                                 if (isCurrentPageBookmarked) {
                                                     bookmarks.removeAll { it.url == activeTab.url && !it.isSacredPreset }
+                                                    persistenceStore.saveUserBookmarks(bookmarks)
                                                     transientMessage = "Bookmark removed"
                                                 } else {
                                                     bookmarks.add(
@@ -713,21 +1052,12 @@ fun VedicInAppBrowserScreen(
                                                             subtitle = extractBrowserHost(activeTab.url),
                                                         ),
                                                     )
+                                                    persistenceStore.saveUserBookmarks(bookmarks)
                                                     transientMessage = "Bookmarked ${activeTab.title}"
                                                 }
                                                 showOverflowMenu = false
                                             },
                                         )
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text("Bookmarks & History") },
-                                        leadingIcon = { Icon(Icons.Outlined.Bookmarks, contentDescription = null) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            showBookmarksHistorySheet = true
-                                        },
-                                    )
-                                    if (!activeTab.isNewTabPage) {
                                         DropdownMenuItem(
                                             text = { Text("Copy Link") },
                                             leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
@@ -755,15 +1085,11 @@ fun VedicInAppBrowserScreen(
                                         )
                                         DropdownMenuItem(
                                             text = { Text("Open in External Browser") },
-                                            leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
-                                            },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
                                             onClick = {
                                                 showOverflowMenu = false
                                                 if (isAllowedWebScheme(activeTab.url)) {
-                                                    runCatching {
-                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(activeTab.url)))
-                                                    }
+                                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(activeTab.url))) }
                                                 }
                                             },
                                         )
@@ -774,16 +1100,14 @@ fun VedicInAppBrowserScreen(
                                         leadingIcon = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
                                         onClick = {
                                             clearAllBrowserData(webViews.values)
-                                            history.clear()
                                             showOverflowMenu = false
-                                            transientMessage = "Browsing cache, cookies & session history cleared"
+                                            transientMessage = "Web cache & cookies cleared"
                                         },
                                     )
                                 }
                             }
                         }
 
-                        // Inline Find-in-Page Bar
                         AnimatedVisibility(visible = showFindBar && !activeTab.isNewTabPage) {
                             BrowserFindInPageBar(
                                 query = findQuery,
@@ -825,14 +1149,17 @@ fun VedicInAppBrowserScreen(
             bottomBar = {
                 Surface(
                     color = chromeBgColor,
-                    tonalElevation = if (isAmoledAppTheme) 0.dp else 3.dp,
+                    tonalElevation = if (isAmoledAppTheme || isIncognitoMode) 0.dp else 3.dp,
                 ) {
-                    Column(modifier = Modifier.navigationBarsPadding()) {
+                    Column(
+                        modifier = Modifier
+                            .then(if (isEmbeddedTopLevelTab) Modifier.padding(bottom = embeddedBottomPadding) else Modifier.navigationBarsPadding()),
+                    ) {
                         HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -840,14 +1167,14 @@ fun VedicInAppBrowserScreen(
                                 IconButton(
                                     onClick = { activeWebView?.goBack() },
                                     enabled = !activeTab.isNewTabPage && activeTab.canGoBack,
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
                                 ) {
                                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                                 }
                                 IconButton(
                                     onClick = { activeWebView?.goForward() },
                                     enabled = !activeTab.isNewTabPage && activeTab.canGoForward,
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
                                 ) {
                                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Forward")
                                 }
@@ -861,42 +1188,65 @@ fun VedicInAppBrowserScreen(
                                         }
                                     },
                                     enabled = !activeTab.isNewTabPage,
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (activeTab.isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
-                                        contentDescription = if (activeTab.isLoading) "Stop loading" else "Reload page",
+                                        contentDescription = if (activeTab.isLoading) "Stop" else "Reload",
                                     )
                                 }
                                 IconButton(
-                                    onClick = { openBlankNewTab() },
+                                    onClick = { showDownloadsSheet = true },
                                     modifier = Modifier
-                                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                        .testTag("browser_bottom_new_tab_button"),
+                                        .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
+                                        .testTag("browser_bottom_downloads_button"),
                                 ) {
-                                    Icon(Icons.Outlined.Add, contentDescription = "Open new tab")
+                                    BadgedBox(
+                                        badge = {
+                                            if (activeDownloadsCount > 0) {
+                                                Badge { Text("$activeDownloadsCount") }
+                                            }
+                                        },
+                                    ) {
+                                        Icon(Icons.Outlined.Download, contentDescription = "Downloads")
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { triggerSaveToNote() },
+                                    enabled = !isSavingNote && !activeTab.isNewTabPage,
+                                    modifier = Modifier
+                                        .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
+                                        .testTag("browser_save_to_note_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = if (savedNoteId != null) Icons.Outlined.CheckCircle else Icons.Outlined.BookmarkAdd,
+                                        contentDescription = "Save to Note",
+                                        tint = if (savedNoteId != null) cs.primary else LocalVedicThemeConfig.current.let { cs.onSurface },
+                                    )
                                 }
                             }
 
                             FilledTonalButton(
-                                onClick = ::triggerSaveToNote,
-                                enabled = !isSavingNote && !activeTab.isNewTabPage,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                modifier = Modifier.testTag("browser_save_to_note_button"),
+                                onClick = {
+                                    if (activeTab.isNewTabPage) {
+                                        onOpenAiWorkspace()
+                                    } else {
+                                        openInlineAiForCurrentPage()
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("browser_inline_ai_button"),
                             ) {
                                 Icon(
-                                    imageVector = if (savedNoteId != null) Icons.Outlined.CheckCircle else Icons.Outlined.BookmarkAdd,
+                                    imageVector = Icons.Outlined.AutoAwesome,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = when {
-                                        isSavingNote -> "Saving…"
-                                        savedNoteId != null -> "Saved"
-                                        else -> "Save to Note"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
+                                    text = if (activeTab.isNewTabPage) "Vedic AI" else "Summarize / AI",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
                                 )
                             }
                         }
@@ -911,12 +1261,17 @@ fun VedicInAppBrowserScreen(
             ) {
                 if (activeTab.isNewTabPage) {
                     BrowserNewTabStartPage(
+                        isIncognito = activeTab.isIncognito,
+                        preferences = browserPrefs,
                         bookmarks = bookmarks,
-                        forceDarkWebsites = forceDarkWebsites,
-                        isAmoled = isAmoledAppTheme,
-                        onToggleForceDark = {
-                            userOverrodeForceDark = true
-                            forceDarkWebsites = !forceDarkWebsites
+                        recentSearchHistory = searchHistory,
+                        isAmoled = effectiveAmoledWeb || isAmoledAppTheme,
+                        onSelectEngine = { engine ->
+                            updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
+                        },
+                        onOpenBrowserSettings = { focusCustom ->
+                            focusCustomSearchEngineInSettings = focusCustom
+                            showBrowserSettingsSheet = true
                         },
                         onNavigate = { target -> navigateActiveTab(target) },
                     )
@@ -950,7 +1305,24 @@ fun VedicInAppBrowserScreen(
                     )
                 }
 
-                // Saved-to-Note floating toast banner
+                // Chrome-authentic Incognito Biometric Lock Screen Overlay
+                if (activeTab.isIncognito && isIncognitoLocked) {
+                    BrowserIncognitoLockOverlay(
+                        incognitoTabCount = tabs.count { it.isIncognito },
+                        isAmoled = isAmoledAppTheme || effectiveAmoledWeb,
+                        onUnlock = {
+                            onAuthenticateDevice(
+                                "Unlock Incognito",
+                                "Authenticate to access your private Vedic Browser tabs",
+                                { isIncognitoLocked = false },
+                                {},
+                            )
+                        },
+                        onCloseIncognitoTabs = ::closeAllIncognitoTabs,
+                    )
+                }
+
+                // Saved-to-Note floating banner
                 AnimatedVisibility(
                     visible = savedNoteId != null,
                     enter = fadeIn(),
@@ -969,17 +1341,8 @@ fun VedicInAppBrowserScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(
-                                Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = cs.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = "Saved to Vedic Notes",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = cs.onPrimaryContainer,
-                            )
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
+                            Text("Saved to Vedic Notes", style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer)
                             TextButton(
                                 onClick = {
                                     val id = savedNoteId ?: return@TextButton
@@ -993,9 +1356,41 @@ fun VedicInAppBrowserScreen(
                     }
                 }
 
-                // Transient status banner (Force Dark toggle, Bookmark, Copy Link, Clear Data)
+                // 5-Second Undo Closed Tab notification in main viewport too
                 AnimatedVisibility(
-                    visible = transientMessage != null && savedNoteId == null,
+                    visible = pendingClosedTab != null && !showTabSwitcher && savedNoteId == null,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(14.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cs.inverseSurface,
+                        contentColor = cs.inverseOnSurface,
+                        tonalElevation = 6.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = "Closed ${pendingClosedTab?.tab?.title.orEmpty()}",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            TextButton(onClick = ::undoLastClosedTab) {
+                                Text("UNDO", fontWeight = FontWeight.Bold, color = cs.inversePrimary)
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = transientMessage != null && savedNoteId == null && pendingClosedTab == null,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier
@@ -1027,34 +1422,181 @@ fun VedicInAppBrowserScreen(
             BrowserTabSwitcherOverlay(
                 tabs = tabs,
                 activeTabId = activeTabId,
-                isAmoled = isAmoledAppTheme,
+                isIncognitoLocked = isIncognitoLocked,
+                isAmoled = isAmoledAppTheme || effectiveAmoledWeb,
+                recentlyClosedTabTitle = pendingClosedTab?.tab?.title,
                 onSelectTab = { id ->
+                    val chosen = tabs.firstOrNull { it.id == id }
                     activeTabId = id
                     showTabSwitcher = false
                     showFindBar = false
-                },
-                onCloseTab = ::closeTab,
-                onDuplicateTab = { tab ->
-                    if (!tab.isNewTabPage) {
-                        openUrlInNewTab(tab.url, switchToTab = true)
+                    if (chosen?.isIncognito == true && isIncognitoLocked) {
+                        onAuthenticateDevice(
+                            "Unlock Incognito",
+                            "Authenticate to view your private tab",
+                            { isIncognitoLocked = false },
+                            {},
+                        )
                     }
                 },
-                onNewTab = ::openBlankNewTab,
-                onCloseOtherTabs = ::closeOtherTabs,
+                onCloseTab = ::closeTab,
+                onUndoCloseTab = ::undoLastClosedTab,
+                onDuplicateTab = { tab ->
+                    if (!tab.isNewTabPage) {
+                        openUrlInNewTab(tab.url, incognito = tab.isIncognito, switchToTab = true)
+                    }
+                },
+                onNewTab = { inc -> openBlankNewTab(incognito = inc) },
+                onOpenSettings = {
+                    focusCustomSearchEngineInSettings = false
+                    showBrowserSettingsSheet = true
+                },
                 onDismiss = { showTabSwitcher = false },
             )
         }
 
-        // Bookmarks & Session History Modal Sheet
+        // Bookmarks, Browsing History & Search History Sheet
         if (showBookmarksHistorySheet) {
             BrowserBookmarksAndHistorySheet(
                 bookmarks = bookmarks,
                 history = history,
+                searchHistory = searchHistory,
                 onOpenUrl = { url -> navigateActiveTab(url) },
-                onOpenInNewTab = { url -> openUrlInNewTab(url, switchToTab = true) },
-                onRemoveBookmark = { url -> bookmarks.removeAll { it.url == url && !it.isSacredPreset } },
-                onClearHistory = { history.clear() },
+                onRunSearchQuery = { q -> navigateActiveTab(q) },
+                onOpenInNewTab = { url -> openUrlInNewTab(url, incognito = activeTab.isIncognito, switchToTab = true) },
+                onRemoveBookmark = { url ->
+                    bookmarks.removeAll { it.url == url && !it.isSacredPreset }
+                    persistenceStore.saveUserBookmarks(bookmarks)
+                },
+                onRemoveSearchEntry = { id ->
+                    searchHistory.removeAll { it.id == id }
+                    persistenceStore.saveSearchHistory(searchHistory)
+                },
+                onClearHistoryData = { range, clearBrowsing, clearSearch, clearSiteData ->
+                    val cutoff = computeHistoryCutoffMillis(range)
+                    if (clearBrowsing) {
+                        if (range == BrowserHistoryRange.ALL_TIME) {
+                            history.clear()
+                        } else {
+                            history.removeAll { it.visitedAtMillis >= cutoff }
+                        }
+                        persistenceStore.saveBrowsingHistory(history)
+                    }
+                    if (clearSearch) {
+                        if (range == BrowserHistoryRange.ALL_TIME) {
+                            searchHistory.clear()
+                        } else {
+                            searchHistory.removeAll { it.searchedAtMillis >= cutoff }
+                        }
+                        persistenceStore.saveSearchHistory(searchHistory)
+                    }
+                    if (clearSiteData) {
+                        clearAllBrowserData(webViews.values)
+                    }
+                    transientMessage = "Cleared selected data (${range.label})"
+                },
                 onDismiss = { showBookmarksHistorySheet = false },
+            )
+        }
+
+        // Browser Settings Panel (Force Dark AMOLED, Home Style, Custom Search Engines, Incognito Lock)
+        if (showBrowserSettingsSheet) {
+            BrowserSettingsSheet(
+                preferences = browserPrefs,
+                effectiveForceDark = effectiveForceDark,
+                effectiveAmoledWeb = effectiveAmoledWeb,
+                initialFocusCustomEngine = focusCustomSearchEngineInSettings,
+                onUpdatePreferences = { next ->
+                    updateBrowserPrefs(next)
+                },
+                onClearAllCacheAndCookies = {
+                    clearAllBrowserData(webViews.values)
+                    transientMessage = "Web cache & cookies cleared"
+                },
+                onOpenBookmarksAndHistory = { showBookmarksHistorySheet = true },
+                onDismiss = {
+                    focusCustomSearchEngineInSettings = false
+                    showBrowserSettingsSheet = false
+                },
+            )
+        }
+
+        // Download Manager Sheet
+        if (showDownloadsSheet) {
+            BrowserDownloadsSheet(
+                downloads = downloadController.items,
+                onPause = downloadController::pauseDownload,
+                onResume = downloadController::resumeDownload,
+                onCancel = downloadController::cancelDownload,
+                onDelete = downloadController::deleteDownload,
+                onOpenViewer = { item -> activeViewerItem = item },
+                onShareFile = { item -> downloadController.shareDownloadedFile(context, item) },
+                onExportToDeviceDownloads = { item ->
+                    pendingExportItem = item
+                    exportDocumentLauncher.launch(item.fileName)
+                },
+                onDismiss = { showDownloadsSheet = false },
+            )
+        }
+
+        // Built-In Photo, Video, PDF, Word, Excel, PowerPoint & Text Document Viewer
+        val viewerTarget = activeViewerItem
+        if (viewerTarget != null) {
+            BrowserFileViewerDialog(
+                item = viewerTarget,
+                onSaveExcerptToNote = { docTitle, excerpt ->
+                    triggerSaveToNote(customTitle = docTitle, customExcerpt = excerpt)
+                },
+                onShareFile = { item -> downloadController.shareDownloadedFile(context, item) },
+                onOpenExternal = { item -> downloadController.openExternalDownloadedFile(context, item) },
+                onDismiss = { activeViewerItem = null },
+            )
+        }
+
+        // Inline Vedic AI Page Research Sheet
+        if (showAiSheet) {
+            BrowserAiResearchSheet(
+                pageTitle = activeTab.title,
+                pageUrl = activeTab.url,
+                pageExcerpt = aiPageExcerpt,
+                providerLabel = aiBridge.describeActiveProvider(),
+                isLocalOnly = aiBridge.isLocalOnlyMode(),
+                selectedAction = aiSelectedAction,
+                isStreaming = aiStreaming,
+                responseMarkdown = aiResponseMarkdown,
+                citations = aiCitations,
+                errorMessage = aiError,
+                requiresCloudConsent = aiRequiresCloudConsent,
+                onSelectActionAndRun = { action, question -> runAiResearch(action, question) },
+                onGrantConsentAndRetry = { runAiResearch(aiSelectedAction, aiLastQuestion, grantConsentNow = true) },
+                onStopStreaming = {
+                    aiStreamJob?.cancel()
+                    aiStreaming = false
+                },
+                onCopyResponse = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("Vedic AI Summary", aiResponseMarkdown))
+                },
+                onSaveAiNote = {
+                    triggerSaveToNote(
+                        customTitle = "AI Research: ${activeTab.title}",
+                        customExcerpt = aiResponseMarkdown.take(3500),
+                    )
+                },
+                onOpenInFullAiTab = onOpenAiWorkspace,
+                onOpenScriptureCitation = { scId, urn ->
+                    showAiSheet = false
+                    onOpenScriptureCitation(scId, urn)
+                },
+                onOpenUrl = { url ->
+                    showAiSheet = false
+                    navigateActiveTab(url)
+                },
+                onDismiss = {
+                    aiStreamJob?.cancel()
+                    aiStreaming = false
+                    showAiSheet = false
+                },
             )
         }
     }

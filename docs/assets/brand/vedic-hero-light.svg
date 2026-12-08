@@ -46,8 +46,8 @@
 
     <!-- Typography -->
     <text x="234" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#221811" letter-spacing="-1.2">Vedic</text>
-    <rect x="406" y="101" width="154" height="32" rx="16" fill="#FFDBCA" stroke="#E3CFC0" stroke-width="1"/>
-    <text x="483" y="122" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#3C1600" text-anchor="middle">v0.2.0-alpha · 1st APK</text>
+    <rect x="406" y="101" width="136" height="32" rx="16" fill="#FFDBCA" stroke="#E3CFC0" stroke-width="1"/>
+    <text x="474" y="122" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#3C1600" text-anchor="middle">v0.0.1 · 1st APK</text>
 
     <text x="234" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="#6E5544">Ancient Wisdom. Modern Understanding.</text>
 

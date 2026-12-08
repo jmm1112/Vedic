@@ -10,13 +10,14 @@ class VedicUpdaterTest {
 
     @Test
     fun semanticVersionComparisonHandlesAlphaBetaStableAndDebugSuffix() {
-        assertThat(VedicSemanticVersion.normalizeDisplayVersion("v0.2.0-alpha-debug")).isEqualTo("0.2.0-alpha")
-        assertThat(VedicSemanticVersion.isNewer("v0.2.0-alpha", "0.2.0-alpha-debug")).isFalse()
+        assertThat(VedicSemanticVersion.normalizeDisplayVersion("v0.0.1-debug")).isEqualTo("0.0.1")
+        assertThat(VedicSemanticVersion.isNewer("v0.0.1", "0.0.1-debug")).isFalse()
+        assertThat(VedicSemanticVersion.isNewer("v0.0.2", "0.0.1")).isTrue()
         assertThat(VedicSemanticVersion.isNewer("v0.2.0", "0.2.0-alpha")).isTrue()
         assertThat(VedicSemanticVersion.isNewer("v0.2.0-beta.1", "0.2.0-alpha")).isTrue()
         assertThat(VedicSemanticVersion.isNewer("v0.2.0-alpha.2", "0.2.0-alpha.1")).isTrue()
         assertThat(VedicSemanticVersion.isNewer("v0.3.0-alpha", "0.2.0")).isTrue()
-        assertThat(VedicSemanticVersion.isNewer("v0.1.9", "0.2.0-alpha")).isFalse()
+        assertThat(VedicSemanticVersion.isNewer("v0.0.1", "0.0.2")).isFalse()
     }
 
     @Test
@@ -100,7 +101,7 @@ class VedicUpdaterTest {
         // Empty list gracefully returns UpToDate
         val emptyResult = repo.evaluateGitHubReleasesPayload(
             payload = "[]",
-            currentVersionName = "0.2.0-alpha-debug",
+            currentVersionName = "0.0.1-debug",
             includePreReleases = true,
             checkedAtEpochMs = 1_000L,
         )
@@ -146,7 +147,7 @@ class VedicUpdaterTest {
         // With pre-releases enabled -> picks v0.3.0-beta.1
         val betaResult = repo.evaluateGitHubReleasesPayload(
             payload = payload,
-            currentVersionName = "0.2.0-alpha-debug",
+            currentVersionName = "0.0.1-debug",
             includePreReleases = true,
             checkedAtEpochMs = 2_000L,
         )
@@ -160,7 +161,7 @@ class VedicUpdaterTest {
         // With pre-releases disabled -> picks stable v0.2.0 and sanitizes untrusted APK URL back to GitHub release page
         val stableResult = repo.evaluateGitHubReleasesPayload(
             payload = payload,
-            currentVersionName = "0.2.0-alpha-debug",
+            currentVersionName = "0.0.1-debug",
             includePreReleases = false,
             checkedAtEpochMs = 3_000L,
         )

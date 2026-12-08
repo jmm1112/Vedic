@@ -23,6 +23,9 @@ sealed interface VedicTopLevelRoute : NavKey {
 
     @Serializable
     data object Ai : VedicTopLevelRoute
+
+    @Serializable
+    data object Browser : VedicTopLevelRoute
 }
 
 /**

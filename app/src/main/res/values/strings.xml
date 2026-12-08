@@ -8,6 +8,7 @@
     <string name="nav_study">Study</string>
     <string name="nav_notes">Notes</string>
     <string name="nav_ai">AI</string>
+    <string name="nav_browser">Browser</string>
     <string name="section_daily_verse">Today\'s Verse</string>
     <string name="section_chapters_overview">Chapters Overview</string>
     <string name="section_reading_plans">Structured Reading Plans</string>

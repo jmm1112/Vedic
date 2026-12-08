@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SwipeVertical
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.WaterDrop
@@ -75,6 +76,7 @@ fun SettingsDesignNavigationScreen(
     onSelectNavigationBarStyle: (NavigationBarStyle) -> Unit,
     onToggleNavBarHideOnScroll: (Boolean) -> Unit,
     onToggleNavBarSelectedLabelBesideIcon: (Boolean) -> Unit,
+    onToggleShowResearchBrowserInNavBar: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -213,6 +215,14 @@ fun SettingsDesignNavigationScreen(
                         checked = uiState.themeConfig.navBarSelectedLabelBesideIcon,
                         enabled = isModern,
                         onCheckedChange = onToggleNavBarSelectedLabelBesideIcon,
+                    )
+                    VedicSettingsDivider()
+                    VedicSettingsSwitchRow(
+                        icon = Icons.Outlined.Public,
+                        title = "Vedic Research Browser Tab",
+                        subtitle = "Pin the built-in Vedic Research Browser directly inside the main navigation bar",
+                        checked = uiState.themeConfig.showResearchBrowserInNavBar,
+                        onCheckedChange = onToggleShowResearchBrowserInNavBar,
                     )
                 }
             }

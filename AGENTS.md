@@ -10,7 +10,7 @@ This is the canonical entry point for all AI coding agents and human engineers w
 | --- | --- |
 | **Application Name** | Vedic |
 | **Package / Application ID** | `com.vedic.app` (debug suffix `.debug`, `app/build.gradle.kts`) |
-| **Version** | `0.2.0-alpha` (`versionCode = 2`, `app/build.gradle.kts`) |
+| **Version** | `0.0.1` (`versionCode = 1`, `app/build.gradle.kts`) |
 | **Target Platform** | Native Android (Kotlin + Jetpack Compose) |
 | **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 36` · `buildToolsVersion = "36.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
 | **Current Status** | Phases 1–14 implemented and release-verified (`docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |
@@ -23,7 +23,7 @@ This is the canonical entry point for all AI coding agents and human engineers w
 **Vedic** is an offline-first, native Android Hindu scripture reading, Sanskrit learning, personal knowledge management (PKM), and scripture-grounded AI research application.
 
 - **Target Users:** Everyday readers, Sanskrit learners, serious researchers, and Odia/Hindi/English multilingual readers seeking authentic texts with clear provenance.
-- **Implemented Today (Phases 1–14 / `v0.2.0-alpha`):**
+- **Implemented Today (Phases 1–14 / `v0.0.1`):**
   - Bundled *Bhagavad Gita* corpus (`701` passages, `1,402` PD translations, `13` classical Sanskrit commentators + Sivananda) + automatic idempotent offline bootstrap (`BundledCorpusBootstrapper` `v7.0.0`) of all `41` bundled `.vpack` scriptures (`143,997` passages) from `assets/packs/`.
   - Universal metadata-driven Scripture & Section Overview (`ScriptureHierarchyProfile` across `Kanda/Sarga/Shloka`, `Parva/Adhyaya/Shloka`, `Mandala/Sukta/Mantra`, `Skandha/Adhyaya/Shloka`, `Pada/Sutra`, `Sthana/Adhyaya/Shloka`, `Kanda/Doha/Chaupai`, `Chapter/Verse`), universal Om Hero Card (`ॐ` + Odia mandala), permanent vertical List View in Library, 13-mode Reader with real multi-layered explanations (`ScriptureExplanationResolver`) and dynamic **Language & Script Support** (`LanguageCoverageResolver`), FTS5/FTS4 unified search (`SearchRoute`), 11-script Indic transliterator, and 7-way independent language preferences.
   - Vedic Knowledge Hub PKM (`13` sections including Bookmarks, Highlights, Saved Words, Scripture Refs, Collections, Archive, Graph, Trash), upgraded Markdown editor (undo/redo, formatting toolbar, rich anchors), and centralized `Settings → Backup & Data Management` (granular JSON/Markdown/HTML/Bookmarks/Highlights/Study/opt-in AI exports, non-mutating backup verification, storage breakdown, AES-256-GCM encrypted `.vedicbackup`).
@@ -105,7 +105,7 @@ flowchart TD
 
 - **Module Boundaries & Dependency Direction:** `:app` wires everything; `:feature:*` depends on `:core:*` and `:data:*`, never on sibling `:feature:*` modules; `:data:*` mediates Room/DataStore/files; `:core:model` has zero Android UI dependencies.
 - **Dual Room Databases:** `VedicCorpusDatabase` (read-only/pack-synced scripture corpus `vedic_corpus.db`, v1) and `VedicUserDatabase` (user notes, progress, AI history, vocabulary `vedic_user.db`, v3 with non-destructive `MIGRATION_1_2` and `MIGRATION_2_3`).
-- **Navigation 3:** `VedicNavigator` (`@ActivityRetainedScoped`) owns 5 independent per-tab `SnapshotStateList<NavKey>` back stacks (`Home`, `Library`, `Study`, `Notes`, `Ai`) with unified `SearchRoute` & `SettingsRoute` header actions and "exit through Home" back behavior.
+- **Navigation 3:** `VedicNavigator` (`@ActivityRetainedScoped`) owns independent per-tab `SnapshotStateList<NavKey>` back stacks (`Home`, `Library`, `Study`, `Notes`, `Ai`, plus optional `Browser` toggled via `Settings → Design & Navigation`) with unified `SearchRoute` & `SettingsRoute` header actions and "exit through Home" back behavior.
 - **Theme & Glass Rendering:** `VedicTheme` resolves `ColorScheme` (`VedicPalettes`) + `VedicGlassSurfacePalette` + `VedicRenderCapabilities` (API/hardware/RAM guards) + acyclic `LocalVedicAmbientBackdrop`/`LocalVedicLayerBackdrop` and `HazeState` pairs so glass chrome never triggers cyclic `RenderNode` recursion.
 
 Full details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md), [`docs/NAVIGATION_ARCHITECTURE.md`](docs/NAVIGATION_ARCHITECTURE.md), [`docs/THEME_ARCHITECTURE.md`](docs/THEME_ARCHITECTURE.md).

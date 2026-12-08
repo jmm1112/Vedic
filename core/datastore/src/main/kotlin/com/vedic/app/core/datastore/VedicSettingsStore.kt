@@ -266,6 +266,9 @@ class VedicSettingsStore @Inject constructor(
     suspend fun setNavBarSelectedLabelBesideIcon(enabled: Boolean) =
         updateThemeConfig { it.copy(navBarSelectedLabelBesideIcon = enabled) }
 
+    suspend fun setShowResearchBrowserInNavBar(enabled: Boolean) =
+        updateThemeConfig { it.copy(showResearchBrowserInNavBar = enabled) }
+
     suspend fun setThemePreset(preset: ThemePreset) =
         updateThemeConfig { it.copy(themePreset = preset) }
 

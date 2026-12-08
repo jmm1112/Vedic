@@ -1,6 +1,7 @@
 package com.vedic.app.feature.ai
 
 import com.google.common.truth.Truth.assertThat
+import com.vedic.app.core.ai.AiMessageModel
 import com.vedic.app.core.ai.AiProviderKind
 import com.vedic.app.core.ai.AiProviderProfile
 import com.vedic.app.core.ai.AiRepository
@@ -120,6 +121,95 @@ class AiChatViewModelTest {
         }
         coVerify(exactly = 1) {
             aiRepository.appendMessage("conv-1", "ASSISTANT", any(), listOf(validated), any(), true)
+        }
+    }
+
+    @Test
+    fun editingUserMessageTruncatesSubsequentMessagesAndRegenerates() = runTest {
+        val localOllama = AiProviderProfile(
+            id = "ollama-local",
+            kind = AiProviderKind.OLLAMA,
+            displayName = "Ollama (Local LAN)",
+            baseUrl = "http://127.0.0.1:11434",
+            defaultModel = "qwen2.5:7b",
+            isLocal = true,
+            isActive = true,
+            hasApiKeyConfigured = false,
+        )
+        val initialMsgs = listOf(
+            AiMessageModel(
+                id = "m-user-1",
+                conversationId = "conv-edit",
+                role = "USER",
+                content = "Explain Karma",
+                verifiedCitations = emptyList(),
+                retrievedUrns = emptyList(),
+                isAiGenerated = false,
+                createdAtEpochMs = 100L,
+            ),
+            AiMessageModel(
+                id = "m-assistant-1",
+                conversationId = "conv-edit",
+                role = "ASSISTANT",
+                content = "Initial reply",
+                verifiedCitations = emptyList(),
+                retrievedUrns = emptyList(),
+                isAiGenerated = true,
+                createdAtEpochMs = 200L,
+            ),
+        )
+
+        val aiRepository = mockk<AiRepository>(relaxed = true)
+        every { aiRepository.observeProviders() } returns flowOf(listOf(localOllama))
+        every { aiRepository.observeLocalModels() } returns flowOf(emptyList())
+        every { aiRepository.observeConversations() } returns flowOf(emptyList())
+        every { aiRepository.observeMessages("conv-edit") } returns flowOf(initialMsgs)
+        coEvery {
+            aiRepository.updateMessageAndTruncateAfter("conv-edit", "m-user-1", "Explain Nishkama Karma")
+        } returns emptyList()
+        coEvery { aiRepository.appendMessage(any(), any(), any(), any(), any(), any()) } returns "m-assistant-2"
+
+        val orchestrator = mockk<VedicAiOrchestrator>()
+        every { orchestrator.askStream(any()) } returns flowOf(
+            AiStreamEvent.Completed(
+                fullContent = "Nishkama Karma means selfless action.",
+                verifiedCitations = emptyList(),
+                rejectedMentions = emptyList(),
+                retrievedUrns = emptyList(),
+            ),
+        )
+
+        val settingsStore = mockk<VedicSettingsStore>(relaxed = true)
+        every { settingsStore.localOnlyAiMode } returns MutableStateFlow(true)
+        every { settingsStore.cloudAiPrivacyConsentAccepted } returns MutableStateFlow(false)
+        every { settingsStore.languagePreferences } returns flowOf(LanguagePreferences())
+        every { settingsStore.aiInferencePreferences } returns flowOf(AiInferencePreferences())
+
+        val vm = AiChatViewModel(
+            aiRepository = aiRepository,
+            orchestrator = orchestrator,
+            settingsStore = settingsStore,
+            credentialStore = mockk(relaxed = true),
+            notesRepository = mockk<NotesRepository>(relaxed = true).apply {
+                every { observeActiveNotes() } returns flowOf(emptyList())
+            },
+            learningRepository = mockk(relaxed = true),
+            liteRtEngine = mockk(relaxed = true),
+        )
+
+        vm.selectConversation("conv-edit")
+        vm.uiState.first { it.activeProvider != null && it.activeConversationId == "conv-edit" }
+
+        vm.editUserMessageAndRegenerate(
+            messageId = "m-user-1",
+            updatedPrompt = "  Explain Nishkama Karma  ",
+        )
+
+        coVerify(exactly = 1) {
+            aiRepository.updateMessageAndTruncateAfter("conv-edit", "m-user-1", "Explain Nishkama Karma")
+        }
+        coVerify(exactly = 1) {
+            aiRepository.appendMessage("conv-edit", "ASSISTANT", "Nishkama Karma means selfless action.", emptyList(), emptyList(), true)
         }
     }
 }

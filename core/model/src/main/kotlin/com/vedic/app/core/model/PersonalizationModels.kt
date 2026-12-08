@@ -161,6 +161,7 @@ data class UserThemeConfig(
     val syncThemeAndAppIcon: Boolean = false,
     val navBarHideOnScroll: Boolean = true,
     val navBarSelectedLabelBesideIcon: Boolean = true,
+    val showResearchBrowserInNavBar: Boolean = false,
 ) {
     fun isDarkEffective(isSystemDark: Boolean): Boolean = when (appearanceMode) {
         AppearanceMode.FOLLOW_SYSTEM -> isSystemDark

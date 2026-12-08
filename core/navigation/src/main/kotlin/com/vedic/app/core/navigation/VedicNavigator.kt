@@ -41,8 +41,10 @@ class VedicNavigator @Inject constructor() {
         VedicTopLevelRoute.Ai,
     )
 
+    private val allTopLevelTabs: List<VedicTopLevelRoute> = topLevelTabs + VedicTopLevelRoute.Browser
+
     private val tabStacks: Map<VedicTopLevelRoute, SnapshotStateList<NavKey>> =
-        topLevelTabs.associateWith { tab -> mutableStateListOf<NavKey>(tab) }
+        allTopLevelTabs.associateWith { tab -> mutableStateListOf<NavKey>(tab) }
 
     var currentTab: VedicTopLevelRoute by mutableStateOf(VedicTopLevelRoute.Home)
         private set
@@ -69,6 +71,9 @@ class VedicNavigator @Inject constructor() {
             currentTab = tab
         }
     }
+
+    fun visibleTopLevelTabs(includeBrowser: Boolean): List<VedicTopLevelRoute> =
+        if (includeBrowser) allTopLevelTabs else topLevelTabs
 
     fun navigateTo(destination: NavKey) {
         if (destination is VedicTopLevelRoute) {

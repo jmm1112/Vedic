@@ -107,7 +107,7 @@ enum class AiProviderKind(
     NVIDIA(
         displayName = "NVIDIA AI (NIM)",
         isLocal = false,
-        defaultBaseUrl = "https://integrate.nvidia.com/v1",
+        defaultBaseUrl = "https://integrate.api.nvidia.com/v1",
         defaultModel = "meta/llama-3.3-70b-instruct",
         requiresApiKey = true,
     ),

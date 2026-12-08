@@ -41,6 +41,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vedic.app.ai.AppBrowserAiBridge
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.navigation.ReaderRoute
@@ -57,6 +58,9 @@ class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var navigator: VedicNavigator
+
+    @Inject
+    lateinit var browserAiBridge: AppBrowserAiBridge
 
     private val mainViewModel: MainViewModel by viewModels()
 
@@ -79,6 +83,7 @@ class MainActivity : FragmentActivity() {
             val lockRequired = shellState.securityConfig.biometricLockEnabled
             var isUnlocked by rememberSaveable { mutableStateOf(false) }
             var showAnimatedSplash by rememberSaveable { mutableStateOf(true) }
+            var incognitoFlagSecureActive by remember { mutableStateOf(false) }
 
             val canAuthenticateWithDevice = remember {
                 BiometricManager.from(this).canAuthenticate(
@@ -87,9 +92,14 @@ class MainActivity : FragmentActivity() {
                 ) == BiometricManager.BIOMETRIC_SUCCESS
             }
 
-            fun triggerUnlockPrompt() {
+            fun authenticateDevicePrompt(
+                title: String,
+                subtitle: String,
+                onSuccess: () -> Unit,
+                onFailure: () -> Unit,
+            ) {
                 if (!canAuthenticateWithDevice) {
-                    isUnlocked = true
+                    onSuccess()
                     return
                 }
                 val executor = ContextCompat.getMainExecutor(this)
@@ -98,13 +108,17 @@ class MainActivity : FragmentActivity() {
                     executor,
                     object : BiometricPrompt.AuthenticationCallback() {
                         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                            isUnlocked = true
+                            onSuccess()
+                        }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            onFailure()
                         }
                     },
                 )
                 val info = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock Vedic")
-                    .setSubtitle("Authenticate to access your sacred library and private notes")
+                    .setTitle(title)
+                    .setSubtitle(subtitle)
                     .setAllowedAuthenticators(
                         BiometricManager.Authenticators.BIOMETRIC_WEAK or
                             BiometricManager.Authenticators.DEVICE_CREDENTIAL,
@@ -113,8 +127,17 @@ class MainActivity : FragmentActivity() {
                 prompt.authenticate(info)
             }
 
-            LaunchedEffect(shellState.securityConfig.screenCaptureLockEnabled) {
-                if (shellState.securityConfig.screenCaptureLockEnabled) {
+            fun triggerUnlockPrompt() {
+                authenticateDevicePrompt(
+                    title = "Unlock Vedic",
+                    subtitle = "Authenticate to access your sacred library and private notes",
+                    onSuccess = { isUnlocked = true },
+                    onFailure = {},
+                )
+            }
+
+            LaunchedEffect(shellState.securityConfig.screenCaptureLockEnabled, incognitoFlagSecureActive) {
+                if (shellState.securityConfig.screenCaptureLockEnabled || incognitoFlagSecureActive) {
                     window.setFlags(
                         WindowManager.LayoutParams.FLAG_SECURE,
                         WindowManager.LayoutParams.FLAG_SECURE,
@@ -175,6 +198,9 @@ class MainActivity : FragmentActivity() {
                     } else {
                         VedicAppShell(
                             navigator = navigator,
+                            browserAiBridge = browserAiBridge,
+                            onAuthenticateDevice = ::authenticateDevicePrompt,
+                            onIncognitoSecurityChanged = { protected -> incognitoFlagSecureActive = protected },
                             onSaveWebPageToNote = mainViewModel::saveWebPageToNote,
                             availableStartupUpdate = shellState.availableStartupUpdate,
                             onDismissStartupUpdate = mainViewModel::dismissStartupUpdatePrompt,

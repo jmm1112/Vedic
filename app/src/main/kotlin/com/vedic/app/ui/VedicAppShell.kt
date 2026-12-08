@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,6 +87,7 @@ import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
 import com.vedic.app.core.network.update.VedicAppRelease
 import com.vedic.app.core.network.update.VedicSemanticVersion
+import com.vedic.app.core.ui.BrowserAiBridge
 import com.vedic.app.core.ui.LocalVedicNavigationScrollState
 import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
@@ -124,6 +126,7 @@ private val topLevelTabSpecs = listOf(
     TopLevelTabSpec("study", VedicTopLevelRoute.Study, R.string.nav_study, Icons.Outlined.School),
     TopLevelTabSpec("notes", VedicTopLevelRoute.Notes, R.string.nav_notes, Icons.Outlined.Book),
     TopLevelTabSpec("ai", VedicTopLevelRoute.Ai, R.string.nav_ai, Icons.Outlined.AutoAwesome),
+    TopLevelTabSpec("browser", VedicTopLevelRoute.Browser, R.string.nav_browser, Icons.Outlined.Public),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,6 +134,11 @@ private val topLevelTabSpecs = listOf(
 fun VedicAppShell(
     navigator: VedicNavigator,
     modifier: Modifier = Modifier,
+    browserAiBridge: BrowserAiBridge = BrowserAiBridge.Unconfigured,
+    onAuthenticateDevice: (title: String, subtitle: String, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit = { _, _, onSuccess, _ ->
+        onSuccess()
+    },
+    onIncognitoSecurityChanged: (Boolean) -> Unit = {},
     onSaveWebPageToNote: (title: String, url: String, excerpt: String, onSaved: (String) -> Unit) -> Unit = { _, _, _, onSaved -> onSaved("") },
     availableStartupUpdate: VedicAppRelease? = null,
     onDismissStartupUpdate: () -> Unit = {},
@@ -168,8 +176,21 @@ fun VedicAppShell(
         )
     }
 
-    val selectedTabId = topLevelTabSpecs.firstOrNull { it.route == navigator.currentTab }?.id ?: "home"
-    val navItems = topLevelTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
+    val visibleTabSpecs = remember(themeConfig.showResearchBrowserInNavBar) {
+        if (themeConfig.showResearchBrowserInNavBar) {
+            topLevelTabSpecs
+        } else {
+            topLevelTabSpecs.filter { it.route != VedicTopLevelRoute.Browser }
+        }
+    }
+    LaunchedEffect(themeConfig.showResearchBrowserInNavBar, navigator.currentTab) {
+        if (!themeConfig.showResearchBrowserInNavBar && navigator.currentTab == VedicTopLevelRoute.Browser) {
+            navigator.selectTab(VedicTopLevelRoute.Home)
+        }
+    }
+
+    val selectedTabId = visibleTabSpecs.firstOrNull { it.route == navigator.currentTab }?.id ?: "home"
+    val navItems = visibleTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
     val showTopLevelChrome = navigator.activeBackStack.size <= 1 &&
         navigator.activeBackStack.lastOrNull() is VedicTopLevelRoute
 
@@ -360,10 +381,32 @@ fun VedicAppShell(
                             onConsumePendingContext = { navigator.consumePendingAiContext() },
                         )
                     }
+                    entry<VedicTopLevelRoute.Browser> {
+                        VedicInAppBrowserScreen(
+                            initialUrl = "",
+                            isEmbeddedTopLevelTab = true,
+                            aiBridge = browserAiBridge,
+                            onAuthenticateDevice = onAuthenticateDevice,
+                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
+                            onBack = { navigator.selectTab(VedicTopLevelRoute.Home) },
+                            onSavePageToNote = onSaveWebPageToNote,
+                            onOpenSavedNote = { noteId ->
+                                if (noteId.isNotBlank()) {
+                                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
+                                }
+                            },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                            onOpenScriptureCitation = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                        )
+                    }
                     entry<InAppBrowserRoute> { route ->
                         VedicInAppBrowserScreen(
                             initialUrl = route.url,
                             initialTitle = route.title,
+                            isEmbeddedTopLevelTab = false,
+                            aiBridge = browserAiBridge,
+                            onAuthenticateDevice = onAuthenticateDevice,
+                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
                             onBack = { navigator.goBack() },
                             onSavePageToNote = onSaveWebPageToNote,
                             onOpenSavedNote = { noteId ->
@@ -371,6 +414,8 @@ fun VedicAppShell(
                                     navigator.navigateTo(NoteEditorRoute(noteId = noteId))
                                 }
                             },
+                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                            onOpenScriptureCitation = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                         )
                     }
                     entry<SettingsRoute> {
@@ -562,7 +607,7 @@ fun VedicAppShell(
         val bottomOverlapPadding = (baseBottomOverlapPadding.value * (1f - animatedHideFraction)).dp
         val startRailPadding = if (isWideWindow && showTopLevelChrome) 98.dp else 0.dp
         val onSelectId: (String) -> Unit = { id ->
-            topLevelTabSpecs.firstOrNull { it.id == id }?.let {
+            visibleTabSpecs.firstOrNull { it.id == id }?.let {
                 navigator.selectTab(it.route)
             }
         }
