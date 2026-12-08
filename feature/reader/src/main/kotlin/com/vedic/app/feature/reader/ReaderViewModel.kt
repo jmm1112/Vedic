@@ -19,12 +19,14 @@ import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.data.learning.LearningRepository
 import com.vedic.app.data.scripture.ExplanationSectionKind
 import com.vedic.app.data.scripture.LanguageCoverageResolver
+import com.vedic.app.data.scripture.OfflineWordMeaningResolver
 import com.vedic.app.data.scripture.PassageStudyModel
 import com.vedic.app.data.scripture.ResolvedExplanationSection
 import com.vedic.app.data.scripture.ScriptureDetailModel
 import com.vedic.app.data.scripture.ScriptureExplanationResolver
 import com.vedic.app.data.scripture.ScriptureRepository
 import com.vedic.app.data.scripture.SectionSummaryModel
+import com.vedic.app.data.scripture.WordMeaningSource
 import com.vedic.app.data.scripture.WordMeaningToken
 import com.vedic.app.feature.widgets.WidgetAndReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,6 +61,8 @@ data class ReaderUiState(
     val selectedWordToken: WordMeaningToken? = null,
     val languageCoverage: List<LanguageCoverageEntry> = emptyList(),
     val resolvedExplanations: Map<ExplanationSectionKind, ResolvedExplanationSection> = emptyMap(),
+    val resolvedWordTokens: List<WordMeaningToken> = emptyList(),
+    val wordMeaningSource: WordMeaningSource = WordMeaningSource.NONE,
     val nativeCachedTranslation: String? = null,
     val isAutoEnriching: Boolean = false,
     val autoEnrichmentError: String? = null,
@@ -136,6 +140,8 @@ class ReaderViewModel @Inject constructor(
     private data class ResolvedPassageInsightsBundle(
         val explanations: Map<ExplanationSectionKind, ResolvedExplanationSection> = emptyMap(),
         val nativeCachedTranslation: String? = null,
+        val wordTokens: List<WordMeaningToken> = emptyList(),
+        val wordMeaningSource: WordMeaningSource = WordMeaningSource.NONE,
     )
 
     private val explanationsFlow = combine(
@@ -170,7 +176,33 @@ class ReaderViewModel @Inject constructor(
                 } else {
                     explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
                 }
-                emit(ResolvedPassageInsightsBundle(resolved, cachedTr))
+                val cachedAiWords = if (passage.wordTokens.isEmpty()) {
+                    explanationResolver.getCachedAiWordMeanings(passage.passageUrn, expLang)
+                } else {
+                    emptyList()
+                }
+                val (resolvedWords, wordSource) = when {
+                    passage.wordTokens.isNotEmpty() ->
+                        passage.wordTokens to WordMeaningSource.BUNDLED
+                    cachedAiWords.isNotEmpty() ->
+                        cachedAiWords to WordMeaningSource.AI_CACHED
+                    else -> {
+                        val offlineWords = OfflineWordMeaningResolver.extractForPassage(passage, meta.scripture)
+                        if (offlineWords.isNotEmpty()) {
+                            offlineWords to WordMeaningSource.OFFLINE_LEXICON
+                        } else {
+                            emptyList<WordMeaningToken>() to WordMeaningSource.NONE
+                        }
+                    }
+                }
+                emit(
+                    ResolvedPassageInsightsBundle(
+                        explanations = resolved,
+                        nativeCachedTranslation = cachedTr,
+                        wordTokens = resolvedWords,
+                        wordMeaningSource = wordSource,
+                    ),
+                )
                 maybeScheduleAutoEnrichment(
                     meta = meta,
                     section = section,
@@ -178,6 +210,7 @@ class ReaderViewModel @Inject constructor(
                     resolved = resolved,
                     hasOfflinePrimaryTranslation = hasOfflinePrimaryTranslation,
                     cachedPrimaryTranslation = cachedTr,
+                    hasBundledOrCachedWordMeanings = passage.wordTokens.isNotEmpty() || cachedAiWords.isNotEmpty(),
                     force = false,
                 )
             }
@@ -246,6 +279,8 @@ class ReaderViewModel @Inject constructor(
             selectedWordToken = wordToken,
             languageCoverage = coverage,
             resolvedExplanations = insightsBundle.explanations,
+            resolvedWordTokens = insightsBundle.wordTokens,
+            wordMeaningSource = insightsBundle.wordMeaningSource,
             nativeCachedTranslation = insightsBundle.nativeCachedTranslation,
             isAutoEnriching = enrichPair.first,
             autoEnrichmentError = enrichPair.second,
@@ -277,6 +312,7 @@ class ReaderViewModel @Inject constructor(
             resolved = state.resolvedExplanations,
             hasOfflinePrimaryTranslation = hasOfflinePrimary,
             cachedPrimaryTranslation = state.nativeCachedTranslation,
+            hasBundledOrCachedWordMeanings = passage.wordTokens.isNotEmpty() || state.wordMeaningSource == WordMeaningSource.AI_CACHED,
             force = true,
         )
     }
@@ -288,13 +324,15 @@ class ReaderViewModel @Inject constructor(
         resolved: Map<ExplanationSectionKind, ResolvedExplanationSection>,
         hasOfflinePrimaryTranslation: Boolean,
         cachedPrimaryTranslation: String?,
+        hasBundledOrCachedWordMeanings: Boolean,
         force: Boolean,
     ) {
         val primaryLang = meta.langPrefs.primaryTranslationLanguageCode.lowercase()
         val expLang = meta.langPrefs.explanationLanguageCode.lowercase()
         val missingExplanations = resolved.values.any { !it.isAvailable }
         val missingTranslation = !hasOfflinePrimaryTranslation && cachedPrimaryTranslation.isNullOrBlank()
-        if (!missingExplanations && !missingTranslation && !force) {
+        val missingWordMeanings = !hasBundledOrCachedWordMeanings
+        if (!missingExplanations && !missingTranslation && !missingWordMeanings && !force) {
             isAutoEnrichingFlow.value = false
             autoEnrichmentErrorFlow.value = null
             return
@@ -345,8 +383,9 @@ class ReaderViewModel @Inject constructor(
                 }?.text
                 val modelLabel = "${usableProvider.displayName} (${usableProvider.defaultModel})"
 
-                if (missingExplanations || force) {
+                if (missingExplanations || missingWordMeanings || force) {
                     val includeTranslationInStructured = missingTranslation && expLang == primaryLang
+                    val includeWordMeaningsInStructured = missingWordMeanings || (force && passage.wordTokens.isEmpty())
                     val structured = aiOrchestrator.generateReaderPassageInsights(
                         provider = usableProvider,
                         localModel = readyLocalModel,
@@ -357,6 +396,7 @@ class ReaderViewModel @Inject constructor(
                         existingTranslation = englishRef,
                         targetLanguageName = targetLangName,
                         includeTranslation = includeTranslationInStructured,
+                        includeWordMeanings = includeWordMeaningsInStructured,
                     )
 
                     val toCache = buildMap {
@@ -384,11 +424,12 @@ class ReaderViewModel @Inject constructor(
                         translationLanguageCode = if (includeTranslationInStructured) primaryLang else null,
                         translatedText = structured.translatedText,
                         modelId = modelLabel,
+                        wordMeaningsRaw = if (includeWordMeaningsInStructured) structured.wordMeanings else null,
                     )
                 }
 
                 // If primary reading language differs from explanation language and still has no offline translation:
-                if (missingTranslation && (expLang != primaryLang || !missingExplanations)) {
+                if (missingTranslation && (expLang != primaryLang || (!missingExplanations && !missingWordMeanings))) {
                     val alreadyCached = explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
                     if (alreadyCached.isNullOrBlank()) {
                         val translated = aiOrchestrator.translatePassageForReader(

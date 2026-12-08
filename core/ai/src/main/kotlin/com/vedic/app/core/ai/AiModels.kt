@@ -155,6 +155,7 @@ data class StructuredVerseInsight(
     val sectionNarrativeContext: String,
     val historicalTextualContext: String,
     val translatedText: String? = null,
+    val wordMeanings: String? = null,
 )
 
 enum class LiteRtBackendPreference {

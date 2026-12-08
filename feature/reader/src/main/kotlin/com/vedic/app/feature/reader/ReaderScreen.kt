@@ -116,9 +116,11 @@ import com.vedic.app.data.learning.SanskritGrammarAnalyzer
 import com.vedic.app.data.scripture.ExplanationSectionKind
 import com.vedic.app.data.scripture.LanguageCoverageResolver
 import com.vedic.app.data.scripture.OfflineScriptureRepository
+import com.vedic.app.data.scripture.OfflineWordMeaningResolver
 import com.vedic.app.data.scripture.PassageStudyModel
 import com.vedic.app.data.scripture.ScriptureDetailModel
 import com.vedic.app.data.scripture.SectionSummaryModel
+import com.vedic.app.data.scripture.WordMeaningSource
 import com.vedic.app.data.scripture.WordMeaningToken
 import kotlinx.coroutines.delay
 
@@ -674,9 +676,37 @@ private fun SingleVerseStudyScroll(
         uiState.scripture?.hierarchyTemplate?.hierarchyProfile()
     }
 
+    val isCurrentPassage = uiState.currentPassage?.passageUrn == passage.passageUrn
+    val (effectiveWordTokens, effectiveWordSource) = remember(
+        passage.passageUrn,
+        passage.wordTokens,
+        isCurrentPassage,
+        uiState.resolvedWordTokens,
+        uiState.wordMeaningSource,
+        uiState.scripture?.id,
+    ) {
+        when {
+            isCurrentPassage && uiState.resolvedWordTokens.isNotEmpty() ->
+                uiState.resolvedWordTokens to uiState.wordMeaningSource
+            passage.wordTokens.isNotEmpty() ->
+                passage.wordTokens to WordMeaningSource.BUNDLED
+            else -> {
+                val fallback = OfflineWordMeaningResolver.extractForPassage(passage, uiState.scripture)
+                if (fallback.isNotEmpty()) {
+                    fallback to WordMeaningSource.OFFLINE_LEXICON
+                } else {
+                    emptyList<WordMeaningToken>() to WordMeaningSource.NONE
+                }
+            }
+        }
+    }
+
     val renderedSections = remember(
         visibleSections,
         passage,
+        effectiveWordTokens,
+        isCurrentPassage,
+        uiState.isAutoEnriching,
         uiState.preferences.showArtwork,
         uiState.resolvedExplanations,
     ) {
@@ -684,7 +714,8 @@ private fun SingleVerseStudyScroll(
             when (sectionType) {
                 ReaderSectionType.CONTEXTUAL_ARTWORK -> uiState.preferences.showArtwork
                 ReaderSectionType.TRANSLITERATION -> !passage.transliterationIast.isNullOrBlank()
-                ReaderSectionType.WORD_BY_WORD -> passage.wordTokens.isNotEmpty()
+                ReaderSectionType.WORD_BY_WORD ->
+                    effectiveWordTokens.isNotEmpty() || (isCurrentPassage && uiState.isAutoEnriching)
                 ReaderSectionType.SIMPLE_MEANING ->
                     uiState.resolvedExplanations[ExplanationSectionKind.SIMPLE_EXPLANATION] != null
                 ReaderSectionType.PRACTICAL_EXAMPLES ->
@@ -936,7 +967,8 @@ private fun SingleVerseStudyScroll(
                 }
 
                 ReaderSectionType.WORD_BY_WORD -> {
-                    if (passage.wordTokens.isNotEmpty()) {
+                    val showWordSection = effectiveWordTokens.isNotEmpty() || (isCurrentPassage && uiState.isAutoEnriching)
+                    if (showWordSection) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -951,9 +983,41 @@ private fun SingleVerseStudyScroll(
                                 fontWeight = FontWeight.Medium,
                                 color = colors.mutedText,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(bottom = 8.dp),
+                                modifier = Modifier.padding(bottom = if (effectiveWordSource == WordMeaningSource.BUNDLED) 8.dp else 2.dp),
                             )
-                            passage.wordTokens.forEachIndexed { tokenIndex, token ->
+                            val sourceCaption = when (effectiveWordSource) {
+                                WordMeaningSource.AI_CACHED -> "AI Word-by-Word · Cached offline"
+                                WordMeaningSource.OFFLINE_LEXICON -> "Offline Sanskrit Lexicon"
+                                else -> null
+                            }
+                            if (sourceCaption != null) {
+                                Text(
+                                    text = sourceCaption,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.mutedText.copy(alpha = 0.78f),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                            if (effectiveWordTokens.isEmpty() && isCurrentPassage && uiState.isAutoEnriching) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = colors.sanskritHighlight,
+                                    )
+                                    Text(
+                                        text = "Generating word-by-word meanings…",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.mutedText,
+                                    )
+                                }
+                            }
+                            effectiveWordTokens.forEachIndexed { tokenIndex, token ->
                                 val cleanMeaning = token.meaning.trim().trimEnd(';')
                                 val annotatedLine = buildAnnotatedString {
                                     withStyle(
@@ -1362,12 +1426,17 @@ private fun CompactContinuousPassageCard(
                     color = colors.mutedText,
                 )
             }
-            if (!isCompact && passage.wordTokens.isNotEmpty()) {
+            val cardWordTokens = remember(passage.passageUrn, passage.wordTokens, uiState.scripture?.id) {
+                passage.wordTokens.ifEmpty {
+                    OfflineWordMeaningResolver.extractForPassage(passage, uiState.scripture)
+                }
+            }
+            if (!isCompact && cardWordTokens.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    passage.wordTokens.take(6).forEach { token ->
+                    cardWordTokens.take(6).forEach { token ->
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, colors.accentBorder),

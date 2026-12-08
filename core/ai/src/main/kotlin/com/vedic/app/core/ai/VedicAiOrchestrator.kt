@@ -231,6 +231,7 @@ class VedicAiOrchestrator @Inject constructor(
         existingTranslation: String?,
         targetLanguageName: String,
         includeTranslation: Boolean,
+        includeWordMeanings: Boolean = false,
     ): StructuredVerseInsight {
         val localOnly = settingsStore.localOnlyAiMode.first()
         if (!provider.isLocal && localOnly) {
@@ -247,6 +248,7 @@ class VedicAiOrchestrator @Inject constructor(
             appendLine("- sectionNarrativeContext: how this verse fits into its chapter/section narrative flow (2 sentences)")
             appendLine("- historicalTextualContext: brief textual, literary, or traditional context of this scripture/section (2 sentences)")
             appendLine("- translatedText: faithful translation in $targetLanguageName if includeTranslation=true, else empty string")
+            appendLine("- wordMeanings: if includeWordMeanings=true, accurate word-by-word gloss of the verse formatted as 'term1—meaning1; term2—meaning2; ...' using the actual words from the original text (transliterated in clean IAST or original script) and concise meanings in $targetLanguageName; else empty string")
             appendLine(strictLangRule)
             appendLine("Never invent citations or fabricate Sanskrit lines.")
         }
@@ -257,6 +259,7 @@ class VedicAiOrchestrator @Inject constructor(
             if (!existingTranslation.isNullOrBlank()) appendLine("Reference English: ${existingTranslation.take(1400)}")
             appendLine("MANDATORY OUTPUT LANGUAGE FOR ALL JSON VALUES: $targetLanguageName")
             appendLine("includeTranslation: $includeTranslation")
+            appendLine("includeWordMeanings: $includeWordMeanings")
         }
 
         val raw = collectProviderText(
@@ -279,6 +282,7 @@ class VedicAiOrchestrator @Inject constructor(
                     sectionNarrativeContext = parsed.optString("sectionNarrativeContext").trim(),
                     historicalTextualContext = parsed.optString("historicalTextualContext").trim(),
                     translatedText = parsed.optString("translatedText").trim().takeIf { it.isNotBlank() },
+                    wordMeanings = parsed.optString("wordMeanings").trim().takeIf { it.isNotBlank() },
                 )
             }
         }
@@ -289,6 +293,7 @@ class VedicAiOrchestrator @Inject constructor(
             sectionNarrativeContext = "",
             historicalTextualContext = "",
             translatedText = null,
+            wordMeanings = null,
         )
     }
 

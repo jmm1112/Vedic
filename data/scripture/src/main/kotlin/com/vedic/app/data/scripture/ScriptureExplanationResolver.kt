@@ -114,6 +114,20 @@ class ScriptureExplanationResolver @Inject constructor(
         )
     }
 
+    suspend fun getCachedAiWordMeanings(
+        passageUrn: String,
+        languageCode: String,
+    ): List<WordMeaningToken> {
+        val preferredSection = "WORD_MEANING_${languageCode.lowercase()}"
+        val all = corpusDao.getExplanationsForVerse(passageUrn)
+        val raw = all.firstOrNull {
+            it.sectionType.equals(preferredSection, ignoreCase = true) && it.body.isNotBlank()
+        }?.body ?: all.firstOrNull {
+            it.sectionType.startsWith("WORD_MEANING_", ignoreCase = true) && it.body.isNotBlank()
+        }?.body
+        return WordMeaningParser.parse(raw)
+    }
+
     suspend fun cacheStructuredInsights(
         passageUrn: String,
         languageCode: String,
@@ -121,6 +135,7 @@ class ScriptureExplanationResolver @Inject constructor(
         translationLanguageCode: String?,
         translatedText: String?,
         modelId: String,
+        wordMeaningsRaw: String? = null,
     ) {
         val now = System.currentTimeMillis()
         val lang = languageCode.lowercase()
@@ -149,6 +164,18 @@ class ScriptureExplanationResolver @Inject constructor(
                 sectionType = "TRANSLATION_$trLang",
                 classification = ExplanationClassification.AI_GENERATED.name,
                 body = translatedText.trim(),
+                modelId = modelId,
+                generatedAtEpochMs = now,
+            )
+        }
+        if (!wordMeaningsRaw.isNullOrBlank() && WordMeaningParser.parse(wordMeaningsRaw).isNotEmpty()) {
+            entities += ExplanationEntity(
+                id = "$passageUrn:wm:$lang:ai",
+                passageUrn = passageUrn,
+                languageCode = lang,
+                sectionType = "WORD_MEANING_$lang",
+                classification = ExplanationClassification.AI_GENERATED.name,
+                body = wordMeaningsRaw.trim(),
                 modelId = modelId,
                 generatedAtEpochMs = now,
             )
