@@ -15,7 +15,7 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -169,7 +169,7 @@ private fun DeterministicSampleScreen(config: UserThemeConfig) {
     val navItems = listOf(
         VedicNavItem("home", "Home", Icons.Outlined.Home),
         VedicNavItem("library", "Library", Icons.AutoMirrored.Outlined.LibraryBooks),
-        VedicNavItem("search", "Search", Icons.Outlined.Search),
+        VedicNavItem("study", "Study", Icons.Outlined.School),
         VedicNavItem("notes", "Notes", Icons.Outlined.Book),
         VedicNavItem("ai", "AI", Icons.Outlined.AutoAwesome),
     )

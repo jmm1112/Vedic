@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "avadhuta-gita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:58Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "avadhuta-gita",
+      "editionId": "avadhuta-gita-core",
+      "verseCount": 280,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-avadhuta",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%85%E0%A4%B5%E0%A4%A7%E0%A5%82%E0%A4%A4%E0%A4%97%E0%A5%80%E0%A4%A4%E0%A4%BE",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/avadhuta-gita.vpack",
+    "sqliteSha256": "125596ec74c0a249fb68e58c4aa81e745d135bc9d7f46fe7f1669e2d118a88c7",
+    "sqliteBytes": 62486
+  }
+}

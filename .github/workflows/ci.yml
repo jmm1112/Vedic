@@ -36,11 +36,11 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Static analysis (Detekt) & unit/Roborazzi tests
-        run: ./gradlew detekt testDebugUnitTest :core:model:test :core:localisation:test :app:verifyRoborazziDebug --no-daemon
+        run: ./gradlew detekt testFdroidDebugUnitTest testPlaystoreDebugUnitTest :core:model:test :core:localisation:test :app:verifyRoborazziPlaystoreDebug --no-daemon
       - name: Generate CycloneDX SBOM
         run: ./gradlew cyclonedxBom --no-daemon
-      - name: Build R8 release APK & AAB
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+      - name: Build F-Droid & Play Store release APKs + AAB
+        run: ./gradlew :app:assembleFdroidRelease :app:assemblePlaystoreRelease :app:bundlePlaystoreRelease --no-daemon
       - name: Upload SBOM & release build reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,5 +49,6 @@ jobs:
           path: |
             build/reports/cyclonedx/
             build/reports/detekt/
-            app/build/outputs/apk/release/
-            app/build/outputs/bundle/release/
+            app/build/outputs/apk/fdroid/release/
+            app/build/outputs/apk/playstore/release/
+            app/build/outputs/bundle/playstoreRelease/

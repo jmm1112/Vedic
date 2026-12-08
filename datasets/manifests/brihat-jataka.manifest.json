@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "brihat-jataka",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:57Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "brihat-jataka",
+      "editionId": "brihat-jataka-core",
+      "verseCount": 434,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-bj",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AC%E0%A5%83%E0%A4%B9%E0%A4%9C%E0%A5%8D%E0%A4%9C%E0%A4%BE%E0%A4%A4%E0%A4%95%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/brihat-jataka.vpack",
+    "sqliteSha256": "0aacac789ef5c9ae7c2fdd69059d20426ac28b594080499e34e0a3720151a6c0",
+    "sqliteBytes": 148101
+  }
+}

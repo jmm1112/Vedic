@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("vedic.android.application")
     id("vedic.android.compose")
@@ -5,8 +7,31 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.aboutlibraries.android)
-    alias(libs.plugins.google.services)
 }
+
+base {
+    archivesName.set("vedic")
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use(::load)
+    }
+}
+val releaseStoreFilePath = keystoreProperties.getProperty("storeFile")
+    ?: System.getenv("VEDIC_KEYSTORE_PATH")
+val releaseStorePassword = keystoreProperties.getProperty("storePassword")
+    ?: System.getenv("VEDIC_KEYSTORE_PASSWORD")
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+    ?: System.getenv("VEDIC_KEYSTORE_ALIAS")
+val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
+    ?: System.getenv("VEDIC_KEYSTORE_KEY_PASSWORD")
+val hasReleaseSigning = !releaseStoreFilePath.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank() &&
+    file(releaseStoreFilePath).exists()
 
 android {
     namespace = "com.vedic.app"
@@ -17,6 +42,29 @@ android {
         versionName = "0.2.0-alpha"
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"fdroid\"")
+        }
+        create("playstore") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"playstore\"")
+        }
+    }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseStoreFilePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -25,11 +73,19 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
         }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures {
@@ -87,10 +143,6 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.aboutlibraries.compose.m3)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.ai)
-    implementation(libs.firebase.appcheck.recaptcha)
-    implementation(libs.firebase.appcheck.debug)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
@@ -111,10 +163,8 @@ dependencies {
 }
 
 tasks.matching { it.name.startsWith("prepareLibraryDefinitions") }.configureEach {
-    val rawDirs = listOf(
-        layout.buildDirectory.dir("generated/aboutLibraries/debug/res/raw"),
-        layout.buildDirectory.dir("generated/aboutLibraries/release/res/raw"),
-    )
+    val rawDirs = listOf("debug", "release", "fdroidDebug", "fdroidRelease", "playstoreDebug", "playstoreRelease")
+        .map { layout.buildDirectory.dir("generated/aboutLibraries/$it/res/raw") }
     doFirst {
         rawDirs.forEach { it.get().asFile.mkdirs() }
     }

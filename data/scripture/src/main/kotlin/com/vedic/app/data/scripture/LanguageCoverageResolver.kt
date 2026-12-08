@@ -275,10 +275,10 @@ object LanguageCoverageResolver {
                 roleLabel = roleLabel,
                 languageCode = languageCode,
                 languageName = displayName,
-                scriptCode = scriptOption?.code,
+                scriptCode = scriptOption.code,
                 status = LanguageCoverageStatus.TRANSLATION_NOT_VERIFIED,
                 isTransliterationOnly = true,
-                detail = "No verified offline $displayName translation is bundled for this passage yet. Original script transliteration in ${scriptOption?.displayName} is shown separately (not a translation).",
+                detail = "No verified offline $displayName translation is bundled for this passage yet. Original script transliteration in ${scriptOption.displayName} is shown separately (not a translation).",
             )
             else -> LanguageCoverageEntry(
                 roleLabel = roleLabel,

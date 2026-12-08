@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "yoga-vasishtha",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:55Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "yoga-vasishtha",
+      "editionId": "yoga-vasishtha-core",
+      "verseCount": 2003,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-yvas",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AF%E0%A5%8B%E0%A4%97%E0%A4%B5%E0%A4%BE%E0%A4%B8%E0%A4%BF%E0%A4%B7%E0%A5%8D%E0%A4%A0%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/yoga-vasishtha.vpack",
+    "sqliteSha256": "8397b966970f52e6bc7e4fb6c4022be5664f00106fbd78d9b6cbc8458557c3af",
+    "sqliteBytes": 400818
+  }
+}

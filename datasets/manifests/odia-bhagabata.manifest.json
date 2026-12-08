@@ -2,14 +2,14 @@
   "schemaVersion": "1.0.0",
   "packId": "odia-bhagabata",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-04T09:49:28.822078+00:00",
+  "builtAtUtc": "2026-12-08T13:54:46Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
     {
       "scriptureId": "odia-bhagabata",
       "editionId": "odia-bhagabata-core",
-      "verseCount": 52900,
+      "verseCount": 52899,
       "licenseId": "cc-by-sa-4.0"
     }
   ],
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/odia-bhagabata.vpack",
-    "sqliteSha256": "868a49eddef0d7e08239055034238b3a1c53972f1178efad98624661caa895ac",
-    "sqliteBytes": 5659327
+    "sqliteSha256": "03e12762f11426979f5df7814e928f8a2bb7f233829ed2a096029d10663718ca",
+    "sqliteBytes": 5659229
   }
 }

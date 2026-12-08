@@ -398,7 +398,8 @@ private data class VedicChangelogSection(
 private data class VedicChangelogRelease(
     val version: String,
     val dateLabel: String,
-    val preRelease: Boolean,
+    val preRelease: Boolean = false,
+    val badgeLabel: String? = null,
     val sections: List<VedicChangelogSection>,
 )
 
@@ -535,7 +536,9 @@ private fun ChangelogReleaseCard(
                 if (installed) {
                     ChangelogBadge(label = "Installed", highlighted = true)
                 }
-                if (release.preRelease) {
+                if (!release.badgeLabel.isNullOrBlank()) {
+                    ChangelogBadge(label = release.badgeLabel, highlighted = false)
+                } else if (release.preRelease) {
                     ChangelogBadge(label = "Pre-release", highlighted = false)
                 }
                 Icon(
@@ -666,54 +669,34 @@ private val GitHubBrandIcon: ImageVector by lazy {
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
         version = "0.2.0-alpha",
-        dateLabel = "December 8, 2026",
-        preRelease = true,
+        dateLabel = "December 8, 2026 · 1st Release APK",
+        preRelease = false,
+        badgeLabel = "1st Release",
         sections = listOf(
             VedicChangelogSection(
-                title = "Added",
+                title = "Scripture Corpus & Multilingual Reading",
                 items = listOf(
-                    "Expanded offline scripture library to 41 verified authentic editions (143,997 passages) including complete Shri Hanuman Chalisa, 17-chapter / 343-shloka Chanakya Niti, Brihat Parashara Hora Shastra, Upanishads, Vedas, Puranas, Stotras, and Ayurveda treatises.",
-                    "Universal 3-tier Word Meaning across all 41 scriptures combining bundled glosses, offline classical Sanskrit/Vedic/Odia/Awadhi lexicon & sandhi breakdown, and cached context-aware AI word meanings.",
-                    "Redesigned About Vedic screen with live dynamic app logo, creator profile, website & GitHub links, legal notices, and this dedicated Changelog screen.",
-                    "Multi-tab theme-synced Force-Dark In-App Browser with web search grounding and one-tap Save to Note.",
-                    "Multimodal Vedic AI attachments (photos, live camera/video, PDFs, JSON & text files) with one-time Cloud AI consent.",
-                    "Google Keep-style Vedic Notes with image attachments, advanced category filters, expandable speed-dial FAB, and inline AI note formatter.",
-                    "2-column Sanskrit Learning Academy with guided lessons, Varṇamālā, Sandhi & grammar tables, SM-2 flashcards, quizzes, and inline AI Sanskrit Guru.",
+                    "First signed public release APK delivering 41 bundled offline scriptures (143,997 passages) alongside the pre-populated 701-verse Bhagavad Gita database with 1,402 public-domain translations and 13 classical commentators.",
+                    "13-mode Immersive Reader with customizable typography, 6 paper tones, full untruncated chapter names, unique bundled classical sacred artworks across every scripture, and instant 11-script Indic transliteration.",
+                    "Universal 3-tier Word Meaning across all 41 scriptures combining bundled glosses, offline Sanskrit/Vedic/Odia/Awadhi lexicon & sandhi decomposition, and locally cached user-AI word meanings.",
+                    "First-class Odia, Hindi, and English UI localisation plus dynamic Language & Script Coverage matrices.",
                 ),
             ),
             VedicChangelogSection(
-                title = "Improved",
+                title = "Sanskrit Academy, Notes Vault & Vedic AI",
                 items = listOf(
-                    "Set Aether Prism and Modern Navigation Bar as default visual experience alongside Vedic Silk and Himalayan Mist.",
-                    "Added unique bundled classical sacred artwork for scriptures across Home, Library, and Immersive Reader.",
-                    "Displayed full untruncated chapter and section names across all scriptures and fixed horizontal provenance badges.",
-                    "Smoothed scroll-hidden navigation bar transitions across Home, Library, Study, Notes, and Vedic AI.",
-                    "Added strict 12-language AI response controls and bidirectional Theme ↔ App Icon colour sync.",
+                    "2-column Sanskrit Learning Academy with guided lessons, 48-letter Varṇamālā, Sandhi & grammar tables, SM-2 spaced-repetition flashcards, quizzes, structured reading plans, and inline AI Sanskrit Guru.",
+                    "Google Keep-style Vedic Notes Knowledge Hub with 10 adaptive colours, gallery & camera image attachments, advanced category filters, expandable speed-dial FAB, [[WikiLinks]], knowledge graph, inline AI Formatter, and AES-256-GCM encrypted backups.",
+                    "100% user-configured Vedic AI & CitationValidator supporting BYOK cloud providers (NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter), local LAN Ollama/llama.cpp, on-device LiteRT-LM, multimodal attachments, live web search, and a multi-tab Force-Dark In-App Browser.",
+                    "User-initiated GitHub Releases In-App Updater with semantic version checks, categorized release notes, and Play-compliant browser download handoff.",
                 ),
             ),
             VedicChangelogSection(
-                title = "Fixed",
+                title = "Design, Architecture & Verification",
                 items = listOf(
-                    "Cleaned all stray heading and markup artifacts across all bundled scripture packs.",
-                    "Fixed Study tab back gesture navigation and Vedic AI composer keyboard auto-close issues.",
-                    "Prevented empty checklist drafts from saving as untitled notes on exit.",
-                ),
-            ),
-        ),
-    ),
-    VedicChangelogRelease(
-        version = "0.1.0-alpha",
-        dateLabel = "Initial Alpha",
-        preRelease = true,
-        sections = listOf(
-            VedicChangelogSection(
-                title = "Foundation",
-                items = listOf(
-                    "Offline-first Bhagavad Gita corpus (701 verses, 1,402 public-domain translations, 13 classical commentators) with 11-script Indic transliteration.",
-                    "13-mode Immersive Reader with customizable typography, paper tones, audio/TTS recitation, and FTS5 unified search.",
-                    "Vedic Notes PKM with Markdown editor, verse anchors, knowledge graph, and AES-256-GCM encrypted backup vaults.",
-                    "Citation-grounded Vedic AI supporting BYOK cloud providers, local LAN Ollama/llama.cpp, and on-device LiteRT-LM models.",
-                    "12 WCAG-AA palettes, AMOLED Dark mode, Odia sacred geometry backgrounds, 10 adaptive launcher icons, and Glance home widgets.",
+                    "Default Aether Prism liquid-glass visual system and scroll-hidden Modern Floating Pill navigation bar paired with Vedic Silk (M3E) and Himalayan Mist (frosted glass), 12 WCAG-AA palettes, AMOLED Dark mode, Odia sacred geometry backgrounds, and 10 adaptive launcher icons.",
+                    "Dedicated full-screen About Vedic, Licences & Provenance, Changelog, App Update, Media3/TTS audio player, and Glance home widgets.",
+                    "Signed 16 KB page-aligned production builds for F-Droid (vedic-fdroid-release.apk) and Google Play (vedic-playstore-release.apk / .aab) with zero tracking or proprietary GMS/Firebase blobs.",
                 ),
             ),
         ),

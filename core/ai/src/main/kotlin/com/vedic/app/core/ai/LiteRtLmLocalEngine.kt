@@ -109,10 +109,8 @@ class LiteRtLmLocalEngine @Inject constructor(
         displayFileName: String,
         inputStream: InputStream,
     ): ImportedModelFile = withContext(kotlinx.coroutines.Dispatchers.IO) {
-        if (displayFileName.endsWith(".gguf", ignoreCase = true)) {
-            throw IllegalArgumentException(
-                "GGUF models run through a local Ollama or llama.cpp server. Configure your local server URL under Local Servers, or import a .litertlm / .task bundle for direct on-device LiteRT-LM execution.",
-            )
+        require(!displayFileName.endsWith(".gguf", ignoreCase = true)) {
+            "GGUF models run through a local Ollama or llama.cpp server. Configure your local server URL under Local Servers, or import a .litertlm / .task bundle for direct on-device LiteRT-LM execution."
         }
         val safeName = displayFileName
             .substringAfterLast('/')

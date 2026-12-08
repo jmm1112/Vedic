@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "principal-upanishads",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-04T09:49:30.891227+00:00",
+  "builtAtUtc": "2026-12-08T13:54:46Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/principal-upanishads.vpack",
-    "sqliteSha256": "5010774a96e630addd87fa45e476ba7edff157d1a3c205d97e5d78acb93d6acb",
-    "sqliteBytes": 38656
+    "sqliteSha256": "6dab55e7015a9c450c72a34999d5b7aa9a4099340301d55579d3d4f57a6a5a3a",
+    "sqliteBytes": 38208
   }
 }

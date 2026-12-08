@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "sushruta-samhita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:55:01Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "sushruta-samhita",
+      "editionId": "sushruta-samhita-core",
+      "verseCount": 8504,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-sushruta",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%B8%E0%A5%81%E0%A4%B6%E0%A5%8D%E0%A4%B0%E0%A5%81%E0%A4%A4%E0%A4%B8%E0%A4%82%E0%A4%B9%E0%A4%BF%E0%A4%A4%E0%A4%BE",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/sushruta-samhita.vpack",
+    "sqliteSha256": "b694f6e63f83de17c275475bae075b9bbbcd45c28f67112b182b29c1bdcc7a4f",
+    "sqliteBytes": 2354114
+  }
+}

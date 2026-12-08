@@ -134,17 +134,6 @@ class AiChatViewModel @Inject constructor(
         if (convId == null) flowOf(emptyList()) else aiRepository.observeMessages(convId)
     }
 
-    private data class CoreBundle(
-        val providers: List<AiProviderProfile>,
-        val localModels: List<LocalAiModelInfo>,
-        val conversations: List<AiConversationModel>,
-        val messages: List<AiMessageModel>,
-        val localOnly: Boolean,
-        val permanentCloudConsent: Boolean,
-        val notes: List<NoteModel>,
-        val aiResponseLanguageCode: String,
-    )
-
     private val coreBundle = combine(
         aiRepository.observeProviders(),
         aiRepository.observeLocalModels(),
@@ -160,7 +149,7 @@ class AiChatViewModel @Inject constructor(
         },
     ) { providers, models, convs, msgs, metaList ->
         @Suppress("UNCHECKED_CAST")
-        CoreBundle(
+        AiCoreBundle(
             providers = providers,
             localModels = models,
             conversations = convs,
@@ -198,65 +187,12 @@ class AiChatViewModel @Inject constructor(
             listOf(conn, models, fetching, banner, extraTriple)
         },
     ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val core = values[0] as CoreBundle
-        val convId = values[1] as String?
-        val mode = values[2] as VedicAiMode
-        @Suppress("UNCHECKED_CAST")
-        val focusAndPrefill = values[3] as Pair<String?, String?>
-        @Suppress("UNCHECKED_CAST")
-        val flags = values[4] as List<Any?>
-        @Suppress("UNCHECKED_CAST")
-        val extras = values[5] as List<Any?>
-
-        val incNotes = flags[0] as Boolean
-        @Suppress("UNCHECKED_CAST")
-        val consented = flags[1] as Set<String>
-        val consent = flags[2] as PendingCloudConsent?
-        val streaming = flags[3] as Boolean
-        val buf = flags[4] as String
-        val conn = extras[0] as ProviderConnectionCheckResult?
-        @Suppress("UNCHECKED_CAST")
-        val discovered = extras[1] as List<String>
-        val fetching = extras[2] as Boolean
-        val banner = extras[3] as String?
-        @Suppress("UNCHECKED_CAST")
-        val extraTriple = extras[4] as Triple<Boolean, List<AiAttachmentPayload>, Boolean>
-        val webSearch = extraTriple.first
-        val attachments = extraTriple.second
-        val processingAttachment = extraTriple.third
-        val activeProvider = core.providers.firstOrNull { it.isActive } ?: core.providers.firstOrNull()
-
-        AiChatUiState(
-            providers = core.providers,
-            activeProvider = activeProvider,
-            localModels = core.localModels,
+        AiChatNoteStudyHelper.buildUiState(
+            values = values,
+            targetNoteId = targetNoteId.value,
+            targetNoteTitle = targetNoteTitle.value,
+            streamingRefs = streamingRefs.value,
             deviceCapability = runCatching { aiRepository.getDeviceAiCapability() }.getOrNull(),
-            conversations = core.conversations,
-            activeConversationId = convId,
-            messages = core.messages,
-            availableNotes = core.notes,
-            selectedMode = mode,
-            focusPassageUrn = focusAndPrefill.first,
-            targetNoteIdForSummaryPreview = targetNoteId.value,
-            targetNoteTitleForSummaryPreview = targetNoteTitle.value,
-            prefillPrompt = focusAndPrefill.second,
-            includePersonalNotesInRag = incNotes,
-            webSearchEnabled = webSearch && !core.localOnly,
-            localOnlyAiMode = core.localOnly,
-            aiResponseLanguageCode = core.aiResponseLanguageCode,
-            hasPermanentCloudConsent = core.permanentCloudConsent,
-            sessionConsentedProviderIds = consented,
-            pendingCloudConsent = consent,
-            pendingAttachments = attachments,
-            isProcessingAttachment = processingAttachment,
-            isStreaming = streaming,
-            streamingBuffer = buf,
-            streamingRetrievedRefs = streamingRefs.value,
-            connectionCheckResult = conn,
-            discoveredModels = discovered,
-            isFetchingModels = fetching,
-            statusBanner = banner,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -576,25 +512,10 @@ class AiChatViewModel @Inject constructor(
 
     fun saveAssistantReplyAsNote(message: AiMessageModel) {
         viewModelScope.launch {
-            val title = uiState.value.focusPassageUrn?.let { "AI Study Note · ${it.removePrefix("vedic:")}" }
-                ?: "Vedic AI Study Note"
-            val citationsBlock = if (message.verifiedCitations.isNotEmpty()) {
-                "\n\n### Verified References\n" + message.verifiedCitations.joinToString("\n") {
-                    "- ${it.displayLabel} (${it.canonicalUrn})"
-                }
-            } else {
-                ""
-            }
-            val body = "> Generated with AI assistance — verify against primary Sanskrit commentary.\n\n" +
-                message.content + citationsBlock
-            notesRepository.saveNote(
-                noteId = null,
-                title = title,
-                markdownBody = body,
-                aiAssistedSummary = "AI-assisted study export (${message.verifiedCitations.size} verified citations)",
-                tags = listOf("vedic-ai", "ai-assisted"),
-                saveVersionSnapshot = true,
-                changeOrigin = "AI_EXPORT",
+            AiChatNoteStudyHelper.saveAssistantReplyAsNote(
+                notesRepository = notesRepository,
+                focusPassageUrn = uiState.value.focusPassageUrn,
+                message = message,
             )
             statusBanner.value = "Saved reply to Vedic Notes with AI provenance disclosure."
         }
@@ -602,57 +523,23 @@ class AiChatViewModel @Inject constructor(
 
     fun appendAssistantReplyToNote(noteId: String, message: AiMessageModel) {
         viewModelScope.launch {
-            val note = notesRepository.getNoteById(noteId) ?: return@launch
-            val block = buildString {
-                appendLine("### Vedic AI Study Insight (AI-Assisted)")
-                appendLine(message.content.trim())
-                if (message.verifiedCitations.isNotEmpty()) {
-                    appendLine()
-                    appendLine("References: " + message.verifiedCitations.joinToString(", ") { it.canonicalUrn })
-                }
-            }
-            notesRepository.appendToNote(
-                noteId = noteId,
-                markdownToAppend = block,
-                changeOrigin = "AI_ASSISTED",
-            )
-            statusBanner.value = "Appended AI insight to '${note.title}' (previous version preserved in history)."
+            val title = AiChatNoteStudyHelper.appendAssistantReplyToNote(notesRepository, noteId, message)
+                ?: return@launch
+            statusBanner.value = "Appended AI insight to '$title' (previous version preserved in history)."
         }
     }
 
     fun createFlashcardsFromReply(message: AiMessageModel) {
         viewModelScope.launch {
-            val lines = message.content.lines().map { it.trim() }.filter { it.isNotBlank() }
-            val pairs = mutableListOf<Pair<String, String>>()
-            val separatorRegex = Regex("^[-*•\\d.)\\s]*([^:\\-—]{2,36})\\s*[:\\-—]\\s*(.{4,160})$")
-            for (line in lines) {
-                val match = separatorRegex.find(line)
-                if (match != null) {
-                    val term = match.groupValues[1].replace("**", "").trim()
-                    val meaning = match.groupValues[2].replace("**", "").trim()
-                    if (term.isNotBlank() && meaning.isNotBlank()) {
-                        pairs += term to meaning
-                    }
-                }
-                if (pairs.size >= 5) break
-            }
-            val urn = message.verifiedCitations.firstOrNull()?.canonicalUrn ?: focusPassageUrn.value
-            if (pairs.isEmpty()) {
-                learningRepository.saveVocabularyTerm(
-                    termDevaOrIast = focusPassageUrn.value?.removePrefix("vedic:") ?: "Vedic Insight",
-                    meaningEn = message.content.take(160),
-                    passageUrn = urn,
-                )
-                statusBanner.value = "Saved 1 study flashcard to Study → Flashcards."
+            val count = AiChatNoteStudyHelper.createFlashcardsFromReply(
+                learningRepository = learningRepository,
+                focusPassageUrn = uiState.value.focusPassageUrn,
+                message = message,
+            )
+            statusBanner.value = if (count == 1) {
+                "Saved 1 study flashcard to Study → Flashcards."
             } else {
-                pairs.forEach { (term, meaning) ->
-                    learningRepository.saveVocabularyTerm(
-                        termDevaOrIast = term,
-                        meaningEn = meaning,
-                        passageUrn = urn,
-                    )
-                }
-                statusBanner.value = "Created ${pairs.size} flashcards in Study → Flashcards."
+                "Created $count flashcards in Study → Flashcards."
             }
         }
     }
@@ -660,21 +547,11 @@ class AiChatViewModel @Inject constructor(
     fun applyPreviewSummaryToTargetNote(summaryText: String) {
         val noteId = targetNoteId.value ?: return
         viewModelScope.launch {
-            val note = notesRepository.getNoteById(noteId) ?: return@launch
-            notesRepository.saveNote(
-                noteId = note.id,
-                title = note.title,
-                markdownBody = note.markdownBody,
-                aiAssistedSummary = summaryText.take(320),
-                notebookId = note.notebookId,
-                tags = note.tags.map { it.name },
-                isPinned = note.isPinned,
-                saveVersionSnapshot = true,
-                changeOrigin = "AI_ASSISTED",
-            )
+            val title = AiChatNoteStudyHelper.applyPreviewSummaryToTargetNote(notesRepository, noteId, summaryText)
+                ?: return@launch
             targetNoteId.value = null
             targetNoteTitle.value = null
-            statusBanner.value = "Applied approved AI TL;DR summary to '${note.title}'."
+            statusBanner.value = "Applied approved AI TL;DR summary to '$title'."
         }
     }
 
@@ -852,21 +729,6 @@ class AiChatViewModel @Inject constructor(
         statusBanner.value = null
     }
 
-    private fun resolveAiModeFromName(raw: String): VedicAiMode {
-        runCatching { VedicAiMode.valueOf(raw) }.getOrNull()?.let { return it }
-        return when (raw.uppercase()) {
-            "EXPLAIN_VERSE" -> VedicAiMode.SIMPLE_EXPLANATION
-            "BEGINNER_EXPLANATION" -> VedicAiMode.TEEN_BEGINNER_FRIENDLY
-            "PRACTICAL_APPLICATION" -> VedicAiMode.PRACTICAL_LIFE_GUIDANCE
-            "COMPARE_COMMENTARIES" -> VedicAiMode.COMMENTARY_SYNTHESIS
-            "WORD_GRAMMAR" -> VedicAiMode.WORD_BY_WORD_GRAMMAR
-            "FIND_RELATED" -> VedicAiMode.VERSE_COMPARISON
-            "STUDY_SUMMARY", "NOTE_ASSISTANT" -> VedicAiMode.NOTE_SUMMARIZER
-            "FLASHCARD_GEN" -> VedicAiMode.FLASHCARD_QUIZ_MAKER
-            "STUDY_PLAN" -> VedicAiMode.STUDY_PLAN_CREATOR
-            "CHAPTER_SUMMARY", "PHILOSOPHICAL_QUERY" -> VedicAiMode.PHILOSOPHY_DEEP_DIVE
-            "TRANSLATION_ASSIST" -> VedicAiMode.GENERAL_ASK
-            else -> VedicAiMode.GENERAL_ASK
-        }
-    }
+    private fun resolveAiModeFromName(raw: String): VedicAiMode =
+        AiChatNoteStudyHelper.resolveAiModeFromName(raw)
 }

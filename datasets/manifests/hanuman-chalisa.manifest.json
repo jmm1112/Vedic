@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "hanuman-chalisa",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:55:02Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "hanuman-chalisa",
+      "editionId": "hanuman-chalisa-core",
+      "verseCount": 43,
+      "licenseId": "apache-2.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "tulsidas-pd-original",
+      "repositoryUrl": "https://github.com/sanatan-learnings/hanuman-gpt",
+      "commitHash": "8321c839ed93644d26dca55035c65b6551db7b6e",
+      "licenseId": "apache-2.0"
+    },
+    {
+      "sourceId": "github-hanuman-gpt-apache2",
+      "repositoryUrl": "https://github.com/sanatan-learnings/hanuman-gpt",
+      "commitHash": "8321c839ed93644d26dca55035c65b6551db7b6e",
+      "licenseId": "apache-2.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/hanuman-chalisa.vpack",
+    "sqliteSha256": "335dc56a7666f2e31f36cd824f6bfd2b47717a54fb0a19ede1637cdaa103b8c1",
+    "sqliteBytes": 41792
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "nyaya-sutras",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:58Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "nyaya-sutras",
+      "editionId": "nyaya-sutras-core",
+      "verseCount": 543,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-nyaya",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%A8%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%BE%E0%A4%A3%E0%A4%BF",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/nyaya-sutras.vpack",
+    "sqliteSha256": "09d4a342bdd246abe402b0437121adb1a3da840fe7c6c59e67bcfdb3aeb7bdb6",
+    "sqliteBytes": 81675
+  }
+}

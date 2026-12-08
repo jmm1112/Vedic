@@ -145,13 +145,7 @@ fun SettingsAiRouteScreen(
     // Auto-load active models for an already-configured provider when opening Settings -> Vedic AI
     LaunchedEffect(active?.id, active?.hasApiKeyConfigured, uiState.localOnlyAiMode) {
         val current = active ?: return@LaunchedEffect
-        if (!creatingCustomProvider &&
-            current.kind != AiProviderKind.LITERT_LM &&
-            uiState.discoveredModels.isEmpty() &&
-            !uiState.isFetchingModels &&
-            (current.isLocal || !uiState.localOnlyAiMode) &&
-            (!current.kind.requiresApiKey || current.hasApiKeyConfigured)
-        ) {
+        if (!creatingCustomProvider && shouldAutoDiscoverSettingsModels(current, uiState)) {
             viewModel.fetchModelsForDraft(
                 kind = current.kind,
                 displayName = current.displayName,
@@ -1403,5 +1397,16 @@ private fun ProviderStatusPill(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
+}
+
+private fun shouldAutoDiscoverSettingsModels(
+    provider: AiProviderProfile,
+    uiState: SettingsAiUiState,
+): Boolean {
+    if (provider.kind == AiProviderKind.LITERT_LM) return false
+    if (uiState.discoveredModels.isNotEmpty() || uiState.isFetchingModels) return false
+    val networkAllowed = provider.isLocal || !uiState.localOnlyAiMode
+    val authReady = !provider.kind.requiresApiKey || provider.hasApiKeyConfigured
+    return networkAllowed && authReady
 }
 

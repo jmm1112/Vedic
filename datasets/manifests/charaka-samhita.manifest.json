@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "charaka-samhita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:53Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "charaka-samhita",
+      "editionId": "charaka-samhita-core",
+      "verseCount": 1555,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-cs",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%9A%E0%A4%B0%E0%A4%95%E0%A4%B8%E0%A4%82%E0%A4%B9%E0%A4%BF%E0%A4%A4%E0%A4%BE",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/charaka-samhita.vpack",
+    "sqliteSha256": "dd8492874ccbc4db4e0164c1491e76e0c751cdd44225428e79c76400daee610d",
+    "sqliteBytes": 874723
+  }
+}

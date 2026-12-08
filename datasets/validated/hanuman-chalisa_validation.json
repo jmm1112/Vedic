@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "passageCount": 43,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {
+    "en:hanuman-chalisa-apache-en": 43,
+    "hi:hanuman-chalisa-apache-hi": 43
+  },
+  "commentatorCoverage": {
+    "en:hanuman-chalisa-reflection-en": 43,
+    "hi:hanuman-chalisa-reflection-hi": 43
+  }
+}

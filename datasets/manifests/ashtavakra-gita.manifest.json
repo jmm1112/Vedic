@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "ashtavakra-gita",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-04T09:49:31.061834+00:00",
+  "builtAtUtc": "2026-12-08T13:54:46Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/ashtavakra-gita.vpack",
-    "sqliteSha256": "32a4b2714680cf4ebd8fa71e5740b8ab004bfa794969ca48beb32f86f998d3db",
-    "sqliteBytes": 59483
+    "sqliteSha256": "5c227496a1b14278af3b7ca6957a307a68dcb5606d8943426db4747db75b23f9",
+    "sqliteBytes": 69807
   }
 }

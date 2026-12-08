@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "bhagavata-purana",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:55Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "bhagavata-purana",
+      "editionId": "bhagavata-purana-core",
+      "verseCount": 7603,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-bp",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%B6%E0%A5%8D%E0%A4%B0%E0%A5%80%E0%A4%AE%E0%A4%A6%E0%A5%8D%E0%A4%AD%E0%A4%BE%E0%A4%97%E0%A4%B5%E0%A4%A4%E0%A4%AA%E0%A5%81%E0%A4%B0%E0%A4%BE%E0%A4%A3%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/bhagavata-purana.vpack",
+    "sqliteSha256": "ebf6b042f29f2c7071cb6f8ba5d7bfcd65ccf354ca8aecd76430f7c6a65aa332",
+    "sqliteBytes": 1707983
+  }
+}

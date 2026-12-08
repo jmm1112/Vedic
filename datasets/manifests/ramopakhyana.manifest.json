@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "ramopakhyana",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:52Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "ramopakhyana",
+      "editionId": "ramopakhyana-core",
+      "verseCount": 727,
+      "licenseId": "odbl-1.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "dharmic-data-mbh3",
+      "repositoryUrl": "https://github.com/jmm1112/DharmicData/tree/main/Mahabharata/Critical%20Edition",
+      "commitHash": null,
+      "licenseId": "odbl-1.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/ramopakhyana.vpack",
+    "sqliteSha256": "ae4f18677a32d5d02150fa616c50baa63a957f980a1f4f15ce13c9dbd4e172df",
+    "sqliteBytes": 139405
+  }
+}

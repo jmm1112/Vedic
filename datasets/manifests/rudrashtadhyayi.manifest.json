@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "rudrashtadhyayi",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:57Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "rudrashtadhyayi",
+      "editionId": "rudrashtadhyayi-core",
+      "verseCount": 12,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-rudra",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%B0%E0%A5%81%E0%A4%A6%E0%A5%8D%E0%A4%B0%E0%A4%BE%E0%A4%B7%E0%A5%8D%E0%A4%9F%E0%A4%BE%E0%A4%A7%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%AF%E0%A5%80",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/rudrashtadhyayi.vpack",
+    "sqliteSha256": "821f1741ae4811da4b5fee98732670decb4038c701f459f08aa2a7e5a5c78d2b",
+    "sqliteBytes": 42649
+  }
+}

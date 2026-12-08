@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "passageCount": 23592,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {
+    "en:ashutosh-vijay-mit": 20067
+  },
+  "commentatorCoverage": {}
+}

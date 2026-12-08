@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "parashara-smriti",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:52Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "parashara-smriti",
+      "editionId": "parashara-smriti-core",
+      "verseCount": 519,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-ps",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AA%E0%A4%B0%E0%A4%BE%E0%A4%B6%E0%A4%B0%E0%A4%B8%E0%A5%8D%E0%A4%AE%E0%A5%83%E0%A4%A4%E0%A4%BF%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/parashara-smriti.vpack",
+    "sqliteSha256": "e075f63e46118b1a6cf000cd82854b514d17db883035050f4e95056f713ff0b4",
+    "sqliteBytes": 123088
+  }
+}

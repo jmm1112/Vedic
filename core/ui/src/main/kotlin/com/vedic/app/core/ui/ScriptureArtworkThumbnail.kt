@@ -30,6 +30,124 @@ import androidx.compose.ui.unit.dp
  * Maps iconic Hindu scriptures (Bhagavad Gita, Ramayana, Mahabharata, Vedas, Upanishads,
  * Devi Mahatmyam, Bhagavata Purana, Yoga Sutras, etc.) to cohesive classical Indian paintings.
  */
+private data class ArtworkDrawableRule(
+    val matches: (id: String, title: String, cat: String) -> Boolean,
+    val drawableName: String,
+)
+
+private val ARTWORK_DRAWABLE_RULES: List<ArtworkDrawableRule> = listOf(
+    ArtworkDrawableRule(
+        matches = { id, _, _ -> "bhagavad" in id || ("gita" in id && "ashtavakra" !in id && "avadhuta" !in id && "govinda" !in id) },
+        drawableName = "art_bhagavad_gita_1796662580103",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "hanuman" in id || "hanuman" in title || "chalisa" in id },
+        drawableName = "img_hanuman_bhakti_1796665489573",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "ramcharit" in id || "ramcharit" in title || "tulsidas" in title },
+        drawableName = "img_ramcharitmanas_1796722602800",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "ramopakhyana" in id || "ramopakhyana" in title },
+        drawableName = "img_ramopakhyana_1796722603411",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "ramayan" in id || "ramayan" in title || "aditya" in id },
+        drawableName = "art_ramayana_1796662580438",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "mahabharata" in id || "mahabharata" in title },
+        drawableName = "art_mahabharata_1796662582988",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "hora" in id || "jyotish" in id || "jataka" in id || "narasaraopet" in id || "jyotish" in title || "hora" in title },
+        drawableName = "img_jyotisha_hora_1796722606295",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "yajurveda" in id || "yajurveda" in title },
+        drawableName = "img_yajurveda_1796722604721",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "samaveda" in id || "samaveda" in title },
+        drawableName = "img_samaveda_1796722603839",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "atharvaveda" in id || "atharvaveda" in title },
+        drawableName = "img_atharvaveda_1796722512420",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "rigveda" in id || "rigveda" in title || "sukta" in id || "mantra" in id || ("veda" in id && "vedanta" !in id && "ayurveda" !in id) },
+        drawableName = "art_vedas_1796662581988",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "ashtavakra" in id || "ashtavakra" in title },
+        drawableName = "img_ashtavakra_gita_1796722510711",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, cat ->
+            listOf("vivekachudamani", "shiva", "rudra", "shankara", "bhaja", "nirvana", "avadhuta", "dakshinamurti", "advaita").any { it in id } ||
+                "shiva" in title || "shaiva" in cat
+        },
+        drawableName = "img_shiva_advaita_1796665482030",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "vasishtha" in id || "vasishtha" in title },
+        drawableName = "img_yoga_vasishtha_1796722605257",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "upanishad" in id || "brahma-sutra" in id || "vedanta" in id || "nyaya" in id || "upanishad" in title },
+        drawableName = "art_upanishads_1796662606132",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "odia-bhagabata" in id || "bhagabata" in id || "jagannath" in title },
+        drawableName = "img_odia_bhagabata_1796722515647",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "markandeya" in id || "markandeya" in title },
+        drawableName = "img_markandeya_purana_1796722516013",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, cat -> "devi" in id || "durga" in id || "shakti" in id || "lalita" in id || "devi" in title || "shakta" in cat },
+        drawableName = "art_devi_shakti_1796662607646",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ ->
+            listOf("bhagavata", "krishna", "vishnu", "purana", "gita-govinda", "narada").any { it in id } || "purana" in title
+        },
+        drawableName = "art_krishna_purana_1796662608591",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "yoga" in id || "patanjali" in id || "hatha" in id || "sankhya" in id || "yoga" in title },
+        drawableName = "art_yoga_sadhana_1796662610075",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ ->
+            listOf("manu", "yajnavalkya", "chanakya", "niti").any { it in id } || "manusmriti" in title || "manu smriti" in title
+        },
+        drawableName = "img_manu_smriti_1796722514213",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ -> "parashara" in id || "parashara" in title },
+        drawableName = "img_parashara_smriti_1796722515294",
+    ),
+    ArtworkDrawableRule(
+        matches = { id, title, _ ->
+            listOf("charaka", "sushruta", "ayurveda", "samhita", "smriti", "arthashastra", "dharma").any { it in id } || "ayurveda" in title
+        },
+        drawableName = "img_ayurveda_dharma_1796665481550",
+    ),
+    ArtworkDrawableRule(matches = { _, _, cat -> "shruti" in cat || "veda" in cat }, drawableName = "art_vedas_1796662581988"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "upanishad" in cat || "vedanta" in cat }, drawableName = "art_upanishads_1796662606132"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "darshana" in cat }, drawableName = "img_shiva_advaita_1796665482030"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "itihasa" in cat || "epic" in cat }, drawableName = "art_mahabharata_1796662582988"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "purana" in cat }, drawableName = "art_krishna_purana_1796662608591"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "bhakti" in cat || "stotra" in cat || "devotional" in cat }, drawableName = "img_hanuman_bhakti_1796665489573"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "smriti" in cat || "ayurveda" in cat || "dharma" in cat }, drawableName = "img_ayurveda_dharma_1796665481550"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "yoga" in cat }, drawableName = "art_yoga_sadhana_1796662610075"),
+    ArtworkDrawableRule(matches = { _, _, cat -> "jyotish" in cat }, drawableName = "img_jyotisha_hora_1796722606295"),
+)
+
 fun resolveScriptureArtworkDrawableName(
     scriptureId: String,
     category: String = "",
@@ -38,119 +156,8 @@ fun resolveScriptureArtworkDrawableName(
     val id = scriptureId.lowercase()
     val title = romanTitle.lowercase()
     val cat = category.lowercase()
-
-    return when {
-        // 1. Bhagavad Gita
-        "bhagavad" in id || ("gita" in id && "ashtavakra" !in id && "avadhuta" !in id && "govinda" !in id) ->
-            "art_bhagavad_gita_1796662580103"
-
-        // 2. Hanuman Chalisa / Bhakti Stotras
-        "hanuman" in id || "hanuman" in title || "chalisa" in id ->
-            "img_hanuman_bhakti_1796665489573"
-
-        // 3. Ramcharitmanas (unique Tulsidas + Varanasi ghats)
-        "ramcharit" in id || "ramcharit" in title || "tulsidas" in title ->
-            "img_ramcharitmanas_1796722602800"
-
-        // 4. Ramopakhyana (unique Markandeya & Yudhishthira forest narration)
-        "ramopakhyana" in id || "ramopakhyana" in title ->
-            "img_ramopakhyana_1796722603411"
-
-        // 5. Valmiki Ramayana & Aditya Hridayam (Yuddha Kanda)
-        "ramayan" in id || "ramayan" in title || "aditya" in id ->
-            "art_ramayana_1796662580438"
-
-        // 6. Mahabharata
-        "mahabharata" in id || "mahabharata" in title ->
-            "art_mahabharata_1796662582988"
-
-        // 7. Jyotisha / Hora Shastra (must precede Parashara Smriti & Veda checks)
-        "hora" in id || "jyotish" in id || "jataka" in id || "narasaraopet" in id ||
-            "jyotish" in title || "hora" in title ->
-            "img_jyotisha_hora_1796722606295"
-
-        // 8–11. Four Vedas & Vedic Suktas/Mantras — each with its own unique painting
-        "yajurveda" in id || "yajurveda" in title ->
-            "img_yajurveda_1796722604721"
-
-        "samaveda" in id || "samaveda" in title ->
-            "img_samaveda_1796722603839"
-
-        "atharvaveda" in id || "atharvaveda" in title ->
-            "img_atharvaveda_1796722512420"
-
-        "rigveda" in id || "rigveda" in title || "sukta" in id || "mantra" in id ||
-            ("veda" in id && "vedanta" !in id && "ayurveda" !in id) ->
-            "art_vedas_1796662581988"
-
-        // 12. Ashtavakra Gita (unique Ashtavakra & King Janaka in Mithila)
-        "ashtavakra" in id || "ashtavakra" in title ->
-            "img_ashtavakra_gita_1796722510711"
-
-        // 13. Vivekachudamani, Adi Shankara Stotras, Rudrashtadhyayi & Shiva / Advaita
-        "vivekachudamani" in id || "shiva" in id || "rudra" in id || "shankara" in id ||
-            "bhaja" in id || "nirvana" in id || "avadhuta" in id || "dakshinamurti" in id ||
-            "advaita" in id || "shiva" in title || "shaiva" in cat ->
-            "img_shiva_advaita_1796665482030"
-
-        // 14. Yoga Vasishtha (unique Vasishtha teaching young Prince Rama)
-        "vasishtha" in id || "vasishtha" in title ->
-            "img_yoga_vasishtha_1796722605257"
-
-        // 15. Principal Upanishads & Nyaya Darshana
-        "upanishad" in id || "brahma-sutra" in id || "vedanta" in id || "nyaya" in id ||
-            "upanishad" in title ->
-            "art_upanishads_1796662606132"
-
-        // 16. Odia Bhagabata (unique Jagannatha Dasa & Puri Jagannath temple)
-        "odia-bhagabata" in id || "bhagabata" in id || "jagannath" in title ->
-            "img_odia_bhagabata_1796722515647"
-
-        // 17. Markandeya Purana (unique cosmic waters & banyan leaf vision)
-        "markandeya" in id || "markandeya" in title ->
-            "img_markandeya_purana_1796722516013"
-
-        // 18. Devi Mahatmyam / Lalita Sahasranama / Shakti
-        "devi" in id || "durga" in id || "shakti" in id || "lalita" in id ||
-            "devi" in title || "shakta" in cat ->
-            "art_devi_shakti_1796662607646"
-
-        // 19. Bhagavata Purana, Vishnu Purana & Gita Govinda
-        "bhagavata" in id || "krishna" in id || "vishnu" in id ||
-            "purana" in id || "gita-govinda" in id || "narada" in id || "purana" in title ->
-            "art_krishna_purana_1796662608591"
-
-        // 20. Patanjali Yoga Sutras & Sankhya Karika
-        "yoga" in id || "patanjali" in id || "hatha" in id || "sankhya" in id ||
-            "yoga" in title ->
-            "art_yoga_sadhana_1796662610075"
-
-        // 21. Manu Smriti, Yajnavalkya Smriti & Chanakya Niti (Dharma Chakra & jurisprudence hall)
-        "manu" in id || "manusmriti" in title || "manu smriti" in title ||
-            "yajnavalkya" in id || "chanakya" in id || "niti" in id ->
-            "img_manu_smriti_1796722514213"
-
-        // 22. Parashara Smriti (unique Himalayan cedar hermitage)
-        "parashara" in id || "parashara" in title ->
-            "img_parashara_smriti_1796722515294"
-
-        // 23. Charaka Samhita, Sushruta Samhita & Ayurveda
-        "charaka" in id || "sushruta" in id || "ayurveda" in id || "samhita" in id ||
-            "smriti" in id || "arthashastra" in id || "dharma" in id || "ayurveda" in title ->
-            "img_ayurveda_dharma_1796665481550"
-
-        // Category fallbacks
-        "shruti" in cat || "veda" in cat -> "art_vedas_1796662581988"
-        "upanishad" in cat || "vedanta" in cat -> "art_upanishads_1796662606132"
-        "darshana" in cat -> "img_shiva_advaita_1796665482030"
-        "itihasa" in cat || "epic" in cat -> "art_mahabharata_1796662582988"
-        "purana" in cat -> "art_krishna_purana_1796662608591"
-        "bhakti" in cat || "stotra" in cat || "devotional" in cat -> "img_hanuman_bhakti_1796665489573"
-        "smriti" in cat || "ayurveda" in cat || "dharma" in cat -> "img_ayurveda_dharma_1796665481550"
-        "yoga" in cat -> "art_yoga_sadhana_1796662610075"
-        "jyotish" in cat -> "img_jyotisha_hora_1796722606295"
-        else -> "art_bhagavad_gita_1796662580103"
-    }
+    return ARTWORK_DRAWABLE_RULES.firstOrNull { it.matches(id, title, cat) }?.drawableName
+        ?: "art_bhagavad_gita_1796662580103"
 }
 
 /**

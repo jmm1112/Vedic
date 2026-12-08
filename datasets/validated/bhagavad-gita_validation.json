@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "passageCount": 701,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {
+    "en:purohit-swami": 701,
+    "en:sivananda": 701
+  },
+  "commentatorCoverage": {
+    "en:sivananda": 700,
+    "sa:abhinavagupta": 700,
+    "sa:anandagiri": 700,
+    "sa:dhanapati": 701,
+    "sa:jayatirtha": 415,
+    "sa:madhusudana": 700,
+    "sa:madhvacharya": 412,
+    "sa:neelakantha": 701,
+    "sa:purushottamji": 701,
+    "sa:ramanujacharya": 700,
+    "sa:shankaracharya": 645,
+    "sa:sridhara": 700,
+    "sa:vallabhacharya": 667,
+    "sa:venkatanatha": 671
+  }
+}

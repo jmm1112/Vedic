@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "chanakya-niti",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:55:02Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "chanakya-niti",
+      "editionId": "chanakya-niti-core",
+      "verseCount": 343,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-chanakya",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%9A%E0%A4%BE%E0%A4%A3%E0%A4%95%E0%A5%8D%E0%A4%AF%E0%A4%A8%E0%A5%80%E0%A4%A4%E0%A4%BF%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    },
+    {
+      "sourceId": "github-chanakya-niti-mit",
+      "repositoryUrl": "https://github.com/cyberdragon55k/ChanakyaNiti",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/chanakya-niti.vpack",
+    "sqliteSha256": "ab4fcde4851031818fccf00511c3054624817852e24ac773f0adf4e054d0785e",
+    "sqliteBytes": 151663
+  }
+}

@@ -385,7 +385,7 @@ class ScriptureExplanationResolver @Inject constructor(
                 append(" This division contains $unitLabel (current reference: ${passage.canonicalRef}).")
             }
             if (!section?.summary.isNullOrBlank()) {
-                append("\n\n${section?.summary}")
+                append("\n\n${section.summary}")
             }
             if (!passage.speaker.isNullOrBlank()) {
                 append("\nSpeaker in this passage: ${passage.speaker}.")

@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "passageCount": 7864,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {},
+  "commentatorCoverage": {}
+}

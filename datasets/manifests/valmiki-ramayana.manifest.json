@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "valmiki-ramayana",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:52Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "valmiki-ramayana",
+      "editionId": "valmiki-ramayana-core",
+      "verseCount": 23592,
+      "licenseId": "mit"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "dharmic-data-ramayana",
+      "repositoryUrl": "https://github.com/jmm1112/DharmicData/tree/main/ValmikiRamayana",
+      "commitHash": null,
+      "licenseId": "mit"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/valmiki-ramayana.vpack",
+    "sqliteSha256": "de4eab0c4982960838e3974e2d39df1951de92872cdd294e37a1dd6b9118dcb6",
+    "sqliteBytes": 8023732
+  }
+}

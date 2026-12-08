@@ -78,9 +78,13 @@ class BundledCorpusBootstrapper @Inject constructor(
                 return@withLock ready
             }
 
-            val packsToRefresh = if (storedVersion != null && storedVersion < "5.0.0") {
+            val refreshTargetIds = buildSet {
+                if (storedVersion != null && storedVersion < "5.0.0") addAll(V5_CLEANED_PACK_IDS)
+                if (storedVersion != null && storedVersion < "7.0.0") addAll(V7_REINDEXED_PACK_IDS)
+            }
+            val packsToRefresh = if (refreshTargetIds.isNotEmpty()) {
                 catalog
-                    .filter { it.scriptureId in installedIds && it.scriptureId in V5_CLEANED_PACK_IDS }
+                    .filter { it.scriptureId in installedIds && it.scriptureId in refreshTargetIds }
                     .sortedBy { it.sizeBytes }
             } else {
                 emptyList()
@@ -143,10 +147,30 @@ class BundledCorpusBootstrapper @Inject constructor(
     }
 
     companion object {
-        const val BOOTSTRAP_VERSION = "6.0.0"
+        const val BOOTSTRAP_VERSION = "7.0.0"
 
         private val V6_NEW_PACK_IDS = setOf(
             "hanuman-chalisa",
+        )
+
+        private val V7_REINDEXED_PACK_IDS = setOf(
+            "odia-bhagabata",
+            "rigveda",
+            "atharvaveda",
+            "brihat-jataka",
+            "vedic-suktas-mantras",
+            "shvetashvatara-upanishad",
+            "lalita-sahasranama",
+            "adi-shankara-stotras",
+            "gita-govinda",
+            "avadhuta-gita",
+            "nyaya-sutras",
+            "vishnu-purana",
+            "sushruta-samhita",
+            "brihat-parashara-hora-shastra",
+            "chandogya-upanishad",
+            "chanakya-niti",
+            "yajnavalkya-smriti",
         )
 
         private val V5_CLEANED_PACK_IDS = setOf(

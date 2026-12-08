@@ -40,8 +40,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 52899,
       "assetPath": "packs/odia-bhagabata.vpack",
-      "sha256": "f93bc2be9990109a4821d7d0e82e2f2a0c1e0409f40e5b6fee390fa341233021",
-      "sizeBytes": 5398881
+      "sha256": "03e12762f11426979f5df7814e928f8a2bb7f233829ed2a096029d10663718ca",
+      "sizeBytes": 5659229
     },
     {
       "packId": "ramcharitmanas",
@@ -278,8 +278,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 5357,
       "assetPath": "packs/rigveda.vpack",
-      "sha256": "4f55c719e619c19241a10067e0dc195f936e593038a5814279638381200bd051",
-      "sizeBytes": 1113584
+      "sha256": "87931b60e9f80cbff5acf4be1bf48cbe7990a4aa5db0b7c6f78605dccdaa68aa",
+      "sizeBytes": 1129410
     },
     {
       "packId": "atharvaveda",
@@ -292,8 +292,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 3692,
       "assetPath": "packs/atharvaveda.vpack",
-      "sha256": "fb98bb82ddca1a6e3fb149d815d78437754e9d2e2c2934c36e05c325afd54277",
-      "sizeBytes": 857077
+      "sha256": "1a99975d96ee0ed983484f196f78cea72d3b7116647b6bdd66d006a426a516c2",
+      "sizeBytes": 867887
     },
     {
       "packId": "brihat-jataka",
@@ -306,8 +306,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 434,
       "assetPath": "packs/brihat-jataka.vpack",
-      "sha256": "39ca204235930dc13ed5c4030c0dafe5ae537b455de51fda75564f67a8683e6a",
-      "sizeBytes": 146097
+      "sha256": "0aacac789ef5c9ae7c2fdd69059d20426ac28b594080499e34e0a3720151a6c0",
+      "sizeBytes": 148101
     },
     {
       "packId": "vedanga-jyotisha",
@@ -348,8 +348,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 84,
       "assetPath": "packs/vedic-suktas-mantras.vpack",
-      "sha256": "6cb4042d46a3e78eb7fafef193e67abd73e7eb58cad98a2ea26bc654025b9a6b",
-      "sizeBytes": 21308
+      "sha256": "86648a6a9256e372827a517425d6c15247ed667ff7485e5cbb46facc3c258f4a",
+      "sizeBytes": 21680
     },
     {
       "packId": "shvetashvatara-upanishad",
@@ -362,8 +362,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 123,
       "assetPath": "packs/shvetashvatara-upanishad.vpack",
-      "sha256": "c198589b4fe3c06a30934881d837bde7e8a9277f5762d51d181c5a0bb0cdcd3b",
-      "sizeBytes": 33530
+      "sha256": "96aee237779be9300c6560efc42ce889aba1f8de4437b5473db5a0d0e4b7c478",
+      "sizeBytes": 34185
     },
     {
       "packId": "aditya-hridayam",
@@ -390,8 +390,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 24,
       "assetPath": "packs/lalita-sahasranama.vpack",
-      "sha256": "36031c45fc245d77a3a7eecd78b7076c6e10919a214369cfd54cb8074f5322b5",
-      "sizeBytes": 44962
+      "sha256": "26abbe2ad9acbf60f966ca94a4319bb586eebbbe506bbd717c16282084657048",
+      "sizeBytes": 45062
     },
     {
       "packId": "shiva-tandava-stotram",
@@ -418,8 +418,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 41,
       "assetPath": "packs/adi-shankara-stotras.vpack",
-      "sha256": "309ea6cb571c91ad08930c8afb7c7dc5698adbba35104abaf3d6fa31b345ad46",
-      "sizeBytes": 13113
+      "sha256": "b1a9f2ebfd2bbd06ea6e771431120a2f2df388b65a61c5a6fa6e8a94e59169a5",
+      "sizeBytes": 13283
     },
     {
       "packId": "gita-govinda",
@@ -432,8 +432,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 350,
       "assetPath": "packs/gita-govinda.vpack",
-      "sha256": "7329ac3b7c161539f782b753cedd9ae8f79e32cc00d614954385fecd04d0d18d",
-      "sizeBytes": 83636
+      "sha256": "58664ec19fe301157a3b35908e08dfce2cf42b26a6811aa1bfacfbe7cf2bf3b1",
+      "sizeBytes": 84981
     },
     {
       "packId": "avadhuta-gita",
@@ -446,8 +446,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 280,
       "assetPath": "packs/avadhuta-gita.vpack",
-      "sha256": "d54deb5b83102f9bb2da0ec42cc4580d9f1ede6ef1f7a992949f80bfce627a24",
-      "sizeBytes": 61300
+      "sha256": "125596ec74c0a249fb68e58c4aa81e745d135bc9d7f46fe7f1669e2d118a88c7",
+      "sizeBytes": 62486
     },
     {
       "packId": "sankhya-karika",
@@ -474,8 +474,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 543,
       "assetPath": "packs/nyaya-sutras.vpack",
-      "sha256": "cbac962155987e09fd70b68634d5eb0a2c4cb9cd46e26c97f2c5940cd1c55008",
-      "sizeBytes": 79120
+      "sha256": "09d4a342bdd246abe402b0437121adb1a3da840fe7c6c59e67bcfdb3aeb7bdb6",
+      "sizeBytes": 81675
     },
     {
       "packId": "vishnu-purana",
@@ -488,8 +488,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 7864,
       "assetPath": "packs/vishnu-purana.vpack",
-      "sha256": "ba160262e4b0cf4da12ce72459090c64be22d5948ebdd435c1e0e98364011d98",
-      "sizeBytes": 1642361
+      "sha256": "c91848e13cefb4c1660ae557f2c2c493793a7dabc12831d9787b2515cb105354",
+      "sizeBytes": 1670681
     },
     {
       "packId": "sushruta-samhita",
@@ -502,8 +502,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 8504,
       "assetPath": "packs/sushruta-samhita.vpack",
-      "sha256": "5a2f913f83ffee4d32077161920925d9c3f15ed193009fe13dc4c47511a0cbb1",
-      "sizeBytes": 2332197
+      "sha256": "b694f6e63f83de17c275475bae075b9bbbcd45c28f67112b182b29c1bdcc7a4f",
+      "sizeBytes": 2354114
     },
     {
       "packId": "brihat-parashara-hora-shastra",
@@ -516,8 +516,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 3995,
       "assetPath": "packs/brihat-parashara-hora-shastra.vpack",
-      "sha256": "ed572d3dde122c22826635b82a9772d9cbd8f1d69f6e14c4d20357bbbde491e9",
-      "sizeBytes": 853930
+      "sha256": "d6bca0a1e26a367b201091b8f60af59f3285e3b421b071f7e467a802d6ba4d1d",
+      "sizeBytes": 868634
     },
     {
       "packId": "chandogya-upanishad",
@@ -530,8 +530,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 119,
       "assetPath": "packs/chandogya-upanishad.vpack",
-      "sha256": "1daf49f572f53b413481162d3759173c94ee9b605e026ecb6e812e89081d767b",
-      "sizeBytes": 28831
+      "sha256": "581525b2d2af0c432a3694a9e62158549e4d835163defc933566ba8f69f6177b",
+      "sizeBytes": 29298
     },
     {
       "packId": "chanakya-niti",
@@ -544,8 +544,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 343,
       "assetPath": "packs/chanakya-niti.vpack",
-      "sha256": "8a7cbb80c4211c6b21edf6ce9bd7a255b53120d5cce348c020f7c7eea3b3db24",
-      "sizeBytes": 150182
+      "sha256": "ab4fcde4851031818fccf00511c3054624817852e24ac773f0adf4e054d0785e",
+      "sizeBytes": 151663
     },
     {
       "packId": "yajnavalkya-smriti",
@@ -558,8 +558,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 1014,
       "assetPath": "packs/yajnavalkya-smriti.vpack",
-      "sha256": "25652987dfc922d371fb9bfcb639819772701a7c74209aa8204e41f3a4aa0d02",
-      "sizeBytes": 249393
+      "sha256": "79f0703599ef4dcdc8091f29af5c012f4fece00117e6618f0786547a3025db55",
+      "sizeBytes": 253091
     },
     {
       "packId": "hanuman-chalisa",

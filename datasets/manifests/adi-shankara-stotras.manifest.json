@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "adi-shankara-stotras",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:58Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "adi-shankara-stotras",
+      "editionId": "adi-shankara-stotras-core",
+      "verseCount": 41,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-shankara",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AD%E0%A4%9C%E0%A4%97%E0%A5%8B%E0%A4%B5%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/adi-shankara-stotras.vpack",
+    "sqliteSha256": "b1a9f2ebfd2bbd06ea6e771431120a2f2df388b65a61c5a6fa6e8a94e59169a5",
+    "sqliteBytes": 13283
+  }
+}

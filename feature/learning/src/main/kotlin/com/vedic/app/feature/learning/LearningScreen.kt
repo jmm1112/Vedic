@@ -298,7 +298,7 @@ fun LearningRouteScreen(
                                 AcademyCurriculumTile(
                                     title = "Guided Lessons",
                                     subtitle = "${uiState.completedLessonIds.size}/${SanskritCurriculumCatalog.lessons.size} modules",
-                                    icon = Icons.Outlined.MenuBook,
+                                    icon = Icons.AutoMirrored.Outlined.MenuBook,
                                     section = LearningTabSection.LESSONS,
                                     featured = true,
                                 ),

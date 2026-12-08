@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "bhagavad-gita",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:38Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "bhagavad-gita",
+      "editionId": "bg-701",
+      "verseCount": 701,
+      "licenseId": "unlicense"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "gita-gita",
+      "repositoryUrl": "https://github.com/gita/gita.git",
+      "commitHash": "c6fce39595445768876ddbb8d1268a9c935e1d2b",
+      "licenseId": "unlicense"
+    },
+    {
+      "sourceId": "dharmic-data",
+      "repositoryUrl": "https://github.com/bhavykhatri/DharmicData.git",
+      "commitHash": "5622969565532699f06094aec6625a6d6c456412",
+      "licenseId": "unlicense"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/bhagavad-gita.vpack",
+    "sqliteSha256": "0e7c1f26950384f19b0acbe8f1f38aa33bf24f6577774ef402f91911c433c8a0",
+    "sqliteBytes": 3632720
+  }
+}

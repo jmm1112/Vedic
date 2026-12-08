@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "devi-mahatmyam",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:52Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "devi-mahatmyam",
+      "editionId": "devi-mahatmyam-core",
+      "verseCount": 665,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-mp",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AE%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%95%E0%A4%A3%E0%A5%8D%E0%A4%A1%E0%A5%87%E0%A4%AF%E0%A4%AA%E0%A5%81%E0%A4%B0%E0%A4%BE%E0%A4%A3%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/devi-mahatmyam.vpack",
+    "sqliteSha256": "5df9af12257faf743b77edf35d6eea130b6574494759119bd031ec71e82b71ab",
+    "sqliteBytes": 169267
+  }
+}

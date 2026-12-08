@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "patanjali-yoga-sutras",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:52Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "patanjali-yoga-sutras",
+      "editionId": "patanjali-yoga-sutras-core",
+      "verseCount": 195,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-ys",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AF%E0%A5%8B%E0%A4%97%E0%A4%B8%E0%A5%82%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/patanjali-yoga-sutras.vpack",
+    "sqliteSha256": "8c5bbffbfaa147bf278c5eb2e9d1bc375fb730a1836ad5fd20f74252fff94a60",
+    "sqliteBytes": 31498
+  }
+}

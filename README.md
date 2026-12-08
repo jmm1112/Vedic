@@ -1,186 +1,227 @@
 <div align="center">
 
-<img src="docs/assets/vedic_hero_banner.jpg" alt="Vedic — Ancient Wisdom. Modern Understanding." width="100%" />
+  <a href="https://github.com/jmm1112/Vedic">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/vedic-hero-dark.svg">
+      <img alt="Vedic — Ancient Wisdom. Modern Understanding." src="docs/assets/brand/vedic-hero-light.svg" width="100%">
+    </picture>
+  </a>
 
-<br/>
+  <h3>An offline-first, privacy-respecting Hindu scripture reader, Sanskrit Learning Academy, connected notes vault, and citation-verified Vedic AI workspace — built in Kotlin &amp; Jetpack Compose with Material 3 Expressive.</h3>
 
-# 🪷 Vedic
+  <p>
+    <a href="https://github.com/jmm1112/Vedic/releases/latest">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-github-dark.svg">
+        <img alt="Get 1st APK on GitHub Releases" src="docs/assets/brand/pill-github-light.svg" height="58">
+      </picture>
+    </a>
+    <a href="#download">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-fdroid-dark.svg">
+        <img alt="F-Droid FOSS APK" src="docs/assets/brand/pill-fdroid-light.svg" height="58">
+      </picture>
+    </a>
+    <a href="#download">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-playstore-dark.svg">
+        <img alt="Play Store Bundle" src="docs/assets/brand/pill-playstore-light.svg" height="58">
+      </picture>
+    </a>
+    <a href="https://vedic.netlify.app">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-website-dark.svg">
+        <img alt="Official Website vedic.netlify.app" src="docs/assets/brand/pill-website-light.svg" height="58">
+      </picture>
+    </a>
+  </p>
 
-### *Ancient Wisdom. Modern Understanding.*
+  <p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-android-dark.svg">
+      <img alt="Android 8.0+ (API 26–36)" src="docs/assets/brand/split-android-light.svg" height="32">
+    </picture>
+    <a href="#changelog">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-release-dark.svg">
+        <img alt="1st Release v0.2.0-alpha" src="docs/assets/brand/split-release-light.svg" height="32">
+      </picture>
+    </a>
+    <a href="#offline-corpus-analytics">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-corpus-dark.svg">
+        <img alt="41 Books · 143,997 Verses" src="docs/assets/brand/split-corpus-light.svg" height="32">
+      </picture>
+    </a>
+    <a href="PRIVACY_POLICY.md">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-privacy-dark.svg">
+        <img alt="Offline · Zero Trackers" src="docs/assets/brand/split-privacy-light.svg" height="32">
+      </picture>
+    </a>
+    <a href="#verifying-authenticity">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-signed-dark.svg">
+        <img alt="Signed SHA-256 RSA-4096" src="docs/assets/brand/split-signed-light.svg" height="32">
+      </picture>
+    </a>
+    <a href="CONTENT_LICENSES.md">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/split-license-dark.svg">
+        <img alt="Open Source and CC BY-SA Governance" src="docs/assets/brand/split-license-light.svg" height="32">
+      </picture>
+    </a>
+  </p>
 
-**An offline-first, native Android platform for Hindu scriptures, Sanskrit learning, personal knowledge management, and citation-verified Vedic AI research — crafted with Kotlin, Jetpack Compose, and Material 3 Expressive.**
-
-<br/>
-
-<p>
-  <a href="https://vedic.netlify.app"><img src="https://img.shields.io/badge/Website-vedic.netlify.app-C85A17?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"/></a>
-  <a href="https://github.com/jmm1112/Vedic/releases"><img src="https://img.shields.io/badge/Version-v0.2.0--alpha-9A3B1E?style=for-the-badge&logo=github&logoColor=white" alt="Version"/></a>
-  <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--37)-1E7454?style=for-the-badge&logo=android&logoColor=white" alt="Android"/></a>
-  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.4.21-6B469E?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"/></a>
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-1.13.0-2D5A9E?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Compose"/>
-  <img src="https://img.shields.io/badge/Material%203-1.5.0%20Expressive-C85A17?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3"/>
-  <img src="https://img.shields.io/badge/Offline%20Corpus-41%20Scriptures%20%C2%B7%20143%2C997%20Passages-A66B14?style=flat-square" alt="Corpus"/>
-  <img src="https://img.shields.io/badge/Architecture-26%20Modules%20%C2%B7%20Clean%20MVVM-1C727D?style=flat-square" alt="Architecture"/>
-  <img src="https://img.shields.io/badge/Encryption-Tink%20AEAD%20%C2%B7%20AES--256--GCM-8C2D52?style=flat-square" alt="Security"/>
-</p>
-
-<p>
-  <a href="#-screenshots-light-theme">Screenshots</a> ·
-  <a href="#-sacred-artwork-gallery">Artwork</a> ·
-  <a href="#-key-capabilities">Features</a> ·
-  <a href="#-offline-corpus-analytics">Corpus Graph</a> ·
-  <a href="#-design-engines--material-3-system">Design System</a> ·
-  <a href="#-architecture--ai-pipelines">Architecture</a> ·
-  <a href="#-build--development">Build</a> ·
-  <a href="#-data-sources--licences">Credits</a>
-</p>
+  <p>
+    <a href="#why-vedic"><b>Why Vedic</b></a> ·
+    <a href="#screenshots"><b>Screenshots</b></a> ·
+    <a href="#download"><b>Download</b></a> ·
+    <a href="#changelog"><b>1st Release Changelog</b></a> ·
+    <a href="#key-capabilities"><b>Features</b></a> ·
+    <a href="#offline-corpus-analytics"><b>Corpus</b></a> ·
+    <a href="#architecture--ai-pipelines"><b>Architecture</b></a> ·
+    <a href="#data-sources--licences"><b>Licences</b></a>
+  </p>
 
 </div>
+
+---
+
+<a id="why-vedic"></a>
+## Why Vedic?
+
+Most scripture apps are either cloud-tethered readers with ads and trackers, incomplete single-text PDFs without Sanskrit roots, or AI chatbots that hallucinate verse numbers.
+
+**Vedic** puts an authentic, self-contained library of **41 classical editions (`143,997` passages)** right on your device. Every commentary, word-by-word gloss, user note, flashcard, and AI citation is strictly separated by provenance, stored locally, and verifiable against primary Sanskrit, Odia, and Awadhi texts—with **zero mandatory accounts, zero ads, and zero telemetry**.
+
+---
+
+<a id="screenshots"></a>
+## Screenshots
 
 <div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
+  <table>
+    <tr>
+      <td align="center"><b>Home &amp; Daily Verse</b><br><img src="docs/assets/screenshots/home.png" alt="Vedic Home Screen" width="250"></td>
+      <td align="center"><b>41-Scripture Library</b><br><img src="docs/assets/screenshots/library.png" alt="Vedic Scripture Library" width="250"></td>
+      <td align="center"><b>Immersive Reader</b><br><img src="docs/assets/screenshots/reader.png" alt="Vedic Immersive Reader" width="250"></td>
+    </tr>
+  </table>
+  <details>
+    <summary><b>More screenshots (Sanskrit Academy, Notes Vault, Vedic AI, Settings, About &amp; Changelog)</b></summary>
+    <br>
+    <table>
+      <tr>
+        <td align="center"><b>Sanskrit Academy</b><br><img src="docs/assets/screenshots/study.png" alt="Vedic Sanskrit Learning Academy" width="250"></td>
+        <td align="center"><b>Vedic Notes Vault</b><br><img src="docs/assets/screenshots/notes.png" alt="Vedic Notes Knowledge Hub" width="250"></td>
+        <td align="center"><b>Vedic AI &amp; RAG</b><br><img src="docs/assets/screenshots/ai.png" alt="Vedic AI Chat Workspace" width="250"></td>
+      </tr>
+      <tr>
+        <td align="center"><b>Categorized Settings</b><br><img src="docs/assets/screenshots/settings.png" alt="Vedic Settings Dashboard" width="250"></td>
+        <td align="center"><b>About Vedic</b><br><img src="docs/assets/screenshots/about.png" alt="About Vedic Screen" width="250"></td>
+        <td align="center"><b>1st Release Changelog</b><br><img src="docs/assets/screenshots/changelog.png" alt="Vedic Changelog Screen" width="250"></td>
+      </tr>
+    </table>
+  </details>
 </div>
 
-## 📸 Screenshots (Light Theme)
+---
 
-> Captured directly from Vedic's Jetpack Compose UI in **Light Theme** (`Saffron` palette · `Modern Floating Pill` navigation bar · bundled `Noto Indic` typography & classical sacred artworks).
+<a id="download"></a>
+## Download
+
+### 1st Public Release (`v0.2.0-alpha` · Build `2`)
+
+| Distribution | Artifact | Ideal For | Notes |
+| --- | --- | --- | --- |
+| **F-Droid / FOSS Direct APK** | `vedic-fdroid-release.apk` | Direct sideloading & F-Droid | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, GitHub Releases update checker |
+| **Google Play Bundle** | `vedic-playstore-release.aab` | Play Console submission | 16 KB page-aligned native libraries (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) |
+| **Play Store Standalone APK** | `vedic-playstore-release.apk` | Standalone release testing | R8-minified & resource-shrunk release build (`117.59 MB`) |
+| **Debug Builds** | `vedic-fdroid-debug.apk` / `vedic-playstore-debug.apk` | Local development | Side-by-side installable (`com.vedic.app.debug`) |
+
+- **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
+- **Unsigned CI / F-Droid Buildserver:** Building without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk` and `vedic-playstore-release-unsigned.apk`.
+
+<a id="verifying-authenticity"></a>
+### Verifying Authenticity
+
+Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVerifier) or Android SDK `apksigner` before installing:
+
+**Release Certificate SHA-256 Fingerprint (`RSA-4096`):**
+`87:54:BE:26:3D:4B:55:52:D2:DA:6A:D0:F4:3B:08:10:11:30:AA:B5:48:F1:69:4B:67:06:24:74:B0:BF:33:67`
+
+---
+
+<a id="changelog"></a>
+## Changelog
+
+### `v0.2.0-alpha` — 1st Release APK (`2026-12-08`)
+
+> This marks Vedic's **1st signed public release APK** (`vedic-fdroid-release.apk`, `vedic-playstore-release.apk`, and `vedic-playstore-release.aab`).
+
+- **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD translations + `13` classical commentators) paired with memory-safe streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v7.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
+- **13-Mode Immersive Reader & Universal 3-Tier Word Meaning:** Bundled glosses, `OfflineWordMeaningResolver` (classical Sanskrit, Vedic, Odia, and Awadhi stems + sandhi decomposition), and cached user-AI word meanings, with 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
+- **Sanskrit Academy & Google Keep-Style Notes Vault:** 2-column Sanskrit Learning Academy (`6` lessons, `48`-letter Varṇamālā, `12` Sandhi rules, Vibhakti/Lakāra tables, SM-2 flashcards, quizzes, inline AI Guru) and 13-section Vedic Notes (`10` adaptive colours, photo attachments, `[[WikiLinks]]`, knowledge graph, inline AI Formatter, AES-256-GCM `.vedicbackup`).
+- **100% User-Configured Privacy-First AI & Multi-Tab Browser:** Supports NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), `PromptInjectionGuard`, SQLite-backed `CitationValidator`, multimodal attachments, web search, and theme-synced Force-Dark In-App Browser.
+- **Aether Prism UI, Adaptive Icon & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, 12 WCAG-AA palettes, AMOLED Dark, redesigned About/Licences/Changelog screens, Glance widgets, and Play-compliant GitHub Releases update checker.
+
+See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under **Settings → About Vedic → Changelog**.
+
+---
+
+<a id="key-capabilities"></a>
+## Key Capabilities
 
 <table>
   <tr>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/01_home_light.png" alt="Vedic Home Screen Light Theme" width="100%" /><br/>
-      <strong>Home &amp; Verse of the Day</strong><br/>
-      <sub>Dynamic logo, streak strip &amp; reading shelves</sub>
+    <td width="50%" valign="top">
+      <h3>Offline Scripture Library</h3>
+      <ul>
+        <li><strong>41 verified classical editions (<code>143,997</code> verses)</strong> auto-installed cleanly via streaming SQLite WAL import with zero network required.</li>
+        <li>Universal hierarchy resolution: <strong>Kanda/Sarga</strong>, <strong>Parva/Adhyaya</strong>, <strong>Mandala/Sukta</strong>, <strong>Skandha</strong>, <strong>Pada/Sutra</strong>, <strong>Sthana</strong>, and <strong>Doha/Chaupai</strong>.</li>
+        <li>Clear provenance separation across <code>VERIFIED_PUBLISHED_COMMENTARY</code>, <code>SCHOLAR_REVIEWED</code>, <code>EDITORIAL</code>, <code>AI_GENERATED</code>, and <code>USER_CREATED</code>.</li>
+      </ul>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/02_library_light.png" alt="Vedic 41-Scripture Library Light Theme" width="100%" /><br/>
-      <strong>41-Scripture Library</strong><br/>
-      <sub>143,997 offline verses &amp; unique sacred art</sub>
-    </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/03_reader_light.png" alt="Vedic 13-Mode Immersive Reader Light Theme" width="100%" /><br/>
-      <strong>13-Mode Immersive Reader</strong><br/>
-      <sub>Artwork, Sanskrit, IAST &amp; 3-tier Word Meaning</sub>
-    </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/04_study_light.png" alt="Vedic Sanskrit Learning Academy Light Theme" width="100%" /><br/>
-      <strong>Sanskrit Academy</strong><br/>
-      <sub>2-column curriculum, SM-2 cards &amp; AI Guru</sub>
+    <td width="50%" valign="top">
+      <h3>Reader, Localisation &amp; Audio</h3>
+      <ul>
+        <li><strong>13 reading modes</strong> (paged e-book &amp; continuous scroll), <strong>16 customizable sections</strong>, 6 paper tones, and 23 unique offline sacred paintings.</li>
+        <li><strong>11-script Indic transliteration</strong> (Devanagari, IAST, ISO-15919, Odia, Bengali, Gujarati, Telugu, Kannada, Malayalam, Tamil, Gurmukhi) &amp; full English / Hindi / Odia UI.</li>
+        <li>Media3 foreground recitation + TTS fallback explicitly badged <code>AUTHENTIC_CHANT</code> vs <code>SYNTHETIC_TTS</code>.</li>
+      </ul>
     </td>
   </tr>
   <tr>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/05_notes_light.png" alt="Vedic Notes Knowledge Hub Light Theme" width="100%" /><br/>
-      <strong>Vedic Notes PKM</strong><br/>
-      <sub>Keep-style masonry, checklists &amp; verse anchors</sub>
+    <td width="50%" valign="top">
+      <h3>Sanskrit Academy &amp; Notes PKM</h3>
+      <ul>
+        <li>Dedicated <strong>Study</strong> tab: 6 lessons, 48-letter Varṇamālā, 12 Sandhi rules, declension/conjugation tables, 50-term Vocabulary Lab, quizzes, SM-2 flashcards, and AI Guru.</li>
+        <li>Google Keep-inspired <strong>Notes</strong>: 2-column staggered masonry grid, 10 adaptive colours, interactive checklists, gallery/camera images, verse anchors, and knowledge graph.</li>
+        <li>Centralized <strong>Backup &amp; Data Management</strong> with AES-256-GCM <code>.vedicbackup</code> export, non-mutating archive verification, and JSON/Markdown/HTML exports.</li>
+      </ul>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/06_ai_light.png" alt="Vedic AI Citation-Verified RAG Light Theme" width="100%" /><br/>
-      <strong>Vedic AI &amp; RAG</strong><br/>
-      <sub>Citation-verified answers &amp; multimodal chat</sub>
-    </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/07_settings_light.png" alt="Vedic Settings Dashboard Light Theme" width="100%" /><br/>
-      <strong>Categorized Settings</strong><br/>
-      <sub>Searchable themes, glass, AI &amp; vault backups</sub>
-    </td>
-    <td align="center" width="25%">
-      <img src="docs/assets/screenshots/08_about_light.png" alt="About Vedic Screen Light Theme" width="100%" /><br/>
-      <strong>About Vedic &amp; Credits</strong><br/>
-      <sub>Live icon sync, Changelog &amp; full data credits</sub>
+    <td width="50%" valign="top">
+      <h3>Grounded AI, Privacy &amp; Personalisation</h3>
+      <ul>
+        <li><strong>Zero built-in telemetry or API keys</strong> — connect your own Tink-encrypted cloud keys, local Ollama/llama.cpp server, or offline <code>.litertlm</code> bundles.</li>
+        <li>Biometric lock, <code>FLAG_SECURE</code> screen protection, zip-slip protection, Local-Only AI transport interceptor, and Glance home widgets.</li>
+        <li><strong>3 decoupled design engines</strong> (Aether Prism, Vedic Silk, Himalayan Mist), Classic/Modern nav chrome, 12 WCAG-AA palettes, AMOLED Dark, 6 Odia sacred motifs, and 10 adaptive icons.</li>
+      </ul>
     </td>
   </tr>
 </table>
 
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
+---
 
-## 🎨 Sacred Artwork Gallery
-
-Every bundled scripture in Vedic is paired with **unique, offline-bundled classical Indian sacred artwork** across Home, Library, Details, and the Immersive Reader — preserving character-accurate visual storytelling with zero duplicate imagery.
+<a id="offline-corpus-analytics"></a>
+## Offline Corpus & Sacred Art
 
 <div align="center">
-  <img src="docs/assets/vedic_artwork_gallery.jpg" alt="Vedic Bundled Classical Indian Sacred Artwork Showcase" width="100%" />
+  <img src="docs/assets/vedic_corpus_chart.svg" alt="Vedic Offline Corpus Distribution — 41 Scriptures, 143,997 Passages" width="100%" />
 </div>
 
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
-
-## ✨ Key Capabilities
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>📚 41-Scripture Offline Corpus</h3>
-      <ul>
-        <li><strong>143,997 verified passages</strong> auto-bootstrapped cleanly offline from bundled SQLite + <code>.vpack</code> archives (<code>32.53 MB</code> total).</li>
-        <li>Universal hierarchy engine supporting <strong>Kanda/Sarga</strong>, <strong>Parva/Adhyaya</strong>, <strong>Mandala/Sukta</strong>, <strong>Skandha</strong>, <strong>Pada/Sutra</strong>, <strong>Sthana</strong>, and <strong>Doha/Chaupai</strong>.</li>
-        <li>Includes complete <em>Bhagavad Gita</em> (701 verses, 13 classical commentators), <em>Valmiki Ramayana</em>, <em>Shri Hanuman Chalisa</em>, <em>Odia Bhagabata</em> (52,899 verses), all 4 Vedas, Upanishads, Puranas, Darshanas, Jyotisha, and Ayurveda.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>📖 13-Mode Immersive Reader</h3>
-      <ul>
-        <li><strong>Universal 3-Tier Word Meaning</strong> across all 41 scriptures: bundled glosses → cached user-AI word-by-word meanings → instant offline Sanskrit/Odia/Awadhi lexicon &amp; sandhi decomposition.</li>
-        <li><strong>11-script Indic transliteration</strong> (Devanagari, IAST, ISO-15919, Odia, Bengali, Gujarati, Telugu, Kannada, Malayalam, Tamil, Roman) &amp; 7-way independent language controls.</li>
-        <li>Customizable section reordering, paper surface tones (<code>Match App Theme</code> default), horizontal provenance badges, Media3 audio/TTS recitation, and FTS5 unified search.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🎓 Sanskrit Learning Academy</h3>
-      <ul>
-        <li>Dedicated top-level <strong>Study</strong> tab with symmetrical 2-column Material 3 Expressive curriculum cards and full in-tab back navigation.</li>
-        <li><strong>6 Guided Lessons</strong>, <strong>48-letter Varṇamālā</strong>, <strong>12 Sandhi Rules</strong>, <strong>Vibhakti &amp; Lakāra grammar tables</strong>, <strong>50-word Vocabulary Lab</strong>, and <strong>12-question Practice Quizzes</strong>.</li>
-        <li><strong>SM-2 spaced-repetition flashcards</strong> synced with tapped reader words, structured reading plans, and an inline <strong>AI Sanskrit Guru</strong>.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🗒️ Vedic Notes Knowledge Hub</h3>
-      <ul>
-        <li>Google Keep-inspired <strong>2-column staggered masonry grid</strong> &amp; list toggle, 10 light/dark-adaptive pastel note colours, interactive checklists, gallery/camera photo attachments, and expandable speed-dial FAB.</li>
-        <li><strong>13 PKM sections</strong>: Notes, Pinned, Bookmarks, Highlights, Saved Words, Scripture Refs, Notebooks, Collections, AI-Assisted, Recent, Archive, Knowledge Graph, and Trash.</li>
-        <li>W3C-style SHA-256 verse anchors (<code>vedic:bg:2.47</code>), bidirectional <code>[[WikiLinks]]</code>, inline AI note formatter, and <strong>AES-256-GCM encrypted <code>.vedicbackup</code></strong> vaults.</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>✨ Vedic AI, RAG &amp; Multi-Tab Browser</h3>
-      <ul>
-        <li><strong>100% user-configured AI</strong>: BYOK Cloud (Google Gemini, NVIDIA NIM, OpenAI, Anthropic, Groq, OpenRouter, Custom OpenAI-compatible), local LAN <strong>Ollama / llama.cpp</strong>, and on-device <strong>LiteRT-LM</strong>.</li>
-        <li><strong>16 study modes</strong>, strict <strong>12-language reply enforcement</strong>, multimodal photo/camera/video/PDF/code attachments, <code>PromptInjectionGuard</code>, and <code>CitationValidator</code> rejecting fabricated verse IDs.</li>
-        <li>Built-in <strong>Multi-Tab Theme-Synced Force-Dark Browser</strong> with live WebView pooling, Find in Page, Text Zoom, Bookmarks, and one-tap <em>Save to Note</em>.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🔐 Privacy, Security &amp; Widgets</h3>
-      <ul>
-        <li>Hardware-backed <strong>Google Tink AEAD</strong> encrypted credential storage via DataStore (zero deprecated <code>EncryptedSharedPreferences</code>).</li>
-        <li>Optional <strong>Biometric App Lock</strong>, <code>FLAG_SECURE</code> screen-capture protection, <code>Local-Only Offline AI Mode</code>, zip-slip hardened pack installer, and zero secret logging.</li>
-        <li><strong>Jetpack Glance</strong> Daily Verse &amp; Reading Streak home widgets, scheduled WorkManager daily reminders, and Light/Dark-aware animated splash screen.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
-
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
-
-## 📊 Offline Corpus Analytics
-
-<div align="center">
-  <img src="docs/assets/vedic_corpus_chart.svg" alt="Vedic Offline Corpus Distribution Chart — 41 Scriptures, 143,997 Passages" width="100%" />
-</div>
-
-<br/>
+<br>
 
 ```mermaid
 pie showData
@@ -197,8 +238,8 @@ pie showData
 ```
 
 <details>
-<summary><strong>📜 Expand Complete 41-Scripture Offline Catalog (143,997 Passages · 32.53 MB)</strong></summary>
-<br/>
+<summary><strong>Expand Complete 41-Scripture Offline Catalog (143,997 Passages)</strong></summary>
+<br>
 
 | Tradition | Bundled Editions | Passages | Licence(s) |
 | --- | --- | ---: | --- |
@@ -214,37 +255,26 @@ pie showData
 
 </details>
 
+<details>
+<summary><strong>Explore Sacred Artwork Gallery &amp; Three Design Engines Showcase</strong></summary>
+<br>
 <div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
-
-## 🎭 Design Engines & Material 3 System
-
-<div align="center">
+  <img src="docs/assets/vedic_artwork_gallery.jpg" alt="Vedic Bundled Classical Indian Sacred Artwork Showcase" width="100%" />
+  <br><br>
   <img src="docs/assets/vedic_design_showcase.jpg" alt="Vedic Three Design Engines — Vedic Silk, Aether Prism, Himalayan Mist" width="100%" />
 </div>
+</details>
 
-<br/>
+---
 
-Vedic completely decouples **Design Engine**, **Navigation Chrome**, **Appearance Mode**, **AMOLED Dark**, **Palette**, **Odia Sacred Geometry Motifs**, and **Launcher Icon** so every user can craft an expressive, accessible reading sanctuary:
+<a id="architecture--ai-pipelines"></a>
+## Architecture & Build
 
-| Surface Engine | Visual Signature | Underlying Tech | Hardware Guard |
-| --- | --- | --- | --- |
-| **Aether Prism** *(Default)* | Tactile refractive liquid glass with dynamic specular depth | `io.github.kyant0:backdrop:2.0.1` + `shapes:1.2.1` | API 33+ AGSL & GPU check with graceful fallback |
-| **Vedic Silk** | Crisp, high-contrast Material 3 Expressive tonal cards & spring physics | `androidx.compose.material3:1.5.0` | Universal · zero GPU overhead |
-| **Himalayan Mist** | Atmospheric multi-layer frosted glass translucent surfaces | `dev.chrisbanes.haze:haze-*:2.1.0` | API 31+ RenderEffect check & reduce-transparency aware |
+Vedic follows a **26-module Clean MVVM + Unidirectional Data Flow** architecture powered by Kotlin `2.4.21`, AGP `9.1.1` (built-in Kotlin), Gradle `9.3.1`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, Room `2.8.5` (WAL + FTS4/FTS5), DataStore `1.3.0` + Tink `1.24.0`, Backdrop `2.0.1`, Haze `2.1.0`, Media3 `1.11.1`, Glance `1.2.0`, and LiteRT-LM `0.18.0`.
 
-- **Decoupled Navigation Chrome:** Switch freely between **Modern Floating Pill** *(Default — selected label beside icon, horizontal scrub-to-switch, fling-snap scroll-to-hide)* and **Classic Docked Bar**, automatically adapting to a **Side Rail** on tablets & foldables (`≥ 600dp`).
-- **12 WCAG-AA Palettes + Dynamic Color + Custom Hex Seed:** Saffron, Sacred Gold, Emerald, Royal Indigo, Lotus Pink, Temple Terracotta, Himalayan Teal, Sandalwood, Material You Dynamic Color, and Custom Hex — paired with independent **AMOLED `#000000` Dark** and **6 optional Odia Jhoti / Konark sacred geometry backgrounds**.
-- **10 Adaptive Launcher Icons + Live Theme Sync:** Switch adaptive icons anytime (including live **Material You** wallpaper tinting) with optional **Bidirectional Theme ↔ App Icon Colour Sync** reflected across Splash, Home, AI, and About Vedic.
-
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
-
-## 🏗️ Architecture & AI Pipelines
-
-### 26-Module Clean MVVM + Unidirectional Data Flow
+<details>
+<summary><strong>View Architecture &amp; Grounded RAG Pipeline Diagrams</strong></summary>
+<br>
 
 ```mermaid
 flowchart TD
@@ -256,63 +286,19 @@ flowchart TD
     classDef core fill:#F4ECE4,stroke:#8B7562,stroke-width:1.5px,color:#2A1C12
 
     App[":app Shell · MainActivity · NavDisplay · Hilt Root"]:::app
-
-    subgraph Features["Feature Modules (Isolated · Zero Sibling Coupling)"]
-        direction LR
-        F1[":feature:home"]:::feature
-        F2[":feature:library"]:::feature
-        F3[":feature:reader"]:::feature
-        F4[":feature:learning"]:::feature
-        F5[":feature:notes"]:::feature
-        F6[":feature:ai"]:::feature
-        F7[":feature:search"]:::feature
-        F8[":feature:settings"]:::feature
-        F9[":feature:widgets"]:::feature
-    end
-
-    subgraph Presentation["Shared UI & Navigation"]
-        direction LR
-        UI[":core:ui"]:::ui
-        DS[":core:designsystem"]:::ui
-        NAV[":core:navigation"]:::ui
-        ART[":core:artwork · :core:audio"]:::ui
-    end
-
-    subgraph DomainData["Offline-First Data Layer"]
-        direction LR
-        D1[":data:scripture"]:::data
-        D2[":data:notes"]:::data
-        D3[":data:learning"]:::data
-    end
-
-    subgraph Intelligence["AI & Grounded RAG"]
-        direction LR
-        AI[":core:ai"]:::ai
-        RAG[":core:rag"]:::ai
-        NET[":core:network"]:::ai
-    end
-
-    subgraph Foundation["Storage, Crypto & Pure Kotlin"]
-        direction LR
-        DB[":core:database (Dual Room DBs)"]:::core
-        STORE[":core:datastore + Tink AEAD"]:::core
-        SEC[":core:security · :core:model · :core:common · :core:localisation"]:::core
-    end
+    Features[":feature:* (home, library, reader, learning, notes, ai, search, settings, widgets)"]:::feature
+    Presentation[":core:ui · :core:designsystem · :core:navigation · :core:artwork · :core:audio"]:::ui
+    DomainData[":data:scripture · :data:notes · :data:learning"]:::data
+    Intelligence[":core:ai · :core:rag · :core:network"]:::ai
+    Foundation[":core:database (Dual Room DBs) · :core:datastore + Tink · :core:security · :core:model"]:::core
 
     App --> Features
     Features --> Presentation
     Features --> DomainData
     Features --> Intelligence
-    DomainData --> DB
-    DomainData --> STORE
-    Intelligence --> NET
-    Intelligence --> RAG
-    RAG --> DB
-    DB --> SEC
-    STORE --> SEC
+    DomainData --> Foundation
+    Intelligence --> Foundation
 ```
-
-### Universal 3-Tier Word Meaning & Citation-Verified RAG Pipeline
 
 ```mermaid
 flowchart LR
@@ -320,80 +306,52 @@ flowchart LR
     classDef guard fill:#FCE9D9,stroke:#9A3B1E,stroke-width:2px,color:#2A1C12
     classDef verified fill:#E4F4EC,stroke:#1E7454,stroke-width:2px,color:#123E2D
 
-    Q["User Query / Verse Opened"]:::step --> T1{"Bundled Corpus Gloss<br/>or Room Cache?"}:::step
-    T1 -->|Yes| V1["Instant Offline Render"]:::verified
-    T1 -->|No| T2["OfflineWordMeaningResolver<br/>Sanskrit/Odia/Awadhi Lexicon + Sandhi"]:::step
-    T2 --> V1
-
-    Q --> FTS["FTS5 Offline Corpus Retrieval<br/>(vedic_corpus.db)"]:::step
-    FTS --> PIG["PromptInjectionGuard<br/>Delimit Untrusted Context"]:::guard
-    PIG --> LLM["User-Configured Engine<br/>Cloud BYOK · Ollama · LiteRT-LM"]:::step
-    LLM --> CV["CitationValidator<br/>Verify Every URN vs SQLite"]:::guard
-    CV -->|Valid| OUT["Verified Research Card +<br/>Clickable Passage Pills + Room Cache"]:::verified
-    CV -->|Hallucinated ID| STRIP["Flag / Strip Unverified Reference"]:::guard
+    Q["User Query / Verse"]:::step --> FTS["FTS4/5 Offline Corpus (vedic_corpus.db)"]:::step
+    FTS --> PIG["PromptInjectionGuard"]:::guard
+    PIG --> LLM["User AI (Cloud BYOK · Ollama · LiteRT-LM)"]:::step
+    LLM --> CV["CitationValidator (SQLite URN Verify)"]:::guard
+    CV --> OUT["Verified Card + Clickable Passage Pills"]:::verified
 ```
 
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
+</details>
 
-## 🧰 Technology Stack
+### Building From Source
 
-| Layer | Technologies & Authoritative Versions |
-| --- | --- |
-| **Language & Build** | Kotlin `2.4.21` · AGP `9.5.3` (built-in Kotlin) · Gradle `9.9.0` · KSP `2.3.12` · JDK `17`/`21` |
-| **UI & Visual Craft** | Jetpack Compose `1.13.0` · Material 3 `1.5.0` · M3 Adaptive `1.3.0` · Navigation 3 `1.2.1` · Backdrop `2.0.1` · Haze `2.1.0` · Coil `3.6.3` · Glance `1.2.0` |
-| **Architecture & Storage** | Hilt `2.60.1` · Dual Room `2.8.5` (`vedic_corpus.db` + `vedic_user.db` v4 with non-destructive migrations & FTS5) · DataStore `1.3.0` · Paging `3.5.3` · WorkManager `2.12.0` |
-| **AI, Audio & Network** | LiteRT-LM `0.18.0` · OkHttp `5.5.1` · Retrofit `3.0.0` · Kotlinx Serialization `1.13.0` · Media3 `1.11.1` |
-| **Security & Quality** | Google Tink `1.24.0` (`datastore-tink`) · Biometric `1.4.0` · Robolectric `4.18.1` · Roborazzi `1.80.0` · Turbine `1.2.1` · Detekt `1.23.8` · Spotless `8.12.0` · AboutLibraries `15.3.0` · CycloneDX `3.6.1` |
-
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
-
-## 🚀 Build & Development
-
-### Prerequisites
-- **Android Studio** (Meerkat / Narwhal or newer) with **JDK 17 or 21**
-- **Android SDK** (`minSdk = 26` · `targetSdk = 36` · `compileSdk = 37.1` · `buildTools = 37.0.0`)
-- No API keys are required to build or use Vedic offline — all AI providers are optionally configured by the user inside **Settings → Vedic AI** using hardware-backed Tink encryption.
-
-### Common Commands
+Requires JDK `17` or `21` and Android SDK (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`, `buildTools = 36.0.0`):
 
 ```bash
-# Clone the repository
 git clone https://github.com/jmm1112/Vedic.git
 cd Vedic
 
-# Assemble Debug APK (all 26 modules + 41 bundled offline scripture packs)
-./gradlew :app:assembleDebug
+# Assemble Debug APKs (vedic-fdroid-debug.apk / vedic-playstore-debug.apk)
+./gradlew :app:assembleFdroidDebug :app:assemblePlaystoreDebug
 
-# Run JVM & Robolectric unit tests across core, data & feature modules
-./gradlew testDebugUnitTest :core:model:test :core:localisation:test
+# Run all JVM & Robolectric unit tests across modules & both app flavors
+./gradlew testDebugUnitTest :app:testFdroidDebugUnitTest :app:testPlaystoreDebugUnitTest :core:model:test :core:localisation:test
 
 # Verify visual regression snapshots (Roborazzi)
-./gradlew :app:verifyRoborazziDebug
+./gradlew :app:verifyRoborazziPlaystoreDebug
 
-# Static analysis, Android Lint & Security Scan
-./gradlew detekt :app:lintDebug
+# Static analysis, Release Lint, Corpus Pipeline tests & Security Scan
+./gradlew detekt :app:lintFdroidRelease :app:lintPlaystoreRelease
+pytest tools/data-pipeline/tests
 python3 tools/security_scan.py
 
-# Release APK & App Bundle (requires local signing config — never committed)
-./gradlew :app:assembleRelease :app:bundleRelease
+# Build F-Droid & Play Store Release APKs and App Bundle (vedic-*-release.apk / .aab)
+./gradlew :app:assembleFdroidRelease :app:assemblePlaystoreRelease :app:bundlePlaystoreRelease
 ```
 
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
+---
 
-## 📜 Data Sources & Licences
+<a id="data-sources--licences"></a>
+## Data Sources & Licences
 
-Vedic strictly separates application source code, open-source software dependencies, typography, museum artwork, and classical scripture corpora under independent licences. Restricted modern translations and unpermitted government scrapes (`vedicheritage.gov.in`) are intentionally excluded.
+Vedic maintains clear separation between application source code, third-party open-source dependencies, typography, museum imagery, and classical texts. Restricted modern translations and unpermitted government scrapes (`vedicheritage.gov.in`) are excluded.
 
 | Source / Archive | Contribution | Licence |
 | --- | --- | --- |
 | **[Sanskrit Wikisource](https://sa.wikisource.org)** | Primary Devanagari texts for 33 classical scriptures (Vedas, Upanishads, Puranas, Darshanas, Smritis, Jyotisha, Ayurveda, Stotras) | `CC BY-SA 4.0` |
-| **[Odia Wikisource](https://or.wikisource.org)** | Complete 12-Skandha *Odia Bhagabata* by Atibadi Jagannatha Dasa (52,899 verses) | `CC BY-SA 4.0` |
+| **[Odia Wikisource](https://or.wikisource.org)** | Complete 12-Skandha *Odia Bhagabata* by Atibadi Jagannatha Dasa (`52,899` verses) | `CC BY-SA 4.0` |
 | **[DharmicData](https://github.com/bhavykhatri/DharmicData)** | *Valmiki Ramayana*, *Mahabharata BORI CE*, *Ramcharitmanas*, Griffith *Samaveda* (1895 PD), Gita cross-verification | `ODbL-1.0` · `MIT` · `PD` |
 | **[gita/gita](https://github.com/gita/gita)** | *Bhagavad Gita* 701-verse structure, 13 classical Sanskrit commentaries, Shri Purohit Swami & Swami Sivananda PD translations | `Unlicense` · `PD` |
 | **[cyberdragon55k/ChanakyaNiti](https://github.com/cyberdragon55k/ChanakyaNiti)** | Matched English & Hindi meanings for 17-chapter / 343-shloka *Chanakya Niti* | `MIT` |
@@ -402,24 +360,23 @@ Vedic strictly separates application source code, open-source software dependenc
 | **[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · [Smithsonian](https://www.si.edu/openaccess) · [Wikimedia Commons](https://commons.wikimedia.org)** | Open-access museum miniatures & Odisha temple architectural heritage | `CC0 1.0` · `CC BY-SA 4.0` |
 | **[AndroidX](https://developer.android.com/jetpack) · [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) · [Haze](https://github.com/chrisbanes/haze)** | Compose UI, Material 3 Expressive, Aether Prism liquid glass & Himalayan Mist frosted glass | `Apache-2.0` |
 
-See [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md) and [`DATA_SOURCES.md`](DATA_SOURCES.md) for the complete provenance audit, or open **Settings → About Vedic → Licence** inside the app.
+See [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
 
-<div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-</div>
+---
 
-## 🗺️ Documentation Hub
+<a id="documentation-hub"></a>
+## Documentation Hub
 
 | Domain | Key Documents |
 | --- | --- |
 | **Engineering & Status** | [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) · [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) · [`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md) |
 | **Design & Navigation** | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) · [`docs/THEME_ARCHITECTURE.md`](docs/THEME_ARCHITECTURE.md) · [`docs/NAVIGATION_ARCHITECTURE.md`](docs/NAVIGATION_ARCHITECTURE.md) |
 | **Corpus & Provenance** | [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) · [`SCRIPTURE_CATALOG.md`](SCRIPTURE_CATALOG.md) · [`DATA_SOURCES.md`](DATA_SOURCES.md) · [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md) · [`TRANSLATION_COVERAGE.md`](TRANSLATION_COVERAGE.md) |
-| **AI, Security & Quality** | [`AI_ARCHITECTURE.md`](AI_ARCHITECTURE.md) · [`RAG_ARCHITECTURE.md`](RAG_ARCHITECTURE.md) · [`LOCAL_AI_GUIDE.md`](LOCAL_AI_GUIDE.md) · [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`CHANGELOG.md`](CHANGELOG.md) |
+| **AI, Security & Releases** | [`AI_ARCHITECTURE.md`](AI_ARCHITECTURE.md) · [`RAG_ARCHITECTURE.md`](RAG_ARCHITECTURE.md) · [`LOCAL_AI_GUIDE.md`](LOCAL_AI_GUIDE.md) · [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`CHANGELOG.md`](CHANGELOG.md) |
+
+---
 
 <div align="center">
-  <img src="docs/assets/vedic_m3_divider.svg" alt="" width="86%" />
-  <br/><br/>
-  <strong>Crafted with devotion &amp; engineering precision by <a href="https://github.com/jmm1112">Jagamohan Mahapatra</a></strong><br/>
-  <sub><a href="https://vedic.netlify.app">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">Releases</a></sub>
+  <strong>Crafted with devotion &amp; engineering precision by <a href="https://github.com/jmm1112">Jagamohan Mahapatra</a></strong><br>
+  <sub><a href="https://vedic.netlify.app">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">1st Release APK</a></sub>
 </div>

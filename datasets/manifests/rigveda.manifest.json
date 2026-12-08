@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "rigveda",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:56Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "rigveda",
+      "editionId": "rigveda-wikisource-core",
+      "verseCount": 5357,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-rv",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%8B%E0%A4%97%E0%A5%8D%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/rigveda.vpack",
+    "sqliteSha256": "87931b60e9f80cbff5acf4be1bf48cbe7990a4aa5db0b7c6f78605dccdaa68aa",
+    "sqliteBytes": 1129410
+  }
+}

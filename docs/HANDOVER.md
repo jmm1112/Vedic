@@ -1,42 +1,47 @@
 # AI Agent Handover — Vedic
 
 **Last Updated:** 2026-12-08  
-**Version:** `0.2.0-alpha` (`versionCode = 2`)  
+**Version:** `0.2.0-alpha` (`versionCode = 2` · 1st Public Release APK)
 
 ---
 
 ## 1. Current Development Objective
 
-Completed the **JM-Tube-Inspired In-App Updater & GitHub Releases Update Checker** for Vedic (`jmm1112/Vedic`), including a dedicated full-screen App Update screen, About Vedic integration, periodic 24-hour `WorkManager` background update notifications, startup update prompt, pre-release channel toggle, and strict Play-policy-compliant HTTPS GitHub browser download handoff (no `REQUEST_INSTALL_PACKAGES`).
+Redesigned `README.md` with Flow-Tube-inspired M3 Expressive Light/Dark SVGs (using Vedic's Saffron colors and default `ic_vedic_launcher` emblem) and real live-emulator app screenshots (`docs/assets/screenshots/*.png`), consolidated changelog screens/docs cleanly as the **1st Release APK**, diagnosed and resolved the GitHub CI `Corpus Pipeline & Security Scan` failure (`48099380320`), fixed a critical 128 MB `OutOfMemoryError` in `ContentPackInstaller` via streaming JSON decoding + SQLite WAL mode, and rebuilt/verified all `vedic-*` release binaries.
 
 ---
 
 ## 2. Most Recent Completed Work (`v0.2.0-alpha`)
 
-1. **In-App Updater & GitHub Releases Update Check (2026-12-08):**
-   - Built `:core:network` updater data layer (`VedicSemanticVersion`, `VedicUpdateUrlPolicy`, `VedicReleaseModels` + categorized Markdown `parseReleaseNotes`, `VedicUpdateRepository` backed by dedicated `@UpdaterOkHttpClient` enforcing HTTPS + trusted GitHub hosts only, gracefully handling HTTP 404 / empty release lists).
-   - Added persisted `AppUpdatePreferences` (`autoCheckEnabled`, `includePreReleases`, `lastCheckedEpochMs`, `skippedVersionTag`) in `:core:model` & `VedicSettingsStore`, plus 24-hour periodic `VedicUpdateCheckWorker` (`:feature:widgets`) with `App Updates` notification channel and `EXTRA_OPEN_UPDATE_SCREEN` deep-link routing in `MainActivity`.
-   - Created JM-Tube-inspired `SettingsUpdateScreen` + `SettingsUpdateViewModel` (`SettingsUpdateRoute`) with dynamic app logo hero, version transition / APK size / publish date fact pills, categorized segmented Release Notes cards, overflow menu (`Check again`, `Skip this version`, `Open in GitHub`), update preferences switches, and Play-compliant bottom action bar launching verified GitHub Release / APK URLs via `Intent.ACTION_VIEW`.
-   - Added live **"Check for updates"** row (with `"New"` badge when an update is available) to `Settings → About Vedic`, indexed it in Settings search, and wired a non-intrusive startup update dialog in `MainViewModel` & `VedicAppShell`.
-2. **Professional Licences & Data Credits Screen + Legal Deduplication (2026-12-08):**
-   - Removed the duplicate `"Open-source licences"` row from `SettingsAboutRouteScreen`'s **Legal** section and upgraded `SettingsLicencesProvenanceScreen.kt` with Open-Source Software Licences at the top (`OssLicensesScreen` untouched) and 12 verified data-source credits.
-3. **About Vedic Redesign & Dedicated Full-Screen Changelog (2026-12-08):**
-   - Built `SettingsAboutAndChangelogScreens.kt` + `SettingsChangelogRoute` with live `VedicDynamicAppLogo`, Creator & Developer card (`Jagamohan Mahapatra`), and full-screen expandable `SettingsChangelogScreen`.
+1. **GitHub CI Failure Diagnosis (`48099380320` — `Corpus Pipeline & Security Scan`):**
+   - Root cause: `origin/master` commit `72f3d91` had `41` packs listed in `pack_catalog.json` while `datasets/manifests/` and `datasets/validated/` only contained `8` pack manifests/reports, causing `tools/data-pipeline/tests/test_packs.py` line 46 (`assert manifest_file.exists()`) to fail on GitHub Actions. Regenerating all `41` manifests & validations + repairing monotonic `verseOrder` in 17 `.vpack`s resolves this (`10/10` pytest pass).
+2. **Critical OOM Fix in Streaming Content Pack Installer & SQLite WAL Mode:**
+   - Live emulator testing of `vedic-fdroid-release.apk` uncovered a 134 MB (`OutOfMemoryError`) allocation in `ContentPackInstaller` (`readText()` + whole-list `decodeFromString`) when importing 52,899-verse *Odia Bhagabata*. Rewrote `ContentPackInstaller.kt` to stream `passages.json` in `500`-verse chunks using `Json.decodeToSequence` (`DecodeSequenceMode.ARRAY_WRAPPED`) and enabled Room `WRITE_AHEAD_LOGGING` in `VedicDatabases.kt`. Verified `41 Scriptures Offline · 143,997 Passages` with `0` OOMs live on `Medium_Phone_API_37.0`.
+3. **Flow-Tube-Inspired `README.md`, Live App Screenshots & 1st Release Changelog:**
+   - Generated 22 adaptive Light/Dark M3 Expressive SVGs in `docs/assets/brand/` using Vedic's Saffron palette and `ic_vedic_launcher` squircle emblem (replacing the lotus emoji).
+   - Replaced stale mock screenshots (`ReadmeShowcaseCaptureTest.kt` & `0*_light.png`) with 9 live captures from the real release APK on `Medium_Phone_API_37.0` (`home.png`, `library.png`, `reader.png`, `study.png`, `notes.png`, `ai.png`, `settings.png`, `about.png`, `changelog.png`) and removed all `"Light Theme"` labels.
+   - Updated `SettingsAboutAndChangelogScreens.kt` (`1st Release` badge, consolidated entry), `CHANGELOG.md`, `RELEASE_NOTES.md`, and `fastlane/metadata/android/en-US/changelogs/2.txt`.
 
 ---
 
-## 3. Build & Test Status (`v0.2.0-alpha`, Observed After Final Edit)
+## 3. Build, Verification & Release Artifacts (`v0.2.0-alpha`, Observed After Final Edit)
 
-| Check | Result | Notes |
+| Check / Artifact | Result | Verified Details |
 | --- | --- | --- |
-| `./gradlew :core:network:testDebugUnitTest :feature:settings:testDebugUnitTest --no-daemon` | **Passed** | `VedicUpdaterTest` (SemVer, HTTPS GitHub URL allowlist, Markdown release notes parser, release evaluation) and `SettingsViewModelTest` passed cleanly |
-| `compile_applet` (`:app:assembleDebug`) | **Passed** | All 26 modules compiled cleanly into `app-debug.apk` |
+| `detekt` | **Passed** | `0` issues across all 26 modules |
+| Unit Tests (`testDebugUnitTest`, `:app:testFdroidDebugUnitTest`, `:app:testPlaystoreDebugUnitTest`, `:core:model:test`, `:core:localisation:test`) | **Passed** | `53` XML suites, `124` tests, `0` failures, `0` errors, `0` skipped |
+| `:app:verifyRoborazziPlaystoreDebug` | **Passed** | `8/8` `ThemeMatrixScreenshotTest` baselines passing |
+| `:app:lintFdroidRelease` & `:app:lintPlaystoreRelease` | **Passed** | `0` errors (`68` advisory warnings) |
+| `cyclonedxBom` (`build/reports/cyclonedx/bom.json`) | **Passed** | `957` components, `0` GMS/Firebase deps |
+| `vedic-fdroid-debug.apk` | **Built & Verified** | `157,173,243` B (`149.89 MB`), `zipalign -c -P 16 4` & `apksigner` v2 pass |
+| `vedic-playstore-debug.apk` | **Built & Verified** | `157,173,243` B (`149.89 MB`), `zipalign -c -P 16 4` & `apksigner` v2 pass |
+| `vedic-fdroid-release.apk` | **Built & Verified** | `123,299,688` B (`117.59 MB`), SHA-256 `ABE65AD7C372C9F1CA65633BB8A741AB55B528B197F5C40B98C4D505DD142201`, RSA-4096 v2 signed |
+| `vedic-playstore-release.apk` | **Built & Verified** | `123,299,688` B (`117.59 MB`), SHA-256 `ABE65AD7C372C9F1CA65633BB8A741AB55B528B197F5C40B98C4D505DD142201`, RSA-4096 v2 signed |
+| `vedic-playstore-release.aab` | **Built & Verified** | `123,890,532` B (`118.15 MB`), SHA-256 `BB2A9DE5ED48E109CC76D4F7DFC28DE6FBF782D46B19616544336CB61D2C5421`, `SHA384withRSA` signed |
 
 ---
 
-## 4. Known Limitations & Pending Verification
+## 4. Known Limitations & Pending Actions
 
-- **Bundled Corpus Assets:** `app/src/main/assets/vedic_corpus.db` (701 Bhagavad Gita passages) AND all `41` `.vpack` archives (`143,997` passages, `0` print-markup artifacts) are bundled and verified in `app/src/main/assets/`.
-- **Emulator / Physical Device Verification:** No ADB/emulator is available inside the cloud build container; live Material You wallpaper tinting, animated splash feel, and strict multilingual AI replies should be exercised on a streaming emulator or physical device.
-- **Roborazzi Baselines:** Visual snapshot baselines (`:app:recordRoborazziDebug` / `:app:verifyRoborazziDebug`) should be refreshed on a workstation to reflect the updated Home, Study, Reader, and Settings UI.
-- **Git Status:** No `git commit` or `git push` was performed without explicit user authorization.
+- **GitHub Push Pending User Authorization:** All local fixes (`datasets/manifests/` + `datasets/validated/` for all 41 packs, streaming `ContentPackInstaller`, `README.md`, `CHANGELOG.md`, `vedic-*` flavor naming) are ready to commit and push once requested, which will turn GitHub Actions `Corpus Pipeline & Security Scan` green.
+- **Release Keystore Security:** Back up `C:\Users\Jagamohan\.android\vedic-release.jks` and gitignored `keystore.properties` safely off-machine.

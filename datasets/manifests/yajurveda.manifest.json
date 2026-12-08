@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "yajurveda",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:54Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "yajurveda",
+      "editionId": "yajurveda-taittiriya-core",
+      "verseCount": 2907,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-ts",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AF%E0%A4%9C%E0%A5%81%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/yajurveda.vpack",
+    "sqliteSha256": "83d60699b10dce1fbcbd140bddd67d9da7b23ee5e0f4653ed1b081e342a0515f",
+    "sqliteBytes": 1330695
+  }
+}

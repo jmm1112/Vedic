@@ -1,24 +1,26 @@
 Vedic — Ancient Wisdom. Modern Understanding.
 
-Vedic is an offline-first native Android scripture reader, Sanskrit learning workspace, connected note-taking vault, and privacy-respecting AI study assistant built in Kotlin & Jetpack Compose.
+Vedic is an offline-first, privacy-first native Android Hindu scripture reader, Sanskrit learning workspace, connected note-taking vault, and scripture-grounded AI study assistant built in Kotlin & Jetpack Compose.
 
 WHAT IS INCLUDED
-• Pre-bundled Bhagavad Gita (701 verses, preserving original Ch 13.1 alongside standard 700-verse numbering, Vedic accents & dandas preserved)
-• Authentic classical Sanskrit commentaries & verified Public Domain English translations, clearly separated by provenance (Verified Commentary, Editorial, AI-Generated, or User-Created)
-• Downloadable open-licence SHA-256 verified expansion packs bundled offline:
-  - Samaveda Samhita (Griffith 1895 Public Domain, 1,794 verses)
-  - Odia Bhagabata by Jagannatha Dasa (Odia Wikisource CC BY-SA 4.0, 52,900 couplets across 12 Skandhas)
-  - Ramcharitmanas (Awadhi original preserved, 2,247 blocks)
-  - Principal Upanishads (Isha, Kena, Mundaka, Aitareya — 172 mantras)
-  - Ashtavakra Gita (298 shlokas) & Vivekachudamani (562 shlokas)
-  - Mahabharata Bhishma Parva (BORI Critical Edition, 5,406 stanzas + Gita cross-links)
-• Multi-script Indic transliteration across Devanagari, IAST, ISO-15919, Odia, Bengali, Gujarati, Telugu, Kannada, Malayalam, Tamil & Gurmukhi
-• Vedic Notes PKM: bookmarks, passage-anchored highlights, nested notebooks, [[WikiLinks]], #tags, knowledge graph & PBKDF2 + AES-256-GCM encrypted backup export
-• Sanskrit Learning Suite: word-by-word tokens, grammar/sandhi study cards, spaced-repetition flashcards (SM-2) & structured reading plans
-• Privacy-first AI Assistant: runs offline on device via LiteRT-LM or localhost/LAN Ollama in Local-Only AI Mode, or optional user-supplied BYOK cloud providers with Android Keystore + Tink AEAD encryption & citation verification
-• Customisable Material 3 Expressive, Liquid Glass & Frosted Glass UI themes, 12 palettes, AMOLED true black mode & 10 adaptive launcher icons
+• Pre-bundled Bhagavad Gita (701 verses preserving original Ch 13.1 alongside standard 700-verse numbering, Vedic accents & dandas preserved) + 13 classical Sanskrit commentators & cleared Public Domain English translations
+• 41 authentic offline expansion packs (143,997 total passages) bundled and SHA-256 verified inside the app, including:
+  - Samaveda Samhita, Rigveda, Atharvaveda & Sri Rudrashtadhyayi
+  - Principal Upanishads, Chandogya & Shvetashvatara Upanishads
+  - Odia Bhagabata (52,900 couplets), Mahabharata Bhishma Parva & Ramopakhyana
+  - Ramcharitmanas & complete Shri Hanuman Chalisa (43 verses)
+  - Patanjali Yoga Sutras, Ashtavakra Gita, Vivekachudamani, Avadhuta Gita, Sankhya Karika & Nyaya Sutras
+  - Gita Govinda, Lalita Sahasranama, Aditya Hridayam, Shiva Tandava & Adi Shankara Stotras
+  - Vishnu Purana, Markandeya Purana, Manu Smriti, Yajnavalkya Smriti, Parashara Smriti, Chanakya Niti & Sushruta Samhita
+  - Vedanga Jyotisha, Brihat Jataka & Brihat Parashara Hora Shastra
+• Universal 3-tier Word Meaning across every scripture: bundled glosses, offline classical Sanskrit/Vedic/Odia/Awadhi lexicon & sandhi stemmer, plus optional AI word-by-word upgrades cached offline
+• Multi-script Indic transliteration across 11 scripts (Devanagari, IAST, ISO-15919, Odia, Bengali, Gujarati, Telugu, Kannada, Malayalam, Tamil & Gurmukhi) & full English/Hindi/Odia localisation
+• Sanskrit Learning Academy: 6 guided lessons, 48-letter Varnamala, 12 Sandhi rules, grammar tables, thematic vocabulary, quiz, SM-2 spaced-repetition flashcards & reading plans
+• Google Keep-style Vedic Notes vault: 10 adaptive note colours, staggered grid/list view, image attachments, passage-anchored highlights, nested notebooks, [[WikiLinks]], #tags, knowledge graph, inline AI Formatter & PBKDF2 + AES-256-GCM encrypted backup export
+• 100% User-Configured Privacy-First AI: runs on-device via LiteRT-LM or LAN Ollama in Local-Only AI Mode, or optional BYOK cloud providers (NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter) with Hardware Keystore + Google Tink AEAD encryption, citation validation, live web search & theme-synced multi-tab in-app browser
+• Three decoupled design themes (Vedic Silk, Aether Prism, Himalayan Mist), Classic & Modern scroll-hidden navigation bars, 12 WCAG-AA palettes, AMOLED true black mode & 10 adaptive launcher icons
 
 PRIVACY GUARANTEES
-• Zero ads, zero analytics SDKs, zero mandatory accounts.
-• Encrypted credentials stored locally using Hardware Keystore + Google Tink.
+• Zero ads, zero analytics SDKs, zero Firebase/Play Services tracking, zero mandatory accounts.
+• Encrypted API credentials stored locally using Hardware Keystore + Google Tink.
 • Complete user control over Local-Only AI Mode, Biometric Lock & FLAG_SECURE screen masking.

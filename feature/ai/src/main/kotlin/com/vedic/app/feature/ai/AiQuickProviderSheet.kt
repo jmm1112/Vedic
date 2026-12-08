@@ -91,12 +91,7 @@ internal fun AiQuickProviderAndModelSheet(
 
     LaunchedEffect(active?.id, active?.hasApiKeyConfigured) {
         val current = active ?: return@LaunchedEffect
-        if (current.kind != AiProviderKind.LITERT_LM &&
-            uiState.discoveredModels.isEmpty() &&
-            !uiState.isFetchingModels &&
-            (current.isLocal || !uiState.localOnlyAiMode) &&
-            (!current.kind.requiresApiKey || current.hasApiKeyConfigured)
-        ) {
+        if (shouldAutoDiscoverProviderModels(current, uiState)) {
             onFetchModels(
                 current.kind,
                 current.displayName,
@@ -452,4 +447,15 @@ internal fun AiQuickProviderAndModelSheet(
             Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+private fun shouldAutoDiscoverProviderModels(
+    provider: AiProviderProfile,
+    uiState: AiChatUiState,
+): Boolean {
+    if (provider.kind == AiProviderKind.LITERT_LM) return false
+    if (uiState.discoveredModels.isNotEmpty() || uiState.isFetchingModels) return false
+    val networkAllowed = provider.isLocal || !uiState.localOnlyAiMode
+    val authReady = !provider.kind.requiresApiKey || provider.hasApiKeyConfigured
+    return networkAllowed && authReady
 }

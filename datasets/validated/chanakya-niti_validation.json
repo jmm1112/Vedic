@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "passageCount": 343,
+  "schemaErrors": [],
+  "duplicateUrnsOrOrders": [],
+  "missingVerseOrders": [],
+  "mojibakeHits": [],
+  "emptyOriginalVerses": [],
+  "chapterCountMismatches": [],
+  "translatorCoverage": {
+    "en:chanakya-niti-mit-en": 274,
+    "hi:chanakya-niti-mit-hi": 274
+  },
+  "commentatorCoverage": {}
+}

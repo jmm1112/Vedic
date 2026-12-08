@@ -77,14 +77,14 @@ pytest tools/data-pipeline/tests
 
 ### Install Debug APK
 ```powershell
-# PowerShell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+# PowerShell (use vedic-fdroid-debug.apk or vedic-playstore-debug.apk)
+adb install -r app\build\outputs\apk\fdroid\debug\vedic-fdroid-debug.apk
 adb shell am start -n com.vedic.app.debug/com.vedic.app.MainActivity
 ```
 
 ```bash
 # macOS / Linux
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/fdroid/debug/vedic-fdroid-debug.apk
 adb shell am start -n com.vedic.app.debug/com.vedic.app.MainActivity
 ```
 

@@ -168,7 +168,7 @@ object DatabaseModule {
             context,
             VedicCorpusDatabase::class.java,
             "vedic_corpus.db",
-        )
+        ).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         val hasBundledCorpus = runCatching {
             context.assets.open("vedic_corpus.db").use { true }
         }.getOrDefault(false)

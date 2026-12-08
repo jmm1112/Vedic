@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "vedanga-jyotisha",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:57Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "vedanga-jyotisha",
+      "editionId": "vedanga-jyotisha-core",
+      "verseCount": 83,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-vj",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%BE%E0%A4%99%E0%A5%8D%E0%A4%97%E0%A4%9C%E0%A5%8D%E0%A4%AF%E0%A5%8B%E0%A4%A4%E0%A4%BF%E0%A4%B7%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/vedanga-jyotisha.vpack",
+    "sqliteSha256": "b4da6c606699391b261b887a110fcc5357ca882962a0f77e5a93c066573afa33",
+    "sqliteBytes": 21833
+  }
+}

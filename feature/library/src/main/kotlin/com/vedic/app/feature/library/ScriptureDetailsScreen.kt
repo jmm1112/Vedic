@@ -368,7 +368,7 @@ private fun ScriptureSectionRow(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                section.titleOriginal?.takeIf { it.isNotBlank() }?.let { orig ->
+                section.titleOriginal.takeIf { it.isNotBlank() }?.let { orig ->
                     Text(
                         text = orig,
                         style = MaterialTheme.typography.bodySmall,

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "vedic-suktas-mantras",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:57Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "vedic-suktas-mantras",
+      "editionId": "vedic-suktas-mantras-core",
+      "verseCount": 84,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-sukta",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AA%E0%A5%81%E0%A4%B0%E0%A5%81%E0%A4%B7%E0%A4%B8%E0%A5%82%E0%A4%95%E0%A5%8D%E0%A4%A4%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/vedic-suktas-mantras.vpack",
+    "sqliteSha256": "86648a6a9256e372827a517425d6c15247ed667ff7485e5cbb46facc3c258f4a",
+    "sqliteBytes": 21680
+  }
+}

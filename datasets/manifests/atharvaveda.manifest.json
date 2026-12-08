@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "atharvaveda",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:54:57Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "atharvaveda",
+      "editionId": "atharvaveda-wikisource-core",
+      "verseCount": 3692,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-av",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%85%E0%A4%A5%E0%A4%B0%E0%A5%8D%E0%A4%B5%E0%A4%B5%E0%A5%87%E0%A4%A6%E0%A4%83",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/atharvaveda.vpack",
+    "sqliteSha256": "1a99975d96ee0ed983484f196f78cea72d3b7116647b6bdd66d006a426a516c2",
+    "sqliteBytes": 867887
+  }
+}

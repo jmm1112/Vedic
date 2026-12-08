@@ -577,194 +577,143 @@ private val BULLET_REGEX = Regex("^[-*•+]\\s+(.*)$")
 private val TABLE_SEPARATOR_CELL_REGEX = Regex("^:?-{2,}:?$")
 private val IMAGE_BLOCK_REGEX = Regex("""^!\[([^\]]*)]\(([^)\s]+)\)$""")
 
+private fun isBlockBoundary(line: String): Boolean {
+    val cur = line.trim()
+    return cur.isEmpty() ||
+        cur.startsWith("```") ||
+        HR_REGEX.matches(cur) ||
+        IMAGE_BLOCK_REGEX.matches(cur) ||
+        HEADING_REGEX.matches(cur) ||
+        cur.startsWith(">") ||
+        isPipeTableRow(cur) ||
+        CHECKLIST_REGEX.matches(cur) ||
+        BULLET_REGEX.matches(cur) ||
+        NUMBERED_LIST_REGEX.matches(cur)
+}
+
+private fun parseCodeFence(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.CodeBlock, Int> {
+    val lang = lines[startIdx].trim().removePrefix("```").trim().takeIf { it.isNotBlank() }
+    val codeLines = mutableListOf<String>()
+    var i = startIdx + 1
+    while (i < lines.size && !lines[i].trim().startsWith("```")) {
+        codeLines.add(lines[i])
+        i++
+    }
+    if (i < lines.size && lines[i].trim().startsWith("```")) i++
+    return MarkdownBlock.CodeBlock(language = lang, code = codeLines.joinToString("\n")) to i
+}
+
+private fun parsePipeTable(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.Table?, Int> {
+    val rawRows = mutableListOf<List<String>>()
+    var headerRow: List<String>? = null
+    var seenSeparator = false
+    var i = startIdx
+    while (i < lines.size && isPipeTableRow(lines[i].trim())) {
+        val cells = splitPipeRow(lines[i].trim())
+        val isSep = cells.isNotEmpty() && cells.all { TABLE_SEPARATOR_CELL_REGEX.matches(it) }
+        if (isSep) {
+            if (headerRow == null && rawRows.size == 1) headerRow = rawRows.removeAt(0)
+            seenSeparator = true
+        } else {
+            rawRows.add(cells)
+        }
+        i++
+    }
+    val headers = headerRow ?: if (seenSeparator) emptyList() else rawRows.firstOrNull().orEmpty()
+    val bodyRows = if (headerRow != null || seenSeparator) rawRows else rawRows.drop(1)
+    val table = if (headers.isNotEmpty() || bodyRows.isNotEmpty()) MarkdownBlock.Table(headers, bodyRows) else null
+    return table to i
+}
+
+private fun parseBlockAtIndex(lines: List<String>, startIdx: Int): Pair<MarkdownBlock?, Int> {
+    val trimmed = lines[startIdx].trim()
+    if (trimmed.isEmpty()) return null to (startIdx + 1)
+    if (trimmed.startsWith("```")) return parseCodeFence(lines, startIdx)
+    if (HR_REGEX.matches(trimmed)) return MarkdownBlock.HorizontalRule to (startIdx + 1)
+    IMAGE_BLOCK_REGEX.matchEntire(trimmed)?.let { m ->
+        return MarkdownBlock.Image(alt = m.groupValues[1].trim(), uri = m.groupValues[2].trim()) to (startIdx + 1)
+    }
+    HEADING_REGEX.matchEntire(trimmed)?.let { m ->
+        return MarkdownBlock.Heading(level = m.groupValues[1].length, text = m.groupValues[2].trim()) to (startIdx + 1)
+    }
+    return when {
+        trimmed.startsWith(">") -> parseBlockquote(lines, startIdx)
+        isPipeTableRow(trimmed) -> parsePipeTable(lines, startIdx)
+        CHECKLIST_REGEX.matches(trimmed) -> parseChecklistBlock(lines, startIdx)
+        BULLET_REGEX.matches(trimmed) -> parseBulletBlock(lines, startIdx)
+        NUMBERED_LIST_REGEX.matches(trimmed) -> parseOrderedBlock(lines, startIdx)
+        else -> parseParagraphBlock(lines, startIdx)
+    }
+}
+
+private fun parseBlockquote(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.Blockquote?, Int> {
+    val quoteLines = mutableListOf<String>()
+    var i = startIdx
+    while (i < lines.size && lines[i].trim().startsWith(">")) {
+        val content = lines[i].trim().removePrefix(">").trim()
+        if (content.isNotEmpty()) quoteLines.add(content)
+        i++
+    }
+    return (if (quoteLines.isNotEmpty()) MarkdownBlock.Blockquote(quoteLines) else null) to i
+}
+
+private fun parseChecklistBlock(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.Checklist, Int> {
+    val items = mutableListOf<MarkdownBlock.ChecklistItem>()
+    var i = startIdx
+    while (i < lines.size) {
+        val m = CHECKLIST_REGEX.matchEntire(lines[i].trim()) ?: break
+        items.add(MarkdownBlock.ChecklistItem(m.groupValues[1].equals("x", ignoreCase = true), m.groupValues[2].trim()))
+        i++
+    }
+    return MarkdownBlock.Checklist(items) to i
+}
+
+private fun leadingIndentLevel(line: String): Int =
+    line.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 2 else 1 } / 2
+
+private fun parseBulletBlock(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.BulletList, Int> {
+    val items = mutableListOf<MarkdownBlock.BulletItem>()
+    var i = startIdx
+    while (i < lines.size) {
+        val line = lines[i]
+        val m = BULLET_REGEX.matchEntire(line.trim()) ?: break
+        items.add(MarkdownBlock.BulletItem(leadingIndentLevel(line), m.groupValues[1].trim()))
+        i++
+    }
+    return MarkdownBlock.BulletList(items) to i
+}
+
+private fun parseOrderedBlock(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.OrderedList, Int> {
+    val items = mutableListOf<MarkdownBlock.OrderedItem>()
+    var i = startIdx
+    while (i < lines.size) {
+        val line = lines[i]
+        val m = NUMBERED_LIST_REGEX.matchEntire(line.trim()) ?: break
+        items.add(MarkdownBlock.OrderedItem(leadingIndentLevel(line), m.groupValues[1], m.groupValues[2].trim()))
+        i++
+    }
+    return MarkdownBlock.OrderedList(items) to i
+}
+
+private fun parseParagraphBlock(lines: List<String>, startIdx: Int): Pair<MarkdownBlock.Paragraph?, Int> {
+    val paragraphLines = mutableListOf<String>()
+    var i = startIdx
+    while (i < lines.size && !isBlockBoundary(lines[i])) {
+        paragraphLines.add(lines[i].trim())
+        i++
+    }
+    return (if (paragraphLines.isNotEmpty()) MarkdownBlock.Paragraph(paragraphLines.joinToString(" ")) else null) to i
+}
+
 private fun parseMarkdownBlocks(rawMarkdown: String): List<MarkdownBlock> {
     val lines = rawMarkdown.replace("\r\n", "\n").split('\n')
     val blocks = mutableListOf<MarkdownBlock>()
     var i = 0
-
     while (i < lines.size) {
-        val raw = lines[i]
-        val trimmed = raw.trim()
-
-        if (trimmed.isEmpty()) {
-            i++
-            continue
-        }
-
-        // Fenced code block: ```lang ... ```
-        if (trimmed.startsWith("```")) {
-            val lang = trimmed.removePrefix("```").trim().takeIf { it.isNotBlank() }
-            val codeLines = mutableListOf<String>()
-            i++
-            while (i < lines.size && !lines[i].trim().startsWith("```")) {
-                codeLines.add(lines[i])
-                i++
-            }
-            if (i < lines.size && lines[i].trim().startsWith("```")) {
-                i++
-            }
-            blocks.add(MarkdownBlock.CodeBlock(language = lang, code = codeLines.joinToString("\n")))
-            continue
-        }
-
-        // Horizontal rule
-        if (HR_REGEX.matches(trimmed)) {
-            blocks.add(MarkdownBlock.HorizontalRule)
-            i++
-            continue
-        }
-
-        // Standalone image ![alt](uri)
-        val imageMatch = IMAGE_BLOCK_REGEX.matchEntire(trimmed)
-        if (imageMatch != null) {
-            blocks.add(
-                MarkdownBlock.Image(
-                    alt = imageMatch.groupValues[1].trim(),
-                    uri = imageMatch.groupValues[2].trim(),
-                ),
-            )
-            i++
-            continue
-        }
-
-        // Heading (# .. ######)
-        val headingMatch = HEADING_REGEX.matchEntire(trimmed)
-        if (headingMatch != null) {
-            blocks.add(
-                MarkdownBlock.Heading(
-                    level = headingMatch.groupValues[1].length,
-                    text = headingMatch.groupValues[2].trim(),
-                ),
-            )
-            i++
-            continue
-        }
-
-        // Blockquote (group consecutive lines starting with >)
-        if (trimmed.startsWith(">")) {
-            val quoteLines = mutableListOf<String>()
-            while (i < lines.size && lines[i].trim().startsWith(">")) {
-                val content = lines[i].trim().removePrefix(">").trim()
-                if (content.isNotEmpty()) quoteLines.add(content)
-                i++
-            }
-            if (quoteLines.isNotEmpty()) {
-                blocks.add(MarkdownBlock.Blockquote(quoteLines))
-            }
-            continue
-        }
-
-        // Markdown Table (group consecutive | ... | lines)
-        if (isPipeTableRow(trimmed)) {
-            val rawRows = mutableListOf<List<String>>()
-            var headerRow: List<String>? = null
-            var seenSeparator = false
-            while (i < lines.size && isPipeTableRow(lines[i].trim())) {
-                val cells = splitPipeRow(lines[i].trim())
-                val isSep = cells.isNotEmpty() && cells.all { TABLE_SEPARATOR_CELL_REGEX.matches(it) }
-                if (isSep) {
-                    if (headerRow == null && rawRows.size == 1) {
-                        headerRow = rawRows.removeAt(0)
-                    }
-                    seenSeparator = true
-                } else {
-                    rawRows.add(cells)
-                }
-                i++
-            }
-            val headers = headerRow ?: if (seenSeparator) emptyList() else rawRows.firstOrNull().orEmpty()
-            val bodyRows = if (headerRow != null || seenSeparator) rawRows else rawRows.drop(1)
-            if (headers.isNotEmpty() || bodyRows.isNotEmpty()) {
-                blocks.add(MarkdownBlock.Table(headers = headers, rows = bodyRows))
-            }
-            continue
-        }
-
-        // Checklist
-        if (CHECKLIST_REGEX.matches(trimmed)) {
-            val items = mutableListOf<MarkdownBlock.ChecklistItem>()
-            while (i < lines.size) {
-                val m = CHECKLIST_REGEX.matchEntire(lines[i].trim()) ?: break
-                items.add(
-                    MarkdownBlock.ChecklistItem(
-                        checked = m.groupValues[1].equals("x", ignoreCase = true),
-                        text = m.groupValues[2].trim(),
-                    ),
-                )
-                i++
-            }
-            blocks.add(MarkdownBlock.Checklist(items))
-            continue
-        }
-
-        // Bullet list (supports indentation)
-        if (BULLET_REGEX.matches(trimmed)) {
-            val items = mutableListOf<MarkdownBlock.BulletItem>()
-            while (i < lines.size) {
-                val line = lines[i]
-                val lineTrimmed = line.trim()
-                val m = BULLET_REGEX.matchEntire(lineTrimmed) ?: break
-                val leadingSpaces = line.takeWhile { it == ' ' || it == '\t' }
-                    .sumOf { if (it == '\t') 2 else 1 }
-                items.add(
-                    MarkdownBlock.BulletItem(
-                        indentLevel = leadingSpaces / 2,
-                        text = m.groupValues[1].trim(),
-                    ),
-                )
-                i++
-            }
-            blocks.add(MarkdownBlock.BulletList(items))
-            continue
-        }
-
-        // Ordered list
-        if (NUMBERED_LIST_REGEX.matches(trimmed)) {
-            val items = mutableListOf<MarkdownBlock.OrderedItem>()
-            while (i < lines.size) {
-                val line = lines[i]
-                val lineTrimmed = line.trim()
-                val m = NUMBERED_LIST_REGEX.matchEntire(lineTrimmed) ?: break
-                val leadingSpaces = line.takeWhile { it == ' ' || it == '\t' }
-                    .sumOf { if (it == '\t') 2 else 1 }
-                items.add(
-                    MarkdownBlock.OrderedItem(
-                        indentLevel = leadingSpaces / 2,
-                        marker = m.groupValues[1],
-                        text = m.groupValues[2].trim(),
-                    ),
-                )
-                i++
-            }
-            blocks.add(MarkdownBlock.OrderedList(items))
-            continue
-        }
-
-        // Paragraph: coalesce consecutive plain text lines until blank line or block boundary
-        val paragraphLines = mutableListOf<String>()
-        while (i < lines.size) {
-            val cur = lines[i].trim()
-            if (cur.isEmpty() ||
-                cur.startsWith("```") ||
-                HR_REGEX.matches(cur) ||
-                IMAGE_BLOCK_REGEX.matches(cur) ||
-                HEADING_REGEX.matches(cur) ||
-                cur.startsWith(">") ||
-                isPipeTableRow(cur) ||
-                CHECKLIST_REGEX.matches(cur) ||
-                BULLET_REGEX.matches(cur) ||
-                NUMBERED_LIST_REGEX.matches(cur)
-            ) {
-                break
-            }
-            paragraphLines.add(cur)
-            i++
-        }
-        if (paragraphLines.isNotEmpty()) {
-            blocks.add(MarkdownBlock.Paragraph(paragraphLines.joinToString(" ")))
-        }
+        val (block, nextIdx) = parseBlockAtIndex(lines, i)
+        if (block != null) blocks.add(block)
+        i = if (nextIdx > i) nextIdx else i + 1
     }
-
     return blocks
 }
 
@@ -823,270 +772,230 @@ private fun appendInlineMarkdown(
     onOpenUrl: ((String) -> Unit)? = null,
 ) {
     var i = 0
-    val n = input.length
-
-    while (i < n) {
-        when {
-            // Escaped character \* \_ \`
-            input[i] == '\\' && i + 1 < n && input[i + 1] in charArrayOf('*', '_', '`', '~', '[', ']', '\\') -> {
-                builder.append(input[i + 1])
-                i += 2
-            }
-
-            // ***bold italic***
-            input.startsWith("***", i) -> {
-                val end = input.indexOf("***", i + 3)
-                if (end > i + 3) {
-                    builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)) {
-                        appendInlineMarkdown(this, input.substring(i + 3, end), accentColor, mutedColor)
-                    }
-                    i = end + 3
-                } else {
-                    i += 3
-                }
-            }
-
-            // **bold**
-            input.startsWith("**", i) -> {
-                val end = input.indexOf("**", i + 2)
-                if (end > i + 2) {
-                    builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        appendInlineMarkdown(this, input.substring(i + 2, end), accentColor, mutedColor)
-                    }
-                    i = end + 2
-                } else {
-                    // Drop unclosed ** silently so raw formatting syntax never appears ugly in chat
-                    i += 2
-                }
-            }
-
-            // __bold__ (only on word boundaries)
-            input.startsWith("__", i) && (i == 0 || !input[i - 1].isLetterOrDigit()) -> {
-                val end = input.indexOf("__", i + 2)
-                if (end > i + 2) {
-                    builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        appendInlineMarkdown(this, input.substring(i + 2, end), accentColor, mutedColor)
-                    }
-                    i = end + 2
-                } else {
-                    builder.append("__")
-                    i += 2
-                }
-            }
-
-            // ~~strikethrough~~
-            input.startsWith("~~", i) -> {
-                val end = input.indexOf("~~", i + 2)
-                if (end > i + 2) {
-                    builder.withStyle(
-                        SpanStyle(
-                            textDecoration = TextDecoration.LineThrough,
-                            color = mutedColor,
-                        ),
-                    ) {
-                        appendInlineMarkdown(this, input.substring(i + 2, end), accentColor, mutedColor)
-                    }
-                    i = end + 2
-                } else {
-                    i += 2
-                }
-            }
-
-            // <u>underline</u>
-            input.startsWith("<u>", i, ignoreCase = true) -> {
-                val end = input.indexOf("</u>", i + 3, ignoreCase = true)
-                if (end > i + 3) {
-                    builder.withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
-                        appendInlineMarkdown(this, input.substring(i + 3, end), accentColor, mutedColor)
-                    }
-                    i = end + 4
-                } else {
-                    i += 3
-                }
-            }
-
-            // [[WikiLink]] — clean accent link style, zero ugly rectangular background box
-            input.startsWith("[[", i) -> {
-                val end = input.indexOf("]]", i + 2)
-                if (end > i + 2) {
-                    builder.withStyle(
-                        SpanStyle(
-                            color = accentColor,
-                            fontWeight = FontWeight.SemiBold,
-                            textDecoration = TextDecoration.Underline,
-                        ),
-                    ) {
-                        append(input.substring(i + 2, end))
-                    }
-                    i = end + 2
-                } else {
-                    builder.append(input[i])
-                    i++
-                }
-            }
-
-            // Markdown link [label](url) -> render clickable styled link opening in-app browser
-            input[i] == '[' -> {
-                val closeBracket = input.indexOf(']', i + 1)
-                if (closeBracket > i + 1 && closeBracket + 1 < n && input[closeBracket + 1] == '(') {
-                    val closeParen = input.indexOf(')', closeBracket + 2)
-                    if (closeParen > closeBracket + 2) {
-                        val label = input.substring(i + 1, closeBracket)
-                        val url = input.substring(closeBracket + 2, closeParen).trim()
-                        val linkStyle = SpanStyle(
-                            color = accentColor,
-                            fontWeight = FontWeight.Medium,
-                            textDecoration = TextDecoration.Underline,
-                        )
-                        if (onOpenUrl != null && (url.startsWith("https://", true) || url.startsWith("http://", true))) {
-                            builder.withLink(
-                                LinkAnnotation.Clickable(
-                                    tag = url,
-                                    styles = TextLinkStyles(style = linkStyle),
-                                    linkInteractionListener = { onOpenUrl(url) },
-                                ),
-                            ) {
-                                append(label)
-                            }
-                        } else {
-                            builder.withStyle(linkStyle) {
-                                append(label)
-                            }
-                        }
-                        i = closeParen + 1
-                    } else {
-                        builder.append(input[i])
-                        i++
-                    }
-                } else {
-                    builder.append(input[i])
-                    i++
-                }
-            }
-
-            // Bare http:// or https:// URL -> clickable in-app browser link
-            input.startsWith("https://", i) || input.startsWith("http://", i) -> {
-                var end = i + 7
-                while (end < n && !input[end].isWhitespace() && input[end] !in charArrayOf(')', ']', '>', '"', '\'')) {
-                    end++
-                }
-                val url = input.substring(i, end).trimEnd('.', ',', ';')
-                val linkStyle = SpanStyle(
-                    color = accentColor,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = TextDecoration.Underline,
-                )
-                if (onOpenUrl != null) {
-                    builder.withLink(
-                        LinkAnnotation.Clickable(
-                            tag = url,
-                            styles = TextLinkStyles(style = linkStyle),
-                            linkInteractionListener = { onOpenUrl(url) },
-                        ),
-                    ) {
-                        append(url)
-                    }
-                } else {
-                    builder.withStyle(linkStyle) {
-                        append(url)
-                    }
-                }
-                i += url.length
-            }
-
-            // `inline code` — clean monospace accent style with NO ugly background highlight box
-            input[i] == '`' -> {
-                val end = input.indexOf('`', i + 1)
-                if (end > i + 1) {
-                    val codeContent = input.substring(i + 1, end)
-                    builder.withStyle(
-                        SpanStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 0.92.em,
-                            color = accentColor,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                    ) {
-                        append(codeContent)
-                    }
-                    i = end + 1
-                } else {
-                    i++
-                }
-            }
-
-            // *italic*
-            input[i] == '*' && i + 1 < n && !input[i + 1].isWhitespace() -> {
-                val end = findClosingSingleMarker(input, i + 1, '*')
-                if (end > i + 1) {
-                    builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                        appendInlineMarkdown(this, input.substring(i + 1, end), accentColor, mutedColor)
-                    }
-                    i = end + 1
-                } else {
-                    builder.append(input[i])
-                    i++
-                }
-            }
-
-            // _italic_ (only on word boundaries so snake_case terms are untouched)
-            input[i] == '_' &&
-                (i == 0 || !input[i - 1].isLetterOrDigit()) &&
-                i + 1 < n &&
-                !input[i + 1].isWhitespace() -> {
-                val end = findClosingSingleMarker(input, i + 1, '_')
-                if (end > i + 1 && (end + 1 >= n || !input[end + 1].isLetterOrDigit())) {
-                    builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                        appendInlineMarkdown(this, input.substring(i + 1, end), accentColor, mutedColor)
-                    }
-                    i = end + 1
-                } else {
-                    builder.append(input[i])
-                    i++
-                }
-            }
-
-            // vedic:scripture:ref URN — clean inline accent reference, NO blocky background box
-            input.startsWith("vedic:", i) -> {
-                var end = i + 6
-                while (end < n && !input[end].isWhitespace() && input[end] !in charArrayOf(',', ')', ']', ';', '"', '\'')) {
-                    end++
-                }
-                val rawUrn = input.substring(i, end).trimEnd('.')
-                builder.withStyle(
-                    SpanStyle(
-                        color = accentColor,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                ) {
-                    append(formatCompactUrnLabel(rawUrn))
-                }
-                i = i + rawUrn.length
-            }
-
-            // #tag highlight (when at start or preceded by whitespace)
-            input[i] == '#' && (i == 0 || input[i - 1].isWhitespace()) && i + 1 < n && input[i + 1].isLetterOrDigit() -> {
-                var end = i + 1
-                while (end < n && (input[end].isLetterOrDigit() || input[end] == '_' || input[end] == '-')) {
-                    end++
-                }
-                builder.withStyle(
-                    SpanStyle(
-                        color = accentColor,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                ) {
-                    append(input.substring(i, end))
-                }
-                i = end
-            }
-
-            else -> {
-                builder.append(input[i])
-                i++
-            }
+    while (i < input.length) {
+        val next = consumeDelimitedSpan(builder, input, i, accentColor, mutedColor)
+            ?: consumeReferenceToken(builder, input, i, accentColor, onOpenUrl)
+            ?: consumeEmphasisOrCode(builder, input, i, accentColor, mutedColor)
+        if (next != null) {
+            i = next
+        } else {
+            builder.append(input[i])
+            i++
         }
     }
+}
+
+private fun consumeDelimitedSpan(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    accentColor: Color,
+    mutedColor: Color,
+): Int? {
+    val n = input.length
+    if (input[i] == '\\' && i + 1 < n && input[i + 1] in charArrayOf('*', '_', '`', '~', '[', ']', '\\')) {
+        builder.append(input[i + 1])
+        return i + 2
+    }
+    return when {
+        input.startsWith("***", i) -> consumeWrapped(builder, input, i, "***", "***", SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic), accentColor, mutedColor)
+        input.startsWith("**", i) -> consumeWrapped(builder, input, i, "**", "**", SpanStyle(fontWeight = FontWeight.Bold), accentColor, mutedColor)
+        input.startsWith("__", i) && (i == 0 || !input[i - 1].isLetterOrDigit()) ->
+            consumeWrappedOrLiteral(builder, input, i, "__", SpanStyle(fontWeight = FontWeight.Bold), accentColor, mutedColor)
+        input.startsWith("~~", i) ->
+            consumeWrapped(builder, input, i, "~~", "~~", SpanStyle(textDecoration = TextDecoration.LineThrough, color = mutedColor), accentColor, mutedColor)
+        input.startsWith("<u>", i, ignoreCase = true) ->
+            consumeWrapped(builder, input, i, "<u>", "</u>", SpanStyle(textDecoration = TextDecoration.Underline), accentColor, mutedColor, ignoreCase = true)
+        input.startsWith("[[", i) -> consumeWikiLink(builder, input, i, accentColor)
+        else -> null
+    }
+}
+
+private fun consumeWrapped(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    open: String,
+    close: String,
+    style: SpanStyle,
+    accentColor: Color,
+    mutedColor: Color,
+    ignoreCase: Boolean = false,
+): Int {
+    val end = input.indexOf(close, i + open.length, ignoreCase = ignoreCase)
+    if (end <= i + open.length) return i + open.length
+    builder.withStyle(style) {
+        appendInlineMarkdown(this, input.substring(i + open.length, end), accentColor, mutedColor)
+    }
+    return end + close.length
+}
+
+private fun consumeWrappedOrLiteral(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    marker: String,
+    style: SpanStyle,
+    accentColor: Color,
+    mutedColor: Color,
+): Int {
+    val end = input.indexOf(marker, i + marker.length)
+    if (end <= i + marker.length) {
+        builder.append(marker)
+        return i + marker.length
+    }
+    builder.withStyle(style) {
+        appendInlineMarkdown(this, input.substring(i + marker.length, end), accentColor, mutedColor)
+    }
+    return end + marker.length
+}
+
+private fun consumeWikiLink(builder: AnnotatedString.Builder, input: String, i: Int, accentColor: Color): Int? {
+    val end = input.indexOf("]]", i + 2)
+    if (end <= i + 2) return null
+    builder.withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)) {
+        append(input.substring(i + 2, end))
+    }
+    return end + 2
+}
+
+private fun consumeReferenceToken(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    accentColor: Color,
+    onOpenUrl: ((String) -> Unit)?,
+): Int? {
+    val n = input.length
+    return when {
+        input[i] == '[' -> consumeMarkdownLink(builder, input, i, accentColor, onOpenUrl)
+        input.startsWith("https://", i) || input.startsWith("http://", i) -> consumeBareUrl(builder, input, i, accentColor, onOpenUrl)
+        input.startsWith("vedic:", i) -> consumeVedicUrn(builder, input, i, accentColor)
+        input[i] == '#' && (i == 0 || input[i - 1].isWhitespace()) && i + 1 < n && input[i + 1].isLetterOrDigit() ->
+            consumeHashtag(builder, input, i, accentColor)
+        else -> null
+    }
+}
+
+private fun consumeMarkdownLink(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    accentColor: Color,
+    onOpenUrl: ((String) -> Unit)?,
+): Int? {
+    val closeBracket = input.indexOf(']', i + 1)
+    if (closeBracket <= i + 1 || closeBracket + 1 >= input.length || input[closeBracket + 1] != '(') return null
+    val closeParen = input.indexOf(')', closeBracket + 2)
+    if (closeParen <= closeBracket + 2) return null
+    val label = input.substring(i + 1, closeBracket)
+    val url = input.substring(closeBracket + 2, closeParen).trim()
+    appendLinkText(builder, label, url, accentColor, onOpenUrl, allowHttp = url.startsWith("https://", true) || url.startsWith("http://", true))
+    return closeParen + 1
+}
+
+private fun consumeBareUrl(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    accentColor: Color,
+    onOpenUrl: ((String) -> Unit)?,
+): Int {
+    var end = i + 7
+    while (end < input.length && !input[end].isWhitespace() && input[end] !in charArrayOf(')', ']', '>', '"', '\'')) {
+        end++
+    }
+    val url = input.substring(i, end).trimEnd('.', ',', ';')
+    appendLinkText(builder, url, url, accentColor, onOpenUrl, allowHttp = true)
+    return i + url.length
+}
+
+private fun appendLinkText(
+    builder: AnnotatedString.Builder,
+    label: String,
+    url: String,
+    accentColor: Color,
+    onOpenUrl: ((String) -> Unit)?,
+    allowHttp: Boolean,
+) {
+    val linkStyle = SpanStyle(color = accentColor, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)
+    if (onOpenUrl != null && allowHttp) {
+        builder.withLink(
+            LinkAnnotation.Clickable(
+                tag = url,
+                styles = TextLinkStyles(style = linkStyle),
+                linkInteractionListener = { onOpenUrl(url) },
+            ),
+        ) { append(label) }
+    } else {
+        builder.withStyle(linkStyle) { append(label) }
+    }
+}
+
+private fun consumeVedicUrn(builder: AnnotatedString.Builder, input: String, i: Int, accentColor: Color): Int {
+    var end = i + 6
+    while (end < input.length && !input[end].isWhitespace() && input[end] !in charArrayOf(',', ')', ']', ';', '"', '\'')) {
+        end++
+    }
+    val rawUrn = input.substring(i, end).trimEnd('.')
+    builder.withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.SemiBold)) {
+        append(formatCompactUrnLabel(rawUrn))
+    }
+    return i + rawUrn.length
+}
+
+private fun consumeHashtag(builder: AnnotatedString.Builder, input: String, i: Int, accentColor: Color): Int {
+    var end = i + 1
+    while (end < input.length && (input[end].isLetterOrDigit() || input[end] == '_' || input[end] == '-')) {
+        end++
+    }
+    builder.withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Medium)) {
+        append(input.substring(i, end))
+    }
+    return end
+}
+
+private fun consumeEmphasisOrCode(
+    builder: AnnotatedString.Builder,
+    input: String,
+    i: Int,
+    accentColor: Color,
+    mutedColor: Color,
+): Int? {
+    val n = input.length
+    if (input[i] == '`') {
+        val end = input.indexOf('`', i + 1)
+        if (end <= i + 1) return i + 1
+        builder.withStyle(SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.92.em, color = accentColor, fontWeight = FontWeight.Medium)) {
+            append(input.substring(i + 1, end))
+        }
+        return end + 1
+    }
+    if (input[i] == '*' && i + 1 < n && !input[i + 1].isWhitespace()) {
+        val end = findClosingSingleMarker(input, i + 1, '*')
+        if (end > i + 1) {
+            builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                appendInlineMarkdown(this, input.substring(i + 1, end), accentColor, mutedColor)
+            }
+            return end + 1
+        }
+    }
+    if (canStartUnderscoreItalic(input, i)) {
+        val end = findClosingSingleMarker(input, i + 1, '_')
+        if (end > i + 1 && (end + 1 >= n || !input[end + 1].isLetterOrDigit())) {
+            builder.withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                appendInlineMarkdown(this, input.substring(i + 1, end), accentColor, mutedColor)
+            }
+            return end + 1
+        }
+    }
+    return null
+}
+
+private fun canStartUnderscoreItalic(input: String, index: Int): Boolean {
+    if (input[index] != '_' || index + 1 >= input.length) return false
+    val validLeft = index == 0 || !input[index - 1].isLetterOrDigit()
+    return validLeft && !input[index + 1].isWhitespace()
 }
 
 private fun findClosingSingleMarker(input: String, start: Int, marker: Char): Int {

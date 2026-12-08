@@ -84,7 +84,6 @@ fun SettingsCategoryRouteScreen(
     appMetadata: SettingsAppMetadata,
     onBack: () -> Unit,
     onOpenCategory: (SettingsCategory) -> Unit,
-    onOpenOssLicenses: () -> Unit,
     onOpenAiWorkspace: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenChangelog: () -> Unit = {},

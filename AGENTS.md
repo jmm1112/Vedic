@@ -12,9 +12,9 @@ This is the canonical entry point for all AI coding agents and human engineers w
 | **Package / Application ID** | `com.vedic.app` (debug suffix `.debug`, `app/build.gradle.kts`) |
 | **Version** | `0.2.0-alpha` (`versionCode = 2`, `app/build.gradle.kts`) |
 | **Target Platform** | Native Android (Kotlin + Jetpack Compose) |
-| **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 37.1` · `buildToolsVersion = "37.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
-| **Current Status** | Phases 1–13 implemented and verified (`docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |
-| **Primary Technologies** | Kotlin `2.4.21`, AGP `9.5.3`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, KSP `2.3.12`, Room `2.8.5`, DataStore `1.3.0` + Tink `1.24.0`, Media3 `1.11.1`, Coil `3.6.3`, Glance `1.2.0`, LiteRT-LM `0.18.0`, Backdrop `2.0.1`, Haze `2.1.0` |
+| **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 36` · `buildToolsVersion = "36.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
+| **Current Status** | Phases 1–14 implemented and release-verified (`docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |
+| **Primary Technologies** | Kotlin `2.4.21`, AGP `9.1.1`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, KSP `2.3.12`, Room `2.8.5`, DataStore `1.3.0` + Tink `1.24.0`, Media3 `1.11.1`, Coil `3.6.3`, Glance `1.2.0`, LiteRT-LM `0.18.0`, Backdrop `2.0.1`, Haze `2.1.0` |
 
 ---
 
@@ -24,7 +24,7 @@ This is the canonical entry point for all AI coding agents and human engineers w
 
 - **Target Users:** Everyday readers, Sanskrit learners, serious researchers, and Odia/Hindi/English multilingual readers seeking authentic texts with clear provenance.
 - **Implemented Today (Phases 1–14 / `v0.2.0-alpha`):**
-  - Bundled *Bhagavad Gita* corpus (`701` passages, `1,402` PD translations, `13` classical Sanskrit commentators + Sivananda) + automatic idempotent offline bootstrap (`BundledCorpusBootstrapper`) of all `7` bundled `.vpack` scriptures (`63,379` passages) from `assets/packs/`.
+  - Bundled *Bhagavad Gita* corpus (`701` passages, `1,402` PD translations, `13` classical Sanskrit commentators + Sivananda) + automatic idempotent offline bootstrap (`BundledCorpusBootstrapper` `v7.0.0`) of all `41` bundled `.vpack` scriptures (`143,997` passages) from `assets/packs/`.
   - Universal metadata-driven Scripture & Section Overview (`ScriptureHierarchyProfile` across `Kanda/Sarga/Shloka`, `Parva/Adhyaya/Shloka`, `Mandala/Sukta/Mantra`, `Skandha/Adhyaya/Shloka`, `Pada/Sutra`, `Sthana/Adhyaya/Shloka`, `Kanda/Doha/Chaupai`, `Chapter/Verse`), universal Om Hero Card (`ॐ` + Odia mandala), permanent vertical List View in Library, 13-mode Reader with real multi-layered explanations (`ScriptureExplanationResolver`) and dynamic **Language & Script Support** (`LanguageCoverageResolver`), FTS5/FTS4 unified search (`SearchRoute`), 11-script Indic transliterator, and 7-way independent language preferences.
   - Vedic Knowledge Hub PKM (`13` sections including Bookmarks, Highlights, Saved Words, Scripture Refs, Collections, Archive, Graph, Trash), upgraded Markdown editor (undo/redo, formatting toolbar, rich anchors), and centralized `Settings → Backup & Data Management` (granular JSON/Markdown/HTML/Bookmarks/Highlights/Study/opt-in AI exports, non-mutating backup verification, storage breakdown, AES-256-GCM encrypted `.vedicbackup`).
   - Dedicated `Study` top-level tab (Sanskrit word/sandhi breakdown, SM-2 flashcards, structured reading plans) + bidirectional Reader <-> Notes <-> Study <-> AI handoffs (`PendingAiLaunchContext`).
@@ -77,7 +77,7 @@ Before reporting a task complete, update **only the relevant** documents:
 
 Authoritative version definitions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml), [`gradle/wrapper/gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties), and [`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`](build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt).
 
-- **Build & Language:** Gradle `9.9.0`, AGP `9.5.3` (built-in Kotlin; never apply `org.jetbrains.kotlin.android`), Kotlin `2.4.21`, KSP `2.3.12`, JDK `17`/`21` (`JavaVersion.VERSION_17` bytecode target, CI uses Temurin JDK 21).
+- **Build & Language:** Gradle `9.3.1`, AGP `9.1.1` (built-in Kotlin; never apply `org.jetbrains.kotlin.android`), Kotlin `2.4.21`, KSP `2.3.12`, JDK `17`/`21` (`JavaVersion.VERSION_17` bytecode target, CI uses Temurin JDK 21).
 - **UI & Design:** Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Material 3 Adaptive `1.3.0`, Navigation 3 `1.2.1`, Liquid Glass `io.github.kyant0:backdrop:2.0.1` + `kyant0:shapes:1.2.1`, Frosted Glass `dev.chrisbanes.haze:haze-*:2.1.0`, Coil `3.6.3`, Glance `1.2.0`.
 - **Architecture & Data:** Hilt `2.60.1`, Room `2.8.5` (with FTS5/FTS4), DataStore `1.3.0` + `datastore-tink` + `tink-android:1.24.0`, WorkManager `2.12.0`, Paging `3.5.3`, Biometric `1.4.0`.
 - **Networking, Audio & AI:** OkHttp `5.5.1`, Retrofit `3.0.0`, Kotlinx Serialization `1.13.0`, Media3 `1.11.1`, LiteRT-LM `0.18.0`.

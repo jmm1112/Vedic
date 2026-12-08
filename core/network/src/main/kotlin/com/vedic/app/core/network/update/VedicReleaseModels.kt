@@ -79,66 +79,21 @@ fun parseReleaseNotes(markdown: String): ReleaseNotes {
     val fixedItems = mutableListOf<NoteText>()
 
     var currentTitle: String? = null
-    var currentItems = mutableListOf<NoteText>()
+    val currentItems = mutableListOf<NoteText>()
 
     fun flushSection() {
         if (currentItems.isEmpty()) return
-        val lowerTitle = currentTitle?.lowercase().orEmpty()
-        val sectionCategory = when {
-            lowerTitle.contains("fix") ||
-                lowerTitle.contains("bug") ||
-                lowerTitle.contains("repair") ||
-                lowerTitle.contains("issue") -> "Fixed"
-            lowerTitle.contains("modify") ||
-                lowerTitle.contains("modified") ||
-                lowerTitle.contains("improve") ||
-                lowerTitle.contains("changed") ||
-                lowerTitle.contains("change") ||
-                lowerTitle.contains("refine") ||
-                lowerTitle.contains("ui") ||
-                lowerTitle.contains("design") ||
-                lowerTitle.contains("update") ||
-                lowerTitle.contains("perf") ||
-                lowerTitle.contains("optimi") -> "Improved"
-            else -> "New"
-        }
-
+        val category = classifySectionTitle(currentTitle)
         currentItems.forEach { item ->
-            val plain = item.plainText().trim().lowercase()
-            when {
-                plain.startsWith("[fix") || plain.startsWith("fix:") || plain.startsWith("fixed:") || plain.startsWith("bug:") ->
-                    fixedItems += item
-                plain.startsWith("[modify") || plain.startsWith("modify:") || plain.startsWith("modified:") ||
-                    plain.startsWith("[improve") || plain.startsWith("improve:") || plain.startsWith("improved:") ->
-                    improvedItems += item
-                plain.startsWith("[new") || plain.startsWith("new:") || plain.startsWith("feature:") ||
-                    plain.startsWith("add:") || plain.startsWith("added:") ->
-                    newItems += item
-                sectionCategory == "Fixed" -> {
-                    if (plain.contains("optimi") || plain.contains("perf") || plain.contains("speed") || plain.contains("memory")) {
-                        improvedItems += item
-                    } else {
-                        fixedItems += item
-                    }
-                }
-                sectionCategory == "Improved" -> {
-                    if (plain.contains("fix") || plain.contains("bug") || plain.contains("crash") || plain.contains("resolved")) {
-                        fixedItems += item
-                    } else {
-                        improvedItems += item
-                    }
-                }
-                else -> newItems += item
-            }
+            classifyReleaseNoteBullet(item, category, newItems, improvedItems, fixedItems)
         }
-        currentItems = mutableListOf()
+        currentItems.clear()
     }
 
     markdown.replace("\r\n", "\n").lineSequence().map { it.trim() }.forEach { line ->
         val heading = HEADING_PATTERN.find(line)
         when {
-            line.isEmpty() || RULE_PATTERN.matches(line) -> Unit
-            line.lowercase().startsWith("release date:") -> Unit
+            line.isEmpty() || RULE_PATTERN.matches(line) || line.lowercase().startsWith("release date:") -> Unit
             heading != null && heading.groupValues[1].length == 1 -> Unit
             heading != null -> {
                 flushSection()
@@ -166,6 +121,50 @@ fun parseReleaseNotes(markdown: String): ReleaseNotes {
     return ReleaseNotes(intro = intro, sections = sections)
 }
 
+private val FIXED_SECTION_KEYWORDS = listOf("fix", "bug", "repair", "issue")
+private val IMPROVED_SECTION_KEYWORDS = listOf(
+    "modify", "modified", "improve", "changed", "change",
+    "refine", "ui", "design", "update", "perf", "optimi",
+)
+private val PERF_KEYWORDS = listOf("optimi", "perf", "speed", "memory")
+private val BUG_KEYWORDS = listOf("fix", "bug", "crash", "resolved")
+private val FIXED_BULLET_PREFIXES = listOf("[fix", "fix:", "fixed:", "bug:")
+private val IMPROVED_BULLET_PREFIXES = listOf(
+    "[modify", "modify:", "modified:", "[improve", "improve:", "improved:",
+)
+private val NEW_BULLET_PREFIXES = listOf("[new", "new:", "feature:", "add:", "added:")
+
+private fun classifySectionTitle(title: String?): String {
+    val lower = title?.lowercase().orEmpty()
+    return when {
+        FIXED_SECTION_KEYWORDS.any { lower.contains(it) } -> "Fixed"
+        IMPROVED_SECTION_KEYWORDS.any { lower.contains(it) } -> "Improved"
+        else -> "New"
+    }
+}
+
+private fun classifyReleaseNoteBullet(
+    item: NoteText,
+    sectionCategory: String,
+    newItems: MutableList<NoteText>,
+    improvedItems: MutableList<NoteText>,
+    fixedItems: MutableList<NoteText>,
+) {
+    val plain = item.plainText().trim().lowercase()
+    when {
+        FIXED_BULLET_PREFIXES.any { plain.startsWith(it) } -> fixedItems += item
+        IMPROVED_BULLET_PREFIXES.any { plain.startsWith(it) } -> improvedItems += item
+        NEW_BULLET_PREFIXES.any { plain.startsWith(it) } -> newItems += item
+        sectionCategory == "Fixed" -> {
+            if (PERF_KEYWORDS.any { plain.contains(it) }) improvedItems += item else fixedItems += item
+        }
+        sectionCategory == "Improved" -> {
+            if (BUG_KEYWORDS.any { plain.contains(it) }) fixedItems += item else improvedItems += item
+        }
+        else -> newItems += item
+    }
+}
+
 internal fun parseInlineNoteText(text: String): NoteText {
     val spans = mutableListOf<NoteSpan>()
     var cursor = 0
@@ -173,7 +172,12 @@ internal fun parseInlineNoteText(text: String): NoteText {
         if (match.range.first > cursor) {
             spans += NoteSpan.Plain(text.substring(cursor, match.range.first))
         }
-        val (bold, label, url, issue, user, bare) = match.destructured
+        val bold = match.groupValues[1]
+        val label = match.groupValues[2]
+        val url = match.groupValues[3]
+        val issue = match.groupValues[4]
+        val user = match.groupValues[5]
+        val bare = match.groupValues[6]
         spans += when {
             bold.isNotEmpty() -> NoteSpan.Strong(bold)
             label.isNotEmpty() -> {

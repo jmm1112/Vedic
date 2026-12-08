@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "chandogya-upanishad",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:55:02Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "chandogya-upanishad",
+      "editionId": "chandogya-upanishad-core",
+      "verseCount": 119,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-chandogya",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%9B%E0%A4%BE%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%8B%E0%A4%97%E0%A5%8D%E0%A4%AF%E0%A5%8B%E0%A4%AA%E0%A4%A8%E0%A4%BF%E0%A4%B7%E0%A4%A4%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/chandogya-upanishad.vpack",
+    "sqliteSha256": "581525b2d2af0c432a3694a9e62158549e4d835163defc933566ba8f69f6177b",
+    "sqliteBytes": 29298
+  }
+}

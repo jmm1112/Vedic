@@ -1,0 +1,6 @@
+v0.2.0-alpha · 1st Release APK (versionCode 2):
+• 41 offline verified scripture packs (143,997 passages incl. Odia Bhagabata, Upanishads, Vedas & Hanuman Chalisa)
+• Streaming 500-verse pack importer & WAL SQLite DB for zero-OOM offline indexing
+• Universal 3-tier Word Meaning, Sanskrit Academy tab & Keep-style Notes vault
+• User-configured AI (NVIDIA NIM, BYOK Cloud, Ollama, LiteRT-LM), multi-tab browser & GitHub Releases updater
+• Aether Prism, Vedic Silk & Himalayan Mist themes

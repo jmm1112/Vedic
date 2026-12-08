@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "brihat-parashara-hora-shastra",
+  "version": "1.0.0",
+  "builtAtUtc": "2026-12-08T13:55:02Z",
+  "roomCorpusVersion": 1,
+  "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
+  "scriptures": [
+    {
+      "scriptureId": "brihat-parashara-hora-shastra",
+      "editionId": "brihat-parashara-hora-shastra-core",
+      "verseCount": 3995,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "sa-wikisource-bphs",
+      "repositoryUrl": "https://sa.wikisource.org/wiki/%E0%A4%AC%E0%A5%83%E0%A4%B9%E0%A4%A4%E0%A5%8D%E0%A4%AA%E0%A4%BE%E0%A4%B0%E0%A4%BE%E0%A4%B6%E0%A4%B0%E0%A4%B9%E0%A5%8B%E0%A4%B0%E0%A4%BE%E0%A4%B6%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%AE%E0%A5%8D",
+      "commitHash": null,
+      "licenseId": "cc-by-sa-4.0"
+    }
+  ],
+  "artifacts": {
+    "sqliteAssetPath": "packs/brihat-parashara-hora-shastra.vpack",
+    "sqliteSha256": "d6bca0a1e26a367b201091b8f60af59f3285e3b421b071f7e467a802d6ba4d1d",
+    "sqliteBytes": 868634
+  }
+}

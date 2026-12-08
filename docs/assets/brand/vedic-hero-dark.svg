@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Vedic — Ancient Wisdom. Modern Understanding.">
+  <defs>
+    <linearGradient id="bg-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161210"/>
+      <stop offset="100%" stop-color="#241B15"/>
+    </linearGradient>
+    <radialGradient id="glow-dark" cx="86%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#C85A17" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#C85A17" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip-dark">
+      <rect x="2" y="2" width="1196" height="316" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip-dark)">
+    <rect x="2" y="2" width="1196" height="316" rx="34" fill="url(#bg-dark)"/>
+    <rect x="2" y="2" width="1196" height="316" rx="34" fill="url(#glow-dark)"/>
+
+    <!-- Subtle Odia sacred geometry mandala motif -->
+    <g transform="translate(1030, 160)" fill="none" stroke="#FF9E6B" stroke-opacity="0.10" stroke-width="2">
+      <circle r="48"/>
+      <circle r="86" stroke-dasharray="6 6"/>
+      <circle r="126"/>
+      <circle r="168" stroke-dasharray="10 8"/>
+      <circle r="212"/>
+      <polygon points="0,-118 83,-83 118,0 83,83 0,118 -83,83 -118,0 -83,-83"/>
+      <polygon points="0,-118 83,83 -83,83" stroke-opacity="0.06"/>
+      <polygon points="0,118 83,-83 -83,-83" stroke-opacity="0.06"/>
+    </g>
+
+    <!-- Expressive tinted card border -->
+    <rect x="2" y="2" width="1196" height="316" rx="34" fill="none" stroke="#46372D" stroke-width="2"/>
+
+    <!-- Official Vedic Default App Icon -->
+    
+  <g transform="translate(56, 92) scale(1.26)">
+    <rect x="0" y="0" width="108" height="108" rx="28" fill="#AC4A12"/>
+    <rect x="1.5" y="1.5" width="105" height="105" rx="26.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+    <path fill="#FFFFFF" d="M54,22 C63,34 66,44 54,56 C42,44 45,34 54,22 Z"/>
+    <path fill="#FFE5D0" d="M54,56 C67,48 76,52 78,62 C68,68 59,64 54,56 Z"/>
+    <path fill="#FFE5D0" d="M54,56 C41,48 32,52 30,62 C40,68 49,64 54,56 Z"/>
+    <path fill="#FFFFFF" d="M34,70 Q54,82 74,70 Q54,76 34,70 Z"/>
+  </g>
+
+
+    <!-- Typography -->
+    <text x="234" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#F6EDE6" letter-spacing="-1.2">Vedic</text>
+    <rect x="406" y="101" width="154" height="32" rx="16" fill="#5B2708" stroke="#46372D" stroke-width="1"/>
+    <text x="483" y="122" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFDBCA" text-anchor="middle">v0.2.0-alpha · 1st APK</text>
+
+    <text x="234" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="#CBB8AA">Ancient Wisdom. Modern Understanding.</text>
+
+    <!-- M3 Expressive Pill Feature Chips -->
+    <g transform="translate(234, 212)">
+      <rect x="0" y="0" width="234" height="38" rx="19" fill="#5B2708"/>
+      <text x="117" y="24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFDBCA" text-anchor="middle">41 Editions · 143,997 Verses</text>
+
+      <rect x="246" y="0" width="198" height="38" rx="19" fill="#183C32"/>
+      <text x="345" y="24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#90DEC7" text-anchor="middle">Aether Prism · Compose M3E</text>
+
+      <rect x="456" y="0" width="186" height="38" rx="19" fill="#422E07"/>
+      <text x="549" y="24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F7D996" text-anchor="middle">11 Indic Scripts + Odia</text>
+
+      <rect x="654" y="0" width="206" height="38" rx="19" fill="#251E19" stroke="#46372D" stroke-width="1"/>
+      <text x="757" y="24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F6EDE6" text-anchor="middle">Offline-First · Zero Trackers</text>
+    </g>
+  </g>
+</svg>

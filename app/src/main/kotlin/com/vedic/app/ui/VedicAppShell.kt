@@ -130,11 +130,11 @@ private val topLevelTabSpecs = listOf(
 @Composable
 fun VedicAppShell(
     navigator: VedicNavigator,
+    modifier: Modifier = Modifier,
     onSaveWebPageToNote: (title: String, url: String, excerpt: String, onSaved: (String) -> Unit) -> Unit = { _, _, _, onSaved -> onSaved("") },
     availableStartupUpdate: VedicAppRelease? = null,
     onDismissStartupUpdate: () -> Unit = {},
     onSkipStartupUpdate: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val themeConfig = LocalVedicThemeConfig.current
     val effectiveStyle = LocalVedicEffectiveDesignStyle.current
@@ -386,7 +386,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -396,7 +395,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -406,7 +404,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -416,7 +413,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -426,7 +422,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -436,7 +431,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -446,7 +440,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -456,7 +449,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -466,7 +458,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -476,7 +467,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -486,7 +476,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                         )
                     }
@@ -496,7 +485,6 @@ fun VedicAppShell(
                             appMetadata = appMetadata,
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
-                            onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                             onOpenChangelog = { navigator.navigateTo(SettingsChangelogRoute) },
                             onOpenUpdater = { navigator.navigateTo(SettingsUpdateRoute) },
