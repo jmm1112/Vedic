@@ -1,8 +1,16 @@
 package com.vedic.app.feature.notes
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +19,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
@@ -36,29 +49,41 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,8 +97,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
 import com.vedic.app.core.model.AnchorStatus
 import com.vedic.app.core.model.PassageUrnResolver
 import com.vedic.app.core.ui.VedicEmptyState
@@ -94,6 +122,7 @@ import com.vedic.app.data.notes.NoteModel
 @Composable
 fun NotesHomeRouteScreen(
     onOpenNoteEditor: (noteId: String?) -> Unit,
+    onOpenNewChecklist: () -> Unit = { onOpenNoteEditor(null) },
     onOpenVerseInReader: (scriptureId: String, passageUrn: String) -> Unit,
     onOpenSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -102,6 +131,7 @@ fun NotesHomeRouteScreen(
     viewModel: NotesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val inlineAiState by viewModel.inlineAiState.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var showCreateNotebookDialog by remember { mutableStateOf(false) }
@@ -110,6 +140,19 @@ fun NotesHomeRouteScreen(
     var colorPickerTargetNote by remember { mutableStateOf<NoteModel?>(null) }
     var showBatchColorPicker by remember { mutableStateOf(false) }
     var showColorFilterPicker by remember { mutableStateOf(false) }
+    var showFilterDropdown by remember { mutableStateOf(false) }
+    var isSpeedDialExpanded by remember { mutableStateOf(false) }
+
+    val showCreateFab = !uiState.isSelectionMode && uiState.activeSection in setOf(
+        NotesTabSection.NOTES,
+        NotesTabSection.FAVORITES,
+        NotesTabSection.RECENT,
+        NotesTabSection.AI_ASSISTED,
+    )
+
+    BackHandler(enabled = isSpeedDialExpanded) {
+        isSpeedDialExpanded = false
+    }
 
     BackHandler(enabled = uiState.isSelectionMode) {
         viewModel.clearSelection()
@@ -118,6 +161,7 @@ fun NotesHomeRouteScreen(
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             if (uiState.isSelectionMode) {
                 TopAppBar(
@@ -200,40 +244,6 @@ fun NotesHomeRouteScreen(
                 )
             }
         },
-        floatingActionButton = {
-            if (!uiState.isSelectionMode && uiState.activeSection in setOf(
-                    NotesTabSection.NOTES,
-                    NotesTabSection.FAVORITES,
-                    NotesTabSection.RECENT,
-                    NotesTabSection.AI_ASSISTED,
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(bottom = LocalVedicFloatingNavBottomPadding.current),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SmallFloatingActionButton(
-                        onClick = {
-                            viewModel.createQuickChecklistNote { newId ->
-                                onOpenNoteEditor(newId)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.testTag("notes_create_checklist_fab"),
-                    ) {
-                        Icon(Icons.Outlined.CheckBox, contentDescription = "New checklist")
-                    }
-                    FloatingActionButton(
-                        onClick = { onOpenNoteEditor(null) },
-                        modifier = Modifier.testTag("notes_create_fab"),
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Create Note")
-                    }
-                }
-            }
-        },
     ) { padding ->
         if (uiState.isLoading) {
             VedicLoadingState("Opening Vedic Notes…", Modifier.padding(padding))
@@ -241,6 +251,12 @@ fun NotesHomeRouteScreen(
         }
 
         val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
+        val isDockedNavBar = LocalVedicNavBarIsDocked.current
+        val systemNavBarBottom = if (isDockedNavBar) {
+            0.dp
+        } else {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -255,20 +271,313 @@ fun NotesHomeRouteScreen(
                     start = 14.dp,
                     top = 4.dp,
                     end = 14.dp,
-                    bottom = 84.dp + floatingBottomPadding,
+                    bottom = 84.dp + systemNavBarBottom + floatingBottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Google Keep-style rounded search pill with inline Grid/List toggle & Color filter
+                // Google Keep-style rounded search pill + Library-style Advanced Filter & Sort Popup
                 item(key = "keep_search_pill") {
-                    KeepSearchPillBar(
-                        query = uiState.searchQuery,
-                        onQueryChange = viewModel::setSearchQuery,
-                        isGridView = uiState.isGridView,
-                        onToggleGridView = viewModel::toggleViewLayout,
-                        activeColorFilter = uiState.colorFilterToken,
-                        onOpenColorFilter = { showColorFilterPicker = true },
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        KeepSearchPillBar(
+                            query = uiState.searchQuery,
+                            onQueryChange = viewModel::setSearchQuery,
+                            isGridView = uiState.isGridView,
+                            onToggleGridView = viewModel::toggleViewLayout,
+                            activeColorFilter = uiState.colorFilterToken,
+                            onOpenColorFilter = { showColorFilterPicker = true },
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        Box {
+                            BadgedBox(
+                                badge = {
+                                    if (uiState.activeFilterCount > 0) {
+                                        Badge {
+                                            Text("${uiState.activeFilterCount}")
+                                        }
+                                    }
+                                },
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { showFilterDropdown = true },
+                                    modifier = Modifier
+                                        .size(50.dp)
+                                        .testTag("notes_filter_popup_button"),
+                                    colors = if (uiState.activeFilterCount > 0) {
+                                        IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    } else {
+                                        IconButtonDefaults.filledTonalIconButtonColors()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Tune,
+                                        contentDescription = "Filter and sort notes",
+                                    )
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = showFilterDropdown,
+                                onDismissRequest = { showFilterDropdown = false },
+                                modifier = Modifier
+                                    .widthIn(min = 250.dp, max = 300.dp)
+                                    .testTag("notes_filter_dropdown_menu"),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Filter & Sort Notes",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    if (uiState.activeFilterCount > 0) {
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.clearAllFilters()
+                                                showFilterDropdown = false
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        ) {
+                                            Text("Reset all", style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+
+                                Text(
+                                    text = "SORT BY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                                NotesSortOrder.entries.forEach { order ->
+                                    val selected = uiState.sortOrder == order
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = order.label,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Sort,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        trailingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            viewModel.selectSortOrder(order)
+                                            showFilterDropdown = false
+                                        },
+                                    )
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                Text(
+                                    text = "CONTENT TYPE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                                NotesContentFilter.entries.forEach { cf ->
+                                    val selected = uiState.contentFilter == cf
+                                    val icon = when (cf) {
+                                        NotesContentFilter.ALL -> Icons.Outlined.FilterList
+                                        NotesContentFilter.CHECKLISTS -> Icons.Outlined.CheckBox
+                                        NotesContentFilter.WITH_IMAGES -> Icons.Outlined.Image
+                                        NotesContentFilter.SCRIPTURE_ANCHORED -> Icons.Outlined.MenuBook
+                                        NotesContentFilter.PINNED_ONLY -> Icons.Outlined.PushPin
+                                    }
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = cf.label,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        trailingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = "Selected",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            viewModel.selectContentFilter(cf)
+                                            showFilterDropdown = false
+                                        },
+                                    )
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = uiState.colorFilterToken?.let {
+                                                "Note Colour · ${KeepNoteColor.fromToken(it).label}"
+                                            } ?: "Filter by Note Colour…",
+                                            fontWeight = if (uiState.colorFilterToken != null) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (uiState.colorFilterToken != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Palette,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = if (uiState.colorFilterToken != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    onClick = {
+                                        showFilterDropdown = false
+                                        showColorFilterPicker = true
+                                    },
+                                )
+
+                                if (uiState.notebooks.isNotEmpty()) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                    Text(
+                                        text = "NOTEBOOK",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    )
+                                    uiState.notebooks.take(6).forEach { nb ->
+                                        val selected = uiState.selectedNotebookId == nb.id
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = nb.title,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Folder,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            },
+                                            trailingIcon = if (selected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Check,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                viewModel.selectNotebook(nb.id)
+                                                showFilterDropdown = false
+                                            },
+                                        )
+                                    }
+                                }
+
+                                if (uiState.tags.isNotEmpty()) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                    Text(
+                                        text = "LABELS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    )
+                                    uiState.tags.take(8).forEach { tag ->
+                                        val selected = uiState.selectedTag == tag.name
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = "#${tag.name}",
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Tag,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            },
+                                            trailingIcon = if (selected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Check,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                viewModel.selectTag(tag.name)
+                                                showFilterDropdown = false
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Compact live summary subtitle
@@ -316,13 +625,29 @@ fun NotesHomeRouteScreen(
                     }
                 }
 
-                // Active filter pills (selected notebook, label, or Keep colour)
+                // Active filter pills (sort order, content type, notebook, label, or Keep colour)
                 if (uiState.hasActiveFilters) {
                     item(key = "active_filter_chips") {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (uiState.sortOrder != NotesSortOrder.RECENTLY_UPDATED) {
+                                InputChip(
+                                    selected = true,
+                                    onClick = { viewModel.selectSortOrder(NotesSortOrder.RECENTLY_UPDATED) },
+                                    label = { Text("Sort: ${uiState.sortOrder.label}") },
+                                    trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = "Reset sort", modifier = Modifier.size(16.dp)) },
+                                )
+                            }
+                            if (uiState.contentFilter != NotesContentFilter.ALL) {
+                                InputChip(
+                                    selected = true,
+                                    onClick = { viewModel.selectContentFilter(NotesContentFilter.ALL) },
+                                    label = { Text(uiState.contentFilter.label) },
+                                    trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = "Clear type filter", modifier = Modifier.size(16.dp)) },
+                                )
+                            }
                             uiState.selectedNotebookId?.let { nbId ->
                                 val nbTitle = uiState.notebooks.firstOrNull { it.id == nbId }?.title ?: "Notebook"
                                 InputChip(
@@ -426,10 +751,9 @@ fun NotesHomeRouteScreen(
                                         onDuplicate = viewModel::duplicateNote,
                                         onToggleArchive = viewModel::toggleArchive,
                                         onMoveToTrash = viewModel::moveToTrash,
-                                        onOpenAiActions = if (onAskAiWithNote != null) {
-                                            { aiTargetNote = it }
-                                        } else {
-                                            null
+                                        onOpenAiActions = {
+                                            viewModel.clearInlineCardAi()
+                                            aiTargetNote = it
                                         },
                                     )
                                 }
@@ -455,10 +779,9 @@ fun NotesHomeRouteScreen(
                                         onDuplicate = viewModel::duplicateNote,
                                         onToggleArchive = viewModel::toggleArchive,
                                         onMoveToTrash = viewModel::moveToTrash,
-                                        onOpenAiActions = if (onAskAiWithNote != null) {
-                                            { aiTargetNote = it }
-                                        } else {
-                                            null
+                                        onOpenAiActions = {
+                                            viewModel.clearInlineCardAi()
+                                            aiTargetNote = it
                                         },
                                     )
                                 }
@@ -478,10 +801,9 @@ fun NotesHomeRouteScreen(
                                     onDuplicate = viewModel::duplicateNote,
                                     onToggleArchive = viewModel::toggleArchive,
                                     onMoveToTrash = viewModel::moveToTrash,
-                                    onOpenAiActions = if (onAskAiWithNote != null) {
-                                        { aiTargetNote = it }
-                                    } else {
-                                        null
+                                    onOpenAiActions = {
+                                        viewModel.clearInlineCardAi()
+                                        aiTargetNote = it
                                     },
                                 )
                             }
@@ -845,6 +1167,45 @@ fun NotesHomeRouteScreen(
                     }
                 }
             }
+
+            // Google Keep Expandable Speed-Dial Scrim + Animated Action Pills + Rotating '+' FAB
+            if (showCreateFab) {
+                AnimatedVisibility(
+                    visible = isSpeedDialExpanded,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.34f))
+                            .clickable(
+                                indication = null,
+                                interactionSource = remember { MutableInteractionSource() },
+                            ) { isSpeedDialExpanded = false },
+                    )
+                }
+
+                KeepExpandableSpeedDialFab(
+                    expanded = isSpeedDialExpanded,
+                    onToggleExpanded = { isSpeedDialExpanded = !isSpeedDialExpanded },
+                    onNewChecklist = {
+                        isSpeedDialExpanded = false
+                        onOpenNewChecklist()
+                    },
+                    onNewTextNote = {
+                        isSpeedDialExpanded = false
+                        onOpenNoteEditor(null)
+                    },
+                    onNewNotebook = {
+                        isSpeedDialExpanded = false
+                        showCreateNotebookDialog = true
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = systemNavBarBottom + floatingBottomPadding + 16.dp),
+                )
+            }
         }
     }
 
@@ -945,14 +1306,27 @@ fun NotesHomeRouteScreen(
     }
 
     val targetNote = aiTargetNote
-    if (targetNote != null && onAskAiWithNote != null) {
-        NotesAiActionsSheet(
-            note = targetNote,
-            onDismiss = { aiTargetNote = null },
-            onSelectAction = { prompt, modeName ->
-                val urn = targetNote.linkedAnchors.firstOrNull()?.passageUrn
+    if (targetNote != null) {
+        NoteInlineAiSheet(
+            noteTitle = targetNote.title,
+            aiState = inlineAiState,
+            initialTab = 1,
+            onDismiss = {
+                viewModel.stopInlineCardAi()
                 aiTargetNote = null
-                onAskAiWithNote(prompt, modeName, targetNote.id, urn)
+            },
+            onRunAi = { instruction, label, isFormatting ->
+                viewModel.runInlineCardAi(targetNote, instruction, label, isFormatting)
+            },
+            onStop = viewModel::stopInlineCardAi,
+            onClear = viewModel::clearInlineCardAi,
+            onReplaceNoteContent = { viewModel.replaceNoteBodyWithInlineAi(targetNote) },
+            onAppendToNote = { viewModel.appendInlineAiToNote(targetNote) },
+            onOpenInMainVedicAi = onAskAiWithNote?.let { handoff ->
+                { prompt ->
+                    val urn = targetNote.linkedAnchors.firstOrNull()?.passageUrn
+                    handoff(prompt, "NOTE_ASSISTANT", targetNote.id, urn)
+                }
             },
         )
     }
@@ -966,12 +1340,13 @@ private fun KeepSearchPillBar(
     onToggleGridView: () -> Unit,
     activeColorFilter: String?,
     onOpenColorFilter: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier
@@ -1189,55 +1564,101 @@ private fun KeepNotesLayout(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NotesAiActionsSheet(
-    note: NoteModel,
-    onDismiss: () -> Unit,
-    onSelectAction: (prompt: String, modeName: String) -> Unit,
+private fun KeepExpandableSpeedDialFab(
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onNewChecklist: () -> Unit,
+    onNewTextNote: () -> Unit,
+    onNewNotebook: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val actions = listOf(
-        Triple("Summarize Note", "NOTE_ASSISTANT", "Summarize my note titled '${note.title}' clearly into key takeaways and an optional TL;DR."),
-        Triple("Suggest Tags & Connections", "NOTE_ASSISTANT", "Suggest relevant Sanskrit/philosophical #tags and connections for my note '${note.title}'."),
-        Triple("Improve Structure & Clarity", "NOTE_ASSISTANT", "Suggest a clearer Markdown outline and refinements for my note '${note.title}' without overwriting my personal voice."),
-        Triple("Find Related Passages", "FIND_RELATED", "Find verified scripture passages in my installed corpus related to my note '${note.title}'."),
-        Triple("Compare with Source Verses", "COMPARE_COMMENTARIES", "Compare the ideas in my note '${note.title}' against its anchored source passages and classical commentaries."),
-        Triple("Generate Study Questions", "STUDY_SUMMARY", "Create 4 deep reflection and study questions based on my note '${note.title}'."),
-        Triple("Generate Flashcards", "FLASHCARD_GEN", "Generate concise Sanskrit/concept flashcards (Front / Back) from my note '${note.title}'."),
-        Triple("Build Study Plan", "STUDY_PLAN", "Suggest a structured 5-day follow-up study plan based on my note '${note.title}'."),
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 45f else 0f,
+        label = "keep_fab_rotation",
     )
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
-            Text("Vedic AI for \"${note.title}\"", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                text = "Opens in Vedic AI with your note context attached. Your note is never modified unless you explicitly approve appending or saving.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            actions.forEach { (label, mode, prompt) ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectAction(prompt, mode) },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                KeepSpeedDialItem(
+                    label = "Notebook",
+                    icon = Icons.Outlined.CreateNewFolder,
+                    onClick = onNewNotebook,
+                    testTagName = "notes_speed_dial_notebook",
+                )
+                KeepSpeedDialItem(
+                    label = "List",
+                    icon = Icons.Outlined.CheckBox,
+                    onClick = onNewChecklist,
+                    testTagName = "notes_create_checklist_fab",
+                )
+                KeepSpeedDialItem(
+                    label = "Text",
+                    icon = Icons.Outlined.Edit,
+                    onClick = onNewTextNote,
+                    testTagName = "notes_speed_dial_text_note",
+                )
             }
-            Spacer(Modifier.height(16.dp))
+        }
+
+        FloatingActionButton(
+            onClick = onToggleExpanded,
+            shape = RoundedCornerShape(18.dp),
+            containerColor = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+            contentColor = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.testTag("notes_create_fab"),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = if (expanded) "Close create menu" else "Create note or list",
+                modifier = Modifier.rotate(rotation),
+            )
+        }
+    }
+}
+
+@Composable
+private fun KeepSpeedDialItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    testTagName: String,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shadowElevation = 4.dp,
+        modifier = Modifier.testTag(testTagName),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

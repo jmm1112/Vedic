@@ -45,18 +45,66 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import java.net.URI
 import kotlinx.coroutines.delay
+
+data class MarkdownWebLink(
+    val title: String,
+    val url: String,
+    val domain: String,
+)
+
+private val MARKDOWN_LINK_EXTRACT_REGEX = Regex("""\[([^\]]+)]\((https?://[^)\s]+)\)""")
+private val BARE_URL_EXTRACT_REGEX = Regex("""(?<!\()https?://[^\s<>)\]]+""")
+
+fun extractMarkdownWebLinks(markdown: String): List<MarkdownWebLink> {
+    val found = LinkedHashMap<String, MarkdownWebLink>()
+    MARKDOWN_LINK_EXTRACT_REGEX.findAll(markdown).forEach { match ->
+        val rawTitle = match.groupValues[1].trim()
+        val rawUrl = match.groupValues[2].trim().trimEnd('.', ',', ';')
+        if (rawUrl !in found) {
+            val domain = runCatching { URI(rawUrl).host?.removePrefix("www.").orEmpty() }
+                .getOrDefault("")
+                .ifBlank { "web" }
+            found[rawUrl] = MarkdownWebLink(
+                title = rawTitle.ifBlank { domain },
+                url = rawUrl,
+                domain = domain,
+            )
+        }
+    }
+    BARE_URL_EXTRACT_REGEX.findAll(markdown).forEach { match ->
+        val rawUrl = match.value.trim().trimEnd('.', ',', ';')
+        if (rawUrl !in found) {
+            val domain = runCatching { URI(rawUrl).host?.removePrefix("www.").orEmpty() }
+                .getOrDefault("")
+                .ifBlank { "web" }
+            found[rawUrl] = MarkdownWebLink(
+                title = domain,
+                url = rawUrl,
+                domain = domain,
+            )
+        }
+    }
+    return found.values.toList()
+}
 
 /**
  * Clean, editorial native Jetpack Compose Markdown renderer for Vedic AI chat and Vedic Notes.
@@ -79,6 +127,7 @@ fun VedicMarkdownContent(
     mutedColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     codeBgColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     isStreaming: Boolean = false,
+    onOpenUrl: ((String) -> Unit)? = null,
 ) {
     val blocks = remember(markdown, isStreaming) {
         parseMarkdownBlocks(
@@ -126,6 +175,7 @@ fun VedicMarkdownContent(
                                 input = block.text,
                                 accentColor = accentColor,
                                 mutedColor = mutedColor,
+                                onOpenUrl = onOpenUrl,
                             ),
                             style = style,
                             fontWeight = FontWeight.Bold,
@@ -140,6 +190,7 @@ fun VedicMarkdownContent(
                                 input = block.text,
                                 accentColor = accentColor,
                                 mutedColor = mutedColor,
+                                onOpenUrl = onOpenUrl,
                             ),
                             style = bodyStyle,
                             color = textColor,
@@ -180,6 +231,7 @@ fun VedicMarkdownContent(
                                             input = quoteLine,
                                             accentColor = accentColor,
                                             mutedColor = mutedColor,
+                                            onOpenUrl = onOpenUrl,
                                         ),
                                         style = bodyStyle.copy(fontStyle = FontStyle.Italic),
                                         color = textColor.copy(alpha = 0.88f),
@@ -225,6 +277,7 @@ fun VedicMarkdownContent(
                                             input = item.text,
                                             accentColor = accentColor,
                                             mutedColor = mutedColor,
+                                            onOpenUrl = onOpenUrl,
                                         ),
                                         style = bodyStyle,
                                         color = textColor,
@@ -261,6 +314,7 @@ fun VedicMarkdownContent(
                                             input = item.text,
                                             accentColor = accentColor,
                                             mutedColor = mutedColor,
+                                            onOpenUrl = onOpenUrl,
                                         ),
                                         style = bodyStyle,
                                         color = textColor,
@@ -299,6 +353,7 @@ fun VedicMarkdownContent(
                                             input = item.text,
                                             accentColor = accentColor,
                                             mutedColor = mutedColor,
+                                            onOpenUrl = onOpenUrl,
                                         ),
                                         style = bodyStyle.copy(
                                             textDecoration = if (item.checked) {
@@ -323,7 +378,27 @@ fun VedicMarkdownContent(
                             accentColor = accentColor,
                             mutedColor = mutedColor,
                             headerBg = codeBgColor.copy(alpha = 0.55f),
+                            onOpenUrl = onOpenUrl,
                         )
+                    }
+
+                    is MarkdownBlock.Image -> {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = codeBgColor.copy(alpha = 0.4f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            AsyncImage(
+                                model = block.uri,
+                                contentDescription = block.alt.ifBlank { "Attached image" },
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 120.dp, max = 280.dp)
+                                    .clip(RoundedCornerShape(14.dp)),
+                            )
+                        }
                     }
                 }
             }
@@ -423,6 +498,7 @@ private fun MarkdownTableCard(
     accentColor: Color,
     mutedColor: Color,
     headerBg: Color,
+    onOpenUrl: ((String) -> Unit)? = null,
 ) {
     val columnCount = maxOf(headers.size, rows.maxOfOrNull { it.size } ?: 0).coerceAtLeast(1)
     Surface(
@@ -443,7 +519,7 @@ private fun MarkdownTableCard(
                     for (c in 0 until columnCount) {
                         val cell = headers.getOrElse(c) { "" }
                         Text(
-                            text = parseInlineMarkdown(cell, accentColor, mutedColor),
+                            text = parseInlineMarkdown(cell, accentColor, mutedColor, onOpenUrl),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = textColor,
@@ -465,7 +541,7 @@ private fun MarkdownTableCard(
                     for (c in 0 until columnCount) {
                         val cell = row.getOrElse(c) { "" }
                         Text(
-                            text = parseInlineMarkdown(cell, accentColor, mutedColor),
+                            text = parseInlineMarkdown(cell, accentColor, mutedColor, onOpenUrl),
                             style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
                             color = textColor,
                             modifier = Modifier.weight(1f),
@@ -490,6 +566,7 @@ private sealed interface MarkdownBlock {
     data class ChecklistItem(val checked: Boolean, val text: String)
     data class Checklist(val items: List<ChecklistItem>) : MarkdownBlock
     data class Table(val headers: List<String>, val rows: List<List<String>>) : MarkdownBlock
+    data class Image(val alt: String, val uri: String) : MarkdownBlock
 }
 
 private val NUMBERED_LIST_REGEX = Regex("^(\\d+\\.)\\s+(.*)$")
@@ -498,6 +575,7 @@ private val HR_REGEX = Regex("^(-{3,}|\\*{3,}|_{3,})$")
 private val CHECKLIST_REGEX = Regex("^[-*]\\s+\\[([ xX])]\\s+(.*)$")
 private val BULLET_REGEX = Regex("^[-*•+]\\s+(.*)$")
 private val TABLE_SEPARATOR_CELL_REGEX = Regex("^:?-{2,}:?$")
+private val IMAGE_BLOCK_REGEX = Regex("""^!\[([^\]]*)]\(([^)\s]+)\)$""")
 
 private fun parseMarkdownBlocks(rawMarkdown: String): List<MarkdownBlock> {
     val lines = rawMarkdown.replace("\r\n", "\n").split('\n')
@@ -532,6 +610,19 @@ private fun parseMarkdownBlocks(rawMarkdown: String): List<MarkdownBlock> {
         // Horizontal rule
         if (HR_REGEX.matches(trimmed)) {
             blocks.add(MarkdownBlock.HorizontalRule)
+            i++
+            continue
+        }
+
+        // Standalone image ![alt](uri)
+        val imageMatch = IMAGE_BLOCK_REGEX.matchEntire(trimmed)
+        if (imageMatch != null) {
+            blocks.add(
+                MarkdownBlock.Image(
+                    alt = imageMatch.groupValues[1].trim(),
+                    uri = imageMatch.groupValues[2].trim(),
+                ),
+            )
             i++
             continue
         }
@@ -656,6 +747,7 @@ private fun parseMarkdownBlocks(rawMarkdown: String): List<MarkdownBlock> {
             if (cur.isEmpty() ||
                 cur.startsWith("```") ||
                 HR_REGEX.matches(cur) ||
+                IMAGE_BLOCK_REGEX.matches(cur) ||
                 HEADING_REGEX.matches(cur) ||
                 cur.startsWith(">") ||
                 isPipeTableRow(cur) ||
@@ -712,12 +804,14 @@ internal fun parseInlineMarkdown(
     input: String,
     accentColor: Color,
     mutedColor: Color,
+    onOpenUrl: ((String) -> Unit)? = null,
 ): AnnotatedString = buildAnnotatedString {
     appendInlineMarkdown(
         builder = this,
         input = input,
         accentColor = accentColor,
         mutedColor = mutedColor,
+        onOpenUrl = onOpenUrl,
     )
 }
 
@@ -726,6 +820,7 @@ private fun appendInlineMarkdown(
     input: String,
     accentColor: Color,
     mutedColor: Color,
+    onOpenUrl: ((String) -> Unit)? = null,
 ) {
     var i = 0
     val n = input.length
@@ -830,21 +925,33 @@ private fun appendInlineMarkdown(
                 }
             }
 
-            // Markdown link [label](url) -> render clean styled label without raw brackets/URL
+            // Markdown link [label](url) -> render clickable styled link opening in-app browser
             input[i] == '[' -> {
                 val closeBracket = input.indexOf(']', i + 1)
                 if (closeBracket > i + 1 && closeBracket + 1 < n && input[closeBracket + 1] == '(') {
                     val closeParen = input.indexOf(')', closeBracket + 2)
                     if (closeParen > closeBracket + 2) {
                         val label = input.substring(i + 1, closeBracket)
-                        builder.withStyle(
-                            SpanStyle(
-                                color = accentColor,
-                                fontWeight = FontWeight.Medium,
-                                textDecoration = TextDecoration.Underline,
-                            ),
-                        ) {
-                            append(label)
+                        val url = input.substring(closeBracket + 2, closeParen).trim()
+                        val linkStyle = SpanStyle(
+                            color = accentColor,
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = TextDecoration.Underline,
+                        )
+                        if (onOpenUrl != null && (url.startsWith("https://", true) || url.startsWith("http://", true))) {
+                            builder.withLink(
+                                LinkAnnotation.Clickable(
+                                    tag = url,
+                                    styles = TextLinkStyles(style = linkStyle),
+                                    linkInteractionListener = { onOpenUrl(url) },
+                                ),
+                            ) {
+                                append(label)
+                            }
+                        } else {
+                            builder.withStyle(linkStyle) {
+                                append(label)
+                            }
                         }
                         i = closeParen + 1
                     } else {
@@ -855,6 +962,36 @@ private fun appendInlineMarkdown(
                     builder.append(input[i])
                     i++
                 }
+            }
+
+            // Bare http:// or https:// URL -> clickable in-app browser link
+            input.startsWith("https://", i) || input.startsWith("http://", i) -> {
+                var end = i + 7
+                while (end < n && !input[end].isWhitespace() && input[end] !in charArrayOf(')', ']', '>', '"', '\'')) {
+                    end++
+                }
+                val url = input.substring(i, end).trimEnd('.', ',', ';')
+                val linkStyle = SpanStyle(
+                    color = accentColor,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = TextDecoration.Underline,
+                )
+                if (onOpenUrl != null) {
+                    builder.withLink(
+                        LinkAnnotation.Clickable(
+                            tag = url,
+                            styles = TextLinkStyles(style = linkStyle),
+                            linkInteractionListener = { onOpenUrl(url) },
+                        ),
+                    ) {
+                        append(url)
+                    }
+                } else {
+                    builder.withStyle(linkStyle) {
+                        append(url)
+                    }
+                }
+                i += url.length
             }
 
             // `inline code` — clean monospace accent style with NO ugly background highlight box

@@ -7,7 +7,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
@@ -17,9 +19,12 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -41,10 +47,12 @@ import com.vedic.app.core.designsystem.LocalVedicEffectiveDesignStyle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
 import com.vedic.app.core.designsystem.LocalVedicHazeState
 import com.vedic.app.core.designsystem.LocalVedicLayerBackdrop
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
 import com.vedic.app.core.designsystem.LocalVedicRenderCapabilities
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.NavigationBarStyle
+import com.vedic.app.core.navigation.InAppBrowserRoute
 import com.vedic.app.core.navigation.LearningRoute
 import com.vedic.app.core.navigation.NoteEditorRoute
 import com.vedic.app.core.navigation.OssLicensesRoute
@@ -71,6 +79,7 @@ import com.vedic.app.core.navigation.VedicTopLevelRoute
 import com.vedic.app.core.ui.LocalVedicNavigationScrollState
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
 import com.vedic.app.core.ui.VedicFloatingGlassSideRail
+import com.vedic.app.core.ui.VedicInAppBrowserScreen
 import com.vedic.app.core.ui.VedicNavItem
 import com.vedic.app.core.ui.rememberVedicNavigationScrollState
 import com.vedic.app.feature.ai.AiRouteScreen
@@ -107,6 +116,7 @@ private val topLevelTabSpecs = listOf(
 @Composable
 fun VedicAppShell(
     navigator: VedicNavigator,
+    onSaveWebPageToNote: (title: String, url: String, excerpt: String, onSaved: (String) -> Unit) -> Unit = { _, _, _, onSaved -> onSaved("") },
     modifier: Modifier = Modifier,
 ) {
     val themeConfig = LocalVedicThemeConfig.current
@@ -123,7 +133,7 @@ fun VedicAppShell(
     }
 
     val navScrollState = rememberVedicNavigationScrollState(
-        enabled = themeConfig.navigationBarStyle == NavigationBarStyle.MODERN && themeConfig.navBarHideOnScroll,
+        enabled = themeConfig.navBarHideOnScroll,
     )
     LaunchedEffect(navigator.currentTab, navigator.activeBackStack.size) {
         navScrollState.reveal()
@@ -275,6 +285,9 @@ fun VedicAppShell(
                     entry<VedicTopLevelRoute.Notes> {
                         NotesHomeRouteScreen(
                             onOpenNoteEditor = { id -> navigator.navigateTo(NoteEditorRoute(noteId = id)) },
+                            onOpenNewChecklist = {
+                                navigator.navigateTo(NoteEditorRoute(noteId = null, startAsChecklist = true))
+                            },
                             onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
                             onOpenSearch = openGlobalSearch,
                             onOpenSettings = openSettingsDashboard,
@@ -295,9 +308,13 @@ fun VedicAppShell(
                         NoteEditorRouteScreen(
                             noteId = route.noteId,
                             initialPassageUrn = route.initialPassageUrn,
+                            startAsChecklist = route.startAsChecklist,
                             onBack = { navigator.goBack() },
                             onOpenLinkedNote = { targetNoteId -> navigator.navigateTo(NoteEditorRoute(targetNoteId)) },
                             onOpenVerseInReader = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onOpenWebUrl = { url, title ->
+                                navigator.navigateTo(InAppBrowserRoute(url = url, title = title))
+                            },
                             onAskAiForNote = { prompt, modeName, noteId, focusUrn ->
                                 navigator.openAiWithContext(
                                     PendingAiLaunchContext(
@@ -319,8 +336,24 @@ fun VedicAppShell(
                             onOpenSettings = openSettingsDashboard,
                             onOpenSearch = openGlobalSearch,
                             onOpenAiSettings = { navigator.navigateTo(SettingsAiRoute) },
+                            onOpenWebUrl = { url, title ->
+                                navigator.navigateTo(InAppBrowserRoute(url = url, title = title))
+                            },
                             pendingContext = navigator.pendingAiContext,
                             onConsumePendingContext = { navigator.consumePendingAiContext() },
+                        )
+                    }
+                    entry<InAppBrowserRoute> { route ->
+                        VedicInAppBrowserScreen(
+                            initialUrl = route.url,
+                            initialTitle = route.title,
+                            onBack = { navigator.goBack() },
+                            onSavePageToNote = onSaveWebPageToNote,
+                            onOpenSavedNote = { noteId ->
+                                if (noteId.isNotBlank()) {
+                                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
+                                }
+                            },
                         )
                     }
                     entry<SettingsRoute> {
@@ -485,17 +518,32 @@ fun VedicAppShell(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val isImeVisible = WindowInsets.ime.getBottom(density) > 0
         val isWideWindow = maxWidth >= 600.dp
-        val isDockedM3eClassic = !isWideWindow &&
+        val showBottomNavChrome = showTopLevelChrome && !isImeVisible
+        val useDockedM3eClassicLayout = !isWideWindow &&
             showTopLevelChrome &&
             themeConfig.navigationBarStyle == NavigationBarStyle.CLASSIC &&
-            effectiveStyle == DesignStyle.MATERIAL_EXPRESSIVE
+            effectiveStyle == DesignStyle.MATERIAL_EXPRESSIVE &&
+            !themeConfig.navBarHideOnScroll
 
-        val bottomOverlapPadding = when {
-            !showTopLevelChrome || isWideWindow || isDockedM3eClassic -> 0.dp
+        val animatedHideFraction by animateFloatAsState(
+            targetValue = if (themeConfig.navBarHideOnScroll && !useDockedM3eClassicLayout) {
+                navScrollState.hiddenFraction.coerceIn(0f, 1f)
+            } else {
+                0f
+            },
+            animationSpec = spring(dampingRatio = 0.88f, stiffness = 460f),
+            label = "shellNavBottomClearance",
+        )
+
+        val baseBottomOverlapPadding = when {
+            !showBottomNavChrome || isWideWindow || useDockedM3eClassicLayout -> 0.dp
             themeConfig.navigationBarStyle == NavigationBarStyle.MODERN -> 92.dp
-            else -> 78.dp
+            else -> 80.dp
         }
+        val bottomOverlapPadding = (baseBottomOverlapPadding.value * (1f - animatedHideFraction)).dp
         val startRailPadding = if (isWideWindow && showTopLevelChrome) 98.dp else 0.dp
         val onSelectId: (String) -> Unit = { id ->
             topLevelTabSpecs.firstOrNull { it.id == id }?.let {
@@ -514,17 +562,20 @@ fun VedicAppShell(
         // Layer 2 & Layer 3: Acyclic Screen Content + Sibling Navigation Overlay Chrome
         CompositionLocalProvider(
             LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
+            LocalVedicNavBarIsDocked provides useDockedM3eClassicLayout,
             LocalVedicNavigationScrollState provides navScrollState,
         ) {
-            if (isDockedM3eClassic) {
+            if (useDockedM3eClassicLayout) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     navDisplayContent(contentSourceModifier.weight(1f))
-                    VedicFloatingGlassBottomBar(
-                        items = navItems,
-                        selectedId = selectedTabId,
-                        onSelect = onSelectId,
-                        navBarStyle = NavigationBarStyle.CLASSIC,
-                    )
+                    if (showBottomNavChrome) {
+                        VedicFloatingGlassBottomBar(
+                            items = navItems,
+                            selectedId = selectedTabId,
+                            onSelect = onSelectId,
+                            navBarStyle = NavigationBarStyle.CLASSIC,
+                        )
+                    }
                 }
             } else {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -539,7 +590,7 @@ fun VedicAppShell(
                                 onSelect = onSelectId,
                                 modifier = Modifier.align(Alignment.CenterStart),
                             )
-                        } else {
+                        } else if (showBottomNavChrome) {
                             VedicFloatingGlassBottomBar(
                                 items = navItems,
                                 selectedId = selectedTabId,

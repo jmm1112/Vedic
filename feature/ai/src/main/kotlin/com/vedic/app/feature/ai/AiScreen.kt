@@ -1,6 +1,10 @@
 package com.vedic.app.feature.ai
 
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -20,14 +24,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -58,6 +67,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.WifiOff
@@ -95,6 +105,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -106,21 +117,38 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import coil3.compose.AsyncImage
+import com.vedic.app.core.ai.AiAttachmentKind
+import com.vedic.app.core.ai.AiAttachmentPayload
 import com.vedic.app.core.ai.AiMessageModel
 import com.vedic.app.core.ai.AiProviderKind
 import com.vedic.app.core.ai.VedicAiMode
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
+import com.vedic.app.core.model.VedicLanguageCatalog
 import com.vedic.app.core.navigation.PendingAiLaunchContext
+import kotlinx.coroutines.launch
 import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicMarkdownContent
 import com.vedic.app.core.ui.VedicTopBarActions
@@ -170,6 +198,7 @@ fun AiRouteScreen(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit = {},
     onOpenAiSettings: () -> Unit = onOpenSettings,
+    onOpenWebUrl: (url: String, title: String?) -> Unit = { _, _ -> },
     pendingContext: PendingAiLaunchContext? = null,
     onConsumePendingContext: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -191,17 +220,72 @@ fun AiRouteScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val coroutineScope = rememberCoroutineScope()
 
     var inputQuery by rememberSaveable { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showModeSheet by remember { mutableStateOf(false) }
     var showProviderModelSheet by remember { mutableStateOf(false) }
+    var showAttachmentSheet by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     var historySearchQuery by remember { mutableStateOf("") }
     var folderDialogText by remember { mutableStateOf("") }
     var showFolderDialog by remember { mutableStateOf(false) }
     var showAttachNoteSheet by remember { mutableStateOf(false) }
     var appendTargetMessage by remember { mutableStateOf<AiMessageModel?>(null) }
     var pendingAppendConfirmation by remember { mutableStateOf<Pair<NoteModel, AiMessageModel>?>(null) }
+    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCaptureName by remember { mutableStateOf<String?>(null) }
+
+    fun ingestAttachmentUri(uri: Uri, forcedKind: AiAttachmentKind? = null, fallbackName: String? = null) {
+        coroutineScope.launch {
+            viewModel.setProcessingAttachment(true)
+            val result = AiAttachmentHelper.processUri(
+                context = context,
+                uri = uri,
+                forcedKind = forcedKind,
+                fallbackName = fallbackName,
+            )
+            viewModel.setProcessingAttachment(false)
+            result.onSuccess { payload ->
+                viewModel.addPendingAttachment(payload)
+            }.onFailure { err ->
+                viewModel.showStatusMessage("Could not attach file: ${err.message ?: "unsupported format"}")
+            }
+        }
+    }
+
+    val visualMediaPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) ingestAttachmentUri(uri)
+    }
+
+    val documentPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) ingestAttachmentUri(uri)
+    }
+
+    val takePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val uri = pendingCaptureUri
+        val name = pendingCaptureName
+        if (success && uri != null) {
+            ingestAttachmentUri(uri, forcedKind = AiAttachmentKind.IMAGE, fallbackName = name ?: "camera_photo.jpg")
+        }
+    }
+
+    val captureVideoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CaptureVideo(),
+    ) { success ->
+        val uri = pendingCaptureUri
+        val name = pendingCaptureName
+        if (success && uri != null) {
+            ingestAttachmentUri(uri, forcedKind = AiAttachmentKind.VIDEO, fallbackName = name ?: "camera_video.mp4")
+        }
+    }
 
     LaunchedEffect(uiState.prefillPrompt) {
         val prefill = uiState.prefillPrompt
@@ -211,8 +295,10 @@ fun AiRouteScreen(
         }
     }
 
+    val density = LocalDensity.current
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     val listState = rememberLazyListState()
-    LaunchedEffect(uiState.messages.size, uiState.isStreaming, uiState.streamingBuffer.length / 80) {
+    LaunchedEffect(uiState.messages.size, uiState.isStreaming, uiState.streamingBuffer.length / 80, isImeVisible) {
         if (uiState.messages.isNotEmpty() || uiState.isStreaming) {
             val targetIdx = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
             listState.animateScrollToItem(targetIdx)
@@ -220,10 +306,12 @@ fun AiRouteScreen(
     }
 
     val bottomClearance = LocalVedicFloatingNavBottomPadding.current
+    val isDockedNavBar = LocalVedicNavBarIsDocked.current
 
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -306,20 +394,29 @@ fun AiRouteScreen(
                 onInputChange = { inputQuery = it },
                 isStreaming = uiState.isStreaming,
                 selectedMode = uiState.selectedMode,
+                aiResponseLanguageCode = uiState.aiResponseLanguageCode,
                 includePersonalNotes = uiState.includePersonalNotesInRag,
+                webSearchEnabled = uiState.webSearchEnabled,
                 attachedNoteTitle = uiState.targetNoteTitleForSummaryPreview,
                 focusPassageUrn = uiState.focusPassageUrn,
                 localOnlyAiMode = uiState.localOnlyAiMode,
+                pendingAttachments = uiState.pendingAttachments,
+                isProcessingAttachment = uiState.isProcessingAttachment,
                 bottomClearance = bottomClearance,
+                isDockedNavBar = isDockedNavBar,
+                onOpenAttachmentMenu = { showAttachmentSheet = true },
+                onRemoveAttachment = viewModel::removePendingAttachment,
                 onOpenModes = { showModeSheet = true },
+                onOpenLanguagePicker = { showLanguageSheet = true },
                 onToggleNotes = viewModel::toggleIncludePersonalNotes,
+                onToggleWebSearch = viewModel::toggleWebSearch,
                 onOpenAttachNote = { showAttachNoteSheet = true },
                 onClearFocusPassage = viewModel::clearFocusPassage,
                 onOpenAiSettings = onOpenAiSettings,
                 onStopStreaming = viewModel::stopStreaming,
                 onSend = {
                     val prompt = inputQuery.trim()
-                    if (prompt.isNotEmpty()) {
+                    if (prompt.isNotEmpty() || uiState.pendingAttachments.isNotEmpty()) {
                         viewModel.submitQuery(prompt)
                         inputQuery = ""
                     }
@@ -442,6 +539,7 @@ fun AiRouteScreen(
                             targetNoteTitle = uiState.targetNoteTitleForSummaryPreview,
                             showApplyToNote = uiState.targetNoteIdForSummaryPreview != null,
                             onCitationClick = onOpenReader,
+                            onOpenWebUrl = onOpenWebUrl,
                             onCopy = { clipboard.setText(AnnotatedString(msg.content)) },
                             onShare = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -564,21 +662,54 @@ fun AiRouteScreen(
     }
 
     uiState.pendingCloudConsent?.let { consent ->
+        var dontAskAgain by remember(consent) { mutableStateOf(true) }
         AlertDialog(
             onDismissRequest = viewModel::dismissPendingCloudConsent,
             title = { Text("Cloud AI Privacy Confirmation") },
             text = {
-                Text(
-                    "Sending this question and retrieved scripture snippets to external provider '${consent.provider.displayName}' (${consent.provider.baseUrl})." +
-                        if (consent.includesNotes) {
-                            "\n\nNote: 'My Notes' is enabled, so matching personal study notes will also be included in the prompt."
-                        } else {
-                            "\n\nPersonal notes are NOT included. You can switch to Local-Only AI anytime in Settings → Vedic AI."
-                        },
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Sending this question and retrieved scripture snippets to external provider '${consent.provider.displayName}' (${consent.provider.baseUrl})." +
+                            if (consent.includesNotes) {
+                                "\n\nNote: 'My Notes' is enabled, so matching personal study notes will also be included in the prompt."
+                            } else {
+                                "\n\nPersonal notes are NOT included. You can switch to Local-Only AI anytime in Settings → Vedic AI."
+                            },
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { dontAskAgain = !dontAskAgain }
+                            .testTag("cloud_consent_dont_ask_row"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Checkbox(
+                                checked = dontAskAgain,
+                                onCheckedChange = { dontAskAgain = it },
+                                modifier = Modifier.testTag("cloud_consent_dont_ask_checkbox"),
+                            )
+                            Text(
+                                text = "Don't ask me again for Cloud AI requests",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
-                Button(onClick = viewModel::confirmPendingCloudConsent) {
+                Button(
+                    onClick = { viewModel.confirmPendingCloudConsent(dontAskAgain = dontAskAgain) },
+                    modifier = Modifier.testTag("cloud_consent_approve_button"),
+                ) {
                     Text("Approve & Send")
                 }
             },
@@ -588,6 +719,123 @@ fun AiRouteScreen(
                 }
             },
         )
+    }
+
+    if (showAttachmentSheet) {
+        ModalBottomSheet(onDismissRequest = { showAttachmentSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(
+                    text = "Attach to Vedic AI",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Upload images, JSON, text, PDFs, documents, or capture a live photo or video.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AiAttachTile(
+                        icon = Icons.Outlined.PhotoCamera,
+                        label = "Camera Photo",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_camera_photo"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            runCatching {
+                                val (uri, file) = AiAttachmentHelper.createCapturePhotoUri(context)
+                                pendingCaptureUri = uri
+                                pendingCaptureName = file.name
+                                takePhotoLauncher.launch(uri)
+                            }.onFailure {
+                                viewModel.showStatusMessage("Camera unavailable on this device.")
+                            }
+                        },
+                    )
+                    AiAttachTile(
+                        icon = Icons.Outlined.Videocam,
+                        label = "Record Video",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_record_video"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            runCatching {
+                                val (uri, file) = AiAttachmentHelper.createCaptureVideoUri(context)
+                                pendingCaptureUri = uri
+                                pendingCaptureName = file.name
+                                captureVideoLauncher.launch(uri)
+                            }.onFailure {
+                                viewModel.showStatusMessage("Video recorder unavailable on this device.")
+                            }
+                        },
+                    )
+                    AiAttachTile(
+                        icon = Icons.Outlined.Image,
+                        label = "Gallery",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_gallery"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            visualMediaPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+                            )
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AiAttachTile(
+                        icon = Icons.Outlined.DataObject,
+                        label = "JSON / Text",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_json_text"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            documentPickerLauncher.launch(
+                                arrayOf("application/json", "text/*", "application/xml"),
+                            )
+                        },
+                    )
+                    AiAttachTile(
+                        icon = Icons.Outlined.UploadFile,
+                        label = "PDF & Docs",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_all_files"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            documentPickerLauncher.launch(arrayOf("*/*"))
+                        },
+                    )
+                    AiAttachTile(
+                        icon = Icons.Outlined.AttachFile,
+                        label = "Study Note",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ai_attach_study_note"),
+                        onClick = {
+                            showAttachmentSheet = false
+                            showAttachNoteSheet = true
+                        },
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+        }
     }
 
     if (showHistorySheet) {
@@ -702,6 +950,87 @@ fun AiRouteScreen(
                                     IconButton(onClick = { viewModel.deleteConversation(conv.id) }) {
                                         Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete conversation")
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+        }
+    }
+
+    if (showLanguageSheet) {
+        ModalBottomSheet(onDismissRequest = { showLanguageSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Vedic AI Response Language",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Vedic AI will strictly reply in your chosen language — even if you ask in English.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(340.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(VedicLanguageCatalog.all, key = { it.code }) { lang ->
+                        val selected = uiState.aiResponseLanguageCode.equals(lang.code, ignoreCase = true)
+                        Surface(
+                            onClick = {
+                                viewModel.setAiResponseLanguage(lang.code)
+                                showLanguageSheet = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ai_lang_option_${lang.code}"),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column {
+                                    Text(
+                                        text = lang.englishName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "${lang.nativeLabel} · ${lang.scriptHint}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = "Selected language",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
                                 }
                             }
                         }
@@ -1129,6 +1458,7 @@ private fun ModernAssistantReply(
     targetNoteTitle: String?,
     showApplyToNote: Boolean,
     onCitationClick: (scriptureId: String, passageUrn: String) -> Unit,
+    onOpenWebUrl: (url: String, title: String?) -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onBranch: () -> Unit,
@@ -1139,6 +1469,9 @@ private fun ModernAssistantReply(
 ) {
     var showMoreActions by remember(message.id) { mutableStateOf(false) }
     var copied by remember(message.id) { mutableStateOf(false) }
+    val webLinks = remember(message.content) {
+        com.vedic.app.core.ui.extractMarkdownWebLinks(message.content)
+    }
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -1192,6 +1525,30 @@ private fun ModernAssistantReply(
                     }
                 }
             }
+            if (webLinks.isNotEmpty()) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = "${webLinks.size} web",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
+                }
+            }
         }
 
         // Clean full-width editorial Markdown prose directly on the canvas
@@ -1200,6 +1557,7 @@ private fun ModernAssistantReply(
             textColor = MaterialTheme.colorScheme.onSurface,
             accentColor = MaterialTheme.colorScheme.primary,
             mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            onOpenUrl = { url -> onOpenWebUrl(url, null) },
         )
 
         // Sleek horizontal scrollable verified citation pills
@@ -1237,6 +1595,59 @@ private fun ModernAssistantReply(
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Clickable Web Reference Link Cards (open directly inside Vedic In-App Browser)
+        if (webLinks.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 2.dp),
+            ) {
+                items(webLinks, key = { it.url }) { link ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.32f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                        ),
+                        modifier = Modifier
+                            .widthIn(max = 240.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenWebUrl(link.url, link.title) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Language,
+                                contentDescription = "Open in Vedic browser",
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Column {
+                                Text(
+                                    text = link.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = link.domain,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -1416,13 +1827,22 @@ private fun VedicAiComposerBar(
     onInputChange: (String) -> Unit,
     isStreaming: Boolean,
     selectedMode: VedicAiMode,
+    aiResponseLanguageCode: String,
     includePersonalNotes: Boolean,
+    webSearchEnabled: Boolean,
     attachedNoteTitle: String?,
     focusPassageUrn: String?,
     localOnlyAiMode: Boolean,
+    pendingAttachments: List<AiAttachmentPayload>,
+    isProcessingAttachment: Boolean,
     bottomClearance: androidx.compose.ui.unit.Dp,
+    isDockedNavBar: Boolean,
+    onOpenAttachmentMenu: () -> Unit,
+    onRemoveAttachment: (String) -> Unit,
     onOpenModes: () -> Unit,
+    onOpenLanguagePicker: () -> Unit,
     onToggleNotes: () -> Unit,
+    onToggleWebSearch: () -> Unit,
     onOpenAttachNote: () -> Unit,
     onClearFocusPassage: () -> Unit,
     onOpenAiSettings: () -> Unit,
@@ -1441,9 +1861,48 @@ private fun VedicAiComposerBar(
                     ),
                 ),
             )
+            .windowInsetsPadding(
+                if (!isDockedNavBar) {
+                    WindowInsets.navigationBars.union(WindowInsets.ime)
+                } else {
+                    WindowInsets.ime
+                },
+            )
             .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = bottomClearance + 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // Pending multimodal attachment previews (images, videos, JSON, PDF, documents)
+        if (pendingAttachments.isNotEmpty() || isProcessingAttachment) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(pendingAttachments, key = { it.id }) { att ->
+                    AiAttachmentPreviewChip(
+                        attachment = att,
+                        onRemove = { onRemoveAttachment(att.id) },
+                    )
+                }
+                if (isProcessingAttachment) {
+                    item(key = "att_loading") {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text("Preparing file…", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Compact context chips row above the floating pill
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1455,6 +1914,25 @@ private fun VedicAiComposerBar(
                     selected = selectedMode != VedicAiMode.GENERAL_ASK,
                     leadingIcon = Icons.Outlined.Tune,
                     onClick = onOpenModes,
+                )
+            }
+            item(key = "ai_language_pill") {
+                val activeLangSpec = remember(aiResponseLanguageCode) {
+                    VedicLanguageCatalog.findByCode(aiResponseLanguageCode)
+                }
+                ComposerCompactChip(
+                    label = if (activeLangSpec.code == "en") "English" else activeLangSpec.nativeLabel,
+                    selected = activeLangSpec.code != "en",
+                    leadingIcon = Icons.Outlined.Translate,
+                    onClick = onOpenLanguagePicker,
+                )
+            }
+            item(key = "web_search_pill") {
+                ComposerCompactChip(
+                    label = if (webSearchEnabled) "Web Search ON" else "Web Search",
+                    selected = webSearchEnabled,
+                    leadingIcon = Icons.Outlined.Language,
+                    onClick = onToggleWebSearch,
                 )
             }
             item(key = "notes_rag_pill") {
@@ -1494,7 +1972,7 @@ private fun VedicAiComposerBar(
             }
         }
 
-        // Sleek floating ChatGPT / Gemini pill input
+        // Sleek floating ChatGPT / Gemini pill input with `+` Multimodal Attach button
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1505,20 +1983,36 @@ private fun VedicAiComposerBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                IconButton(
+                    onClick = onOpenAttachmentMenu,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f))
+                        .testTag("ai_attach_plus_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "Attach file, photo, video, JSON, or document",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .sizeIn(minHeight = 40.dp)
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (inputQuery.isEmpty()) {
                         Text(
-                            text = "Ask Vedic AI…",
+                            text = if (pendingAttachments.isNotEmpty()) "Ask about attached file(s)…" else "Ask Vedic AI…",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         )
@@ -1554,7 +2048,7 @@ private fun VedicAiComposerBar(
                         )
                     }
                 } else {
-                    val canSend = inputQuery.isNotBlank()
+                    val canSend = inputQuery.isNotBlank() || pendingAttachments.isNotEmpty()
                     IconButton(
                         onClick = onSend,
                         enabled = canSend,
@@ -1582,6 +2076,134 @@ private fun VedicAiComposerBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiAttachTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AiAttachmentPreviewChip(
+    attachment: AiAttachmentPayload,
+    onRemove: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!attachment.previewUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = attachment.previewUri,
+                    contentDescription = attachment.displayName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
+            } else {
+                val icon = when (attachment.kind) {
+                    AiAttachmentKind.IMAGE -> Icons.Outlined.Image
+                    AiAttachmentKind.VIDEO -> Icons.Outlined.Videocam
+                    AiAttachmentKind.JSON -> Icons.Outlined.DataObject
+                    AiAttachmentKind.TEXT -> Icons.Outlined.Description
+                    AiAttachmentKind.DOCUMENT -> if (attachment.mimeType == "application/pdf") {
+                        Icons.Outlined.PictureAsPdf
+                    } else {
+                        Icons.Outlined.UploadFile
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = attachment.kind.label,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            Column(modifier = Modifier.widthIn(max = 136.dp)) {
+                Text(
+                    text = attachment.displayName,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${attachment.kind.label} · ${AiAttachmentHelper.formatFileSize(attachment.sizeBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Remove attachment",
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

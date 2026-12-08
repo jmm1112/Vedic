@@ -51,6 +51,13 @@ data class ReaderRoute(
 data class NoteEditorRoute(
     val noteId: String? = null,
     val initialPassageUrn: String? = null,
+    val startAsChecklist: Boolean = false,
+) : NavKey
+
+@Serializable
+data class InAppBrowserRoute(
+    val url: String,
+    val title: String? = null,
 ) : NavKey
 
 @Serializable

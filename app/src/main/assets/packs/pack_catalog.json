@@ -12,8 +12,8 @@
       "licenseId": "unlicense",
       "verseCount": 701,
       "assetPath": "packs/bhagavad-gita.vpack",
-      "sha256": "784f8b1f6b54de7ffa3d92b393ea9cba10dff490b2c2bae57739778219d64716",
-      "sizeBytes": 3683225
+      "sha256": "0e7c1f26950384f19b0acbe8f1f38aa33bf24f6577774ef402f91911c433c8a0",
+      "sizeBytes": 3632720
     },
     {
       "packId": "samaveda-griffith",
@@ -38,10 +38,10 @@
       "category": "DEVOTIONAL_REGIONAL",
       "primaryLanguageCode": "or",
       "licenseId": "cc-by-sa-4.0",
-      "verseCount": 52900,
+      "verseCount": 52899,
       "assetPath": "packs/odia-bhagabata.vpack",
-      "sha256": "868a49eddef0d7e08239055034238b3a1c53972f1178efad98624661caa895ac",
-      "sizeBytes": 5659327
+      "sha256": "f93bc2be9990109a4821d7d0e82e2f2a0c1e0409f40e5b6fee390fa341233021",
+      "sizeBytes": 5398881
     },
     {
       "packId": "ramcharitmanas",
@@ -54,8 +54,8 @@
       "licenseId": "pd-ancient",
       "verseCount": 2247,
       "assetPath": "packs/ramcharitmanas.vpack",
-      "sha256": "7c708fc28a9ddcc4586b0225f742d028740171668218ddf25e7091cc6cecbc43",
-      "sizeBytes": 1057056
+      "sha256": "bd3b03b38caecbccf24acca6d2fef808dba2cb66348a584a61fd2b81224e5fa9",
+      "sizeBytes": 1273973
     },
     {
       "packId": "principal-upanishads",
@@ -68,8 +68,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 172,
       "assetPath": "packs/principal-upanishads.vpack",
-      "sha256": "5010774a96e630addd87fa45e476ba7edff157d1a3c205d97e5d78acb93d6acb",
-      "sizeBytes": 38656
+      "sha256": "6dab55e7015a9c450c72a34999d5b7aa9a4099340301d55579d3d4f57a6a5a3a",
+      "sizeBytes": 38208
     },
     {
       "packId": "ashtavakra-gita",
@@ -82,8 +82,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 298,
       "assetPath": "packs/ashtavakra-gita.vpack",
-      "sha256": "32a4b2714680cf4ebd8fa71e5740b8ab004bfa794969ca48beb32f86f998d3db",
-      "sizeBytes": 59483
+      "sha256": "5c227496a1b14278af3b7ca6957a307a68dcb5606d8943426db4747db75b23f9",
+      "sizeBytes": 69807
     },
     {
       "packId": "vivekachudamani",
@@ -96,8 +96,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 562,
       "assetPath": "packs/vivekachudamani.vpack",
-      "sha256": "19ca3a30efc5398b0378214874d52d99215389276a402e0b3bdb9a197f42b74e",
-      "sizeBytes": 128763
+      "sha256": "5f39614161f453ef6cf30861c1a7f69260a27bcc89e47d2fc6bb36bb08573315",
+      "sizeBytes": 127528
     },
     {
       "packId": "mahabharata-bhishma",
@@ -152,8 +152,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 195,
       "assetPath": "packs/patanjali-yoga-sutras.vpack",
-      "sha256": "73b7d293903af97558f34b72695aaa8d066a9d078043e2b7e3558a4cd5596dbc",
-      "sizeBytes": 27392
+      "sha256": "8c5bbffbfaa147bf278c5eb2e9d1bc375fb730a1836ad5fd20f74252fff94a60",
+      "sizeBytes": 31498
     },
     {
       "packId": "manu-smriti-contextual",
@@ -166,8 +166,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 1885,
       "assetPath": "packs/manu-smriti-contextual.vpack",
-      "sha256": "f666650fb051993bd1f8cafbaf36e4e7ac8ac50d0f0aa5c7fa5f253cc7ddd49d",
-      "sizeBytes": 382914
+      "sha256": "ba940a6c521ef628efa41546e2ec27c5ef23b8ae5fd6c8257443adb7ccb7cdc3",
+      "sizeBytes": 464227
     },
     {
       "packId": "parashara-smriti",
@@ -180,8 +180,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 519,
       "assetPath": "packs/parashara-smriti.vpack",
-      "sha256": "f67f6f34281fda0aba0a939514498715d470bd66ef185f252020c8127f567f71",
-      "sizeBytes": 102286
+      "sha256": "e075f63e46118b1a6cf000cd82854b514d17db883035050f4e95056f713ff0b4",
+      "sizeBytes": 123088
     },
     {
       "packId": "devi-mahatmyam",
@@ -194,8 +194,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 665,
       "assetPath": "packs/devi-mahatmyam.vpack",
-      "sha256": "1882eb8e945709d2ba152936de7fed1f5fb80dbc6ecc51a97dff71347a3ac64d",
-      "sizeBytes": 160542
+      "sha256": "5df9af12257faf743b77edf35d6eea130b6574494759119bd031ec71e82b71ab",
+      "sizeBytes": 169267
     },
     {
       "packId": "markandeya-purana",
@@ -208,8 +208,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 5237,
       "assetPath": "packs/markandeya-purana.vpack",
-      "sha256": "0d5f865e1233fa6e1de380492eb3639f1a21d63af2abb9fb11ac96ef75ad7aeb",
-      "sizeBytes": 1094398
+      "sha256": "e89498ea6b4553f865588ce6c4ca79fefeb570bbb70a22e88d60a94bc897c5d6",
+      "sizeBytes": 1118229
     },
     {
       "packId": "charaka-samhita",
@@ -222,8 +222,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 1555,
       "assetPath": "packs/charaka-samhita.vpack",
-      "sha256": "8a93721a4d99462ae912a43bcb48def33e35b5b85e68a7feeca8532721cfdab0",
-      "sizeBytes": 847726
+      "sha256": "dd8492874ccbc4db4e0164c1491e76e0c751cdd44225428e79c76400daee610d",
+      "sizeBytes": 874723
     },
     {
       "packId": "yajurveda",
@@ -250,8 +250,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 7603,
       "assetPath": "packs/bhagavata-purana.vpack",
-      "sha256": "31b60bbab29f3a56915a87a22d355137f726a3426a2e95820eec764858175a34",
-      "sizeBytes": 1697092
+      "sha256": "ebf6b042f29f2c7071cb6f8ba5d7bfcd65ccf354ca8aecd76430f7c6a65aa332",
+      "sizeBytes": 1707983
     },
     {
       "packId": "yoga-vasishtha",
@@ -264,8 +264,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 2003,
       "assetPath": "packs/yoga-vasishtha.vpack",
-      "sha256": "be1e0726222b12fa29cc6a5d0e478b59358958d4ed2b0f2411ca83b75c365115",
-      "sizeBytes": 400689
+      "sha256": "8397b966970f52e6bc7e4fb6c4022be5664f00106fbd78d9b6cbc8458557c3af",
+      "sizeBytes": 400818
     },
     {
       "packId": "rigveda",
@@ -276,10 +276,10 @@
       "category": "SHRUTI_VEDAS",
       "primaryLanguageCode": "sa",
       "licenseId": "cc-by-sa-4.0",
-      "verseCount": 5358,
+      "verseCount": 5357,
       "assetPath": "packs/rigveda.vpack",
-      "sha256": "44fba6a67b28f6c3cd418efc199025abdbb555fe491ef2cc7721e4c06a32dd02",
-      "sizeBytes": 1117122
+      "sha256": "4f55c719e619c19241a10067e0dc195f936e593038a5814279638381200bd051",
+      "sizeBytes": 1113584
     },
     {
       "packId": "atharvaveda",
@@ -290,10 +290,290 @@
       "category": "SHRUTI_VEDAS",
       "primaryLanguageCode": "sa",
       "licenseId": "cc-by-sa-4.0",
-      "verseCount": 3693,
+      "verseCount": 3692,
       "assetPath": "packs/atharvaveda.vpack",
-      "sha256": "0993fa9d8f32d352076b55a2ca0b25cf2b89aacffc93d48f6e4143b27fd161f1",
-      "sizeBytes": 859118
+      "sha256": "fb98bb82ddca1a6e3fb149d815d78437754e9d2e2c2934c36e05c325afd54277",
+      "sizeBytes": 857077
+    },
+    {
+      "packId": "brihat-jataka",
+      "scriptureId": "brihat-jataka",
+      "editionId": "brihat-jataka-core",
+      "romanTitle": "Brihat Jataka (Varahamihira)",
+      "originalTitle": "बृहज्जातकम्",
+      "category": "JYOTISHA_ASTRONOMY",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 434,
+      "assetPath": "packs/brihat-jataka.vpack",
+      "sha256": "39ca204235930dc13ed5c4030c0dafe5ae537b455de51fda75564f67a8683e6a",
+      "sizeBytes": 146097
+    },
+    {
+      "packId": "vedanga-jyotisha",
+      "scriptureId": "vedanga-jyotisha",
+      "editionId": "vedanga-jyotisha-core",
+      "romanTitle": "Vedanga Jyotisha (Lagadha)",
+      "originalTitle": "वेदाङ्गज्योतिषम्",
+      "category": "SHRUTI_VEDAS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 83,
+      "assetPath": "packs/vedanga-jyotisha.vpack",
+      "sha256": "b4da6c606699391b261b887a110fcc5357ca882962a0f77e5a93c066573afa33",
+      "sizeBytes": 21833
+    },
+    {
+      "packId": "rudrashtadhyayi",
+      "scriptureId": "rudrashtadhyayi",
+      "editionId": "rudrashtadhyayi-core",
+      "romanTitle": "Sri Rudrashtadhyayi (Vedic Rudram)",
+      "originalTitle": "रुद्राष्टाध्यायी",
+      "category": "SHRUTI_VEDAS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 12,
+      "assetPath": "packs/rudrashtadhyayi.vpack",
+      "sha256": "821f1741ae4811da4b5fee98732670decb4038c701f459f08aa2a7e5a5c78d2b",
+      "sizeBytes": 42649
+    },
+    {
+      "packId": "vedic-suktas-mantras",
+      "scriptureId": "vedic-suktas-mantras",
+      "editionId": "vedic-suktas-mantras-core",
+      "romanTitle": "Vedic Suktas & Mantras",
+      "originalTitle": "वेदसूक्तसङ्ग्रहः (पुरुषसूक्तम् · श्रीसूक्तम्)",
+      "category": "SHRUTI_VEDAS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 84,
+      "assetPath": "packs/vedic-suktas-mantras.vpack",
+      "sha256": "6cb4042d46a3e78eb7fafef193e67abd73e7eb58cad98a2ea26bc654025b9a6b",
+      "sizeBytes": 21308
+    },
+    {
+      "packId": "shvetashvatara-upanishad",
+      "scriptureId": "shvetashvatara-upanishad",
+      "editionId": "shvetashvatara-upanishad-core",
+      "romanTitle": "Shvetashvatara Upanishad",
+      "originalTitle": "श्वेताश्वतरोपनिषत्",
+      "category": "UPANISHADS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 123,
+      "assetPath": "packs/shvetashvatara-upanishad.vpack",
+      "sha256": "c198589b4fe3c06a30934881d837bde7e8a9277f5762d51d181c5a0bb0cdcd3b",
+      "sizeBytes": 33530
+    },
+    {
+      "packId": "aditya-hridayam",
+      "scriptureId": "aditya-hridayam",
+      "editionId": "aditya-hridayam-core",
+      "romanTitle": "Aditya Hridayam",
+      "originalTitle": "आदित्यहृदयम्",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 33,
+      "assetPath": "packs/aditya-hridayam.vpack",
+      "sha256": "f9dacdc21f28223066000d7bbe830b9bab1f61650d015ceb419681945140dd30",
+      "sizeBytes": 9252
+    },
+    {
+      "packId": "lalita-sahasranama",
+      "scriptureId": "lalita-sahasranama",
+      "editionId": "lalita-sahasranama-core",
+      "romanTitle": "Sri Lalita Sahasranama Stotram",
+      "originalTitle": "श्री ललितासहस्रनामस्तोत्रम्",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 24,
+      "assetPath": "packs/lalita-sahasranama.vpack",
+      "sha256": "36031c45fc245d77a3a7eecd78b7076c6e10919a214369cfd54cb8074f5322b5",
+      "sizeBytes": 44962
+    },
+    {
+      "packId": "shiva-tandava-stotram",
+      "scriptureId": "shiva-tandava-stotram",
+      "editionId": "shiva-tandava-stotram-core",
+      "romanTitle": "Shiva Tandava Stotram",
+      "originalTitle": "शिवताण्डवस्तोत्रम्",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 19,
+      "assetPath": "packs/shiva-tandava-stotram.vpack",
+      "sha256": "21f2d7b7fc7887e1157f01358f046eba5283000f393091cc4ceb718db9afdca7",
+      "sizeBytes": 7876
+    },
+    {
+      "packId": "adi-shankara-stotras",
+      "scriptureId": "adi-shankara-stotras",
+      "editionId": "adi-shankara-stotras-core",
+      "romanTitle": "Bhaja Govindam & Nirvana Shatkam",
+      "originalTitle": "भजगोविन्दम् · निर्वाणषट्कम्",
+      "category": "PHILOSOPHY_YOGA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 41,
+      "assetPath": "packs/adi-shankara-stotras.vpack",
+      "sha256": "309ea6cb571c91ad08930c8afb7c7dc5698adbba35104abaf3d6fa31b345ad46",
+      "sizeBytes": 13113
+    },
+    {
+      "packId": "gita-govinda",
+      "scriptureId": "gita-govinda",
+      "editionId": "gita-govinda-core",
+      "romanTitle": "Gita Govinda (Jayadeva)",
+      "originalTitle": "गीतगोविन्दम्",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 350,
+      "assetPath": "packs/gita-govinda.vpack",
+      "sha256": "7329ac3b7c161539f782b753cedd9ae8f79e32cc00d614954385fecd04d0d18d",
+      "sizeBytes": 83636
+    },
+    {
+      "packId": "avadhuta-gita",
+      "scriptureId": "avadhuta-gita",
+      "editionId": "avadhuta-gita-core",
+      "romanTitle": "Avadhuta Gita (Dattatreya)",
+      "originalTitle": "अवधूतगीता",
+      "category": "PHILOSOPHY_YOGA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 280,
+      "assetPath": "packs/avadhuta-gita.vpack",
+      "sha256": "d54deb5b83102f9bb2da0ec42cc4580d9f1ede6ef1f7a992949f80bfce627a24",
+      "sizeBytes": 61300
+    },
+    {
+      "packId": "sankhya-karika",
+      "scriptureId": "sankhya-karika",
+      "editionId": "sankhya-karika-core",
+      "romanTitle": "Sankhya Karika (Ishvarakrishna)",
+      "originalTitle": "साङ्ख्यकारिका",
+      "category": "PHILOSOPHY_YOGA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 73,
+      "assetPath": "packs/sankhya-karika.vpack",
+      "sha256": "ccfb451337117c3d06e15be9021d993a9b0d7c52eb398a6a1e2c11a83b2e7348",
+      "sizeBytes": 19356
+    },
+    {
+      "packId": "nyaya-sutras",
+      "scriptureId": "nyaya-sutras",
+      "editionId": "nyaya-sutras-core",
+      "romanTitle": "Nyaya Sutras (Gautama)",
+      "originalTitle": "न्यायसूत्राणि",
+      "category": "PHILOSOPHY_YOGA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 543,
+      "assetPath": "packs/nyaya-sutras.vpack",
+      "sha256": "cbac962155987e09fd70b68634d5eb0a2c4cb9cd46e26c97f2c5940cd1c55008",
+      "sizeBytes": 79120
+    },
+    {
+      "packId": "vishnu-purana",
+      "scriptureId": "vishnu-purana",
+      "editionId": "vishnu-purana-core",
+      "romanTitle": "Vishnu Purana",
+      "originalTitle": "विष्णुपुराणम्",
+      "category": "PURANAS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 7864,
+      "assetPath": "packs/vishnu-purana.vpack",
+      "sha256": "ba160262e4b0cf4da12ce72459090c64be22d5948ebdd435c1e0e98364011d98",
+      "sizeBytes": 1642361
+    },
+    {
+      "packId": "sushruta-samhita",
+      "scriptureId": "sushruta-samhita",
+      "editionId": "sushruta-samhita-core",
+      "romanTitle": "Sushruta Samhita",
+      "originalTitle": "सुश्रुतसंहिता",
+      "category": "AYURVEDA",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 8504,
+      "assetPath": "packs/sushruta-samhita.vpack",
+      "sha256": "5a2f913f83ffee4d32077161920925d9c3f15ed193009fe13dc4c47511a0cbb1",
+      "sizeBytes": 2332197
+    },
+    {
+      "packId": "brihat-parashara-hora-shastra",
+      "scriptureId": "brihat-parashara-hora-shastra",
+      "editionId": "brihat-parashara-hora-shastra-core",
+      "romanTitle": "Brihat Parashara Hora Shastra",
+      "originalTitle": "बृहत्पाराशरहोराशास्त्रम्",
+      "category": "JYOTISHA_ASTRONOMY",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 3995,
+      "assetPath": "packs/brihat-parashara-hora-shastra.vpack",
+      "sha256": "ed572d3dde122c22826635b82a9772d9cbd8f1d69f6e14c4d20357bbbde491e9",
+      "sizeBytes": 853930
+    },
+    {
+      "packId": "chandogya-upanishad",
+      "scriptureId": "chandogya-upanishad",
+      "editionId": "chandogya-upanishad-core",
+      "romanTitle": "Chandogya Upanishad",
+      "originalTitle": "छान्दोग्योपनिषत्",
+      "category": "UPANISHADS",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 119,
+      "assetPath": "packs/chandogya-upanishad.vpack",
+      "sha256": "1daf49f572f53b413481162d3759173c94ee9b605e026ecb6e812e89081d767b",
+      "sizeBytes": 28831
+    },
+    {
+      "packId": "chanakya-niti",
+      "scriptureId": "chanakya-niti",
+      "editionId": "chanakya-niti-core",
+      "romanTitle": "Chanakya Niti",
+      "originalTitle": "चाणक्यनीतिः",
+      "category": "DHARMA_SMRITI",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 343,
+      "assetPath": "packs/chanakya-niti.vpack",
+      "sha256": "8a7cbb80c4211c6b21edf6ce9bd7a255b53120d5cce348c020f7c7eea3b3db24",
+      "sizeBytes": 150182
+    },
+    {
+      "packId": "yajnavalkya-smriti",
+      "scriptureId": "yajnavalkya-smriti",
+      "editionId": "yajnavalkya-smriti-core",
+      "romanTitle": "Yajnavalkya Smriti",
+      "originalTitle": "याज्ञवल्क्यस्मृतिः",
+      "category": "DHARMA_SMRITI",
+      "primaryLanguageCode": "sa",
+      "licenseId": "cc-by-sa-4.0",
+      "verseCount": 1014,
+      "assetPath": "packs/yajnavalkya-smriti.vpack",
+      "sha256": "25652987dfc922d371fb9bfcb639819772701a7c74209aa8204e41f3a4aa0d02",
+      "sizeBytes": 249393
+    },
+    {
+      "packId": "hanuman-chalisa",
+      "scriptureId": "hanuman-chalisa",
+      "editionId": "hanuman-chalisa-core",
+      "romanTitle": "Shri Hanuman Chalisa",
+      "originalTitle": "श्री हनुमान चालीसा",
+      "category": "DEVOTIONAL_REGIONAL",
+      "primaryLanguageCode": "awa",
+      "licenseId": "apache-2.0",
+      "verseCount": 43,
+      "assetPath": "packs/hanuman-chalisa.vpack",
+      "sha256": "335dc56a7666f2e31f36cd824f6bfd2b47717a54fb0a19ede1637cdaa103b8c1",
+      "sizeBytes": 41792
     }
   ]
 }

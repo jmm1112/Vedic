@@ -105,6 +105,7 @@ fun SettingsCategoryRouteScreen(
             onApplyCustomHex = viewModel::setCustomSeedHex,
             onToggleDecorativeMandala = viewModel::setDecorativeMandalaEnabled,
             onSelectDecorativeMandalaStyle = viewModel::setDecorativeMandalaStyle,
+            onToggleSyncThemeAndAppIcon = viewModel::setSyncThemeAndAppIcon,
             modifier = modifier,
         )
         SettingsCategory.DESIGN_NAVIGATION -> SettingsDesignNavigationScreen(
@@ -138,12 +139,14 @@ fun SettingsCategoryRouteScreen(
             onSelectExplanationLang = viewModel::setExplanationLanguage,
             onSelectAiResponseLang = viewModel::setAiResponseLanguage,
             onSelectAudioLang = viewModel::setAudioLanguage,
+            onApplyLanguageProfile = viewModel::applyLanguageProfile,
             modifier = modifier,
         )
         SettingsCategory.APP_ICON -> SettingsAppIconScreen(
             uiState = uiState,
             onBack = onBack,
             onSelectAppIcon = viewModel::selectAppIcon,
+            onToggleSyncThemeAndAppIcon = viewModel::setSyncThemeAndAppIcon,
             modifier = modifier,
         )
         SettingsCategory.VEDIC_AI -> SettingsAiRouteScreen(
@@ -609,7 +612,7 @@ fun SettingsAccessibilityScreen(
                     VedicSettingsSwitchRow(
                         icon = Icons.Outlined.VisibilityOff,
                         title = "Reduce Transparency",
-                        subtitle = "Replace glass blur & optical refraction with opaque high-contrast Material 3 surfaces",
+                        subtitle = "Replace optical refraction & atmospheric blur with opaque high-contrast Vedic Silk surfaces",
                         checked = uiState.themeConfig.reduceTransparency,
                         onCheckedChange = onToggleReduceTransparency,
                     )
@@ -698,7 +701,16 @@ fun SettingsAboutRouteScreen(
                         AboutDetailRow("Application ID", appMetadata.applicationId)
                         AboutDetailRow("Loaded Texts", "${infoState.bundledScriptures.size} scriptures (${infoState.totalVersesLoaded} passages)")
                         AboutDetailRow("Telemetry & Ads", "None · 100% local-first database")
-                        AboutDetailRow("Graphics Tier", "API ${capabilities.sdkInt} · ${if (capabilities.supportsLiquidGlass) "Liquid Glass Ready" else if (capabilities.supportsFrostedGlass) "Frosted Blur Ready" else "Material 3 Expressive"}")
+                        AboutDetailRow(
+                            "Graphics Tier",
+                            "API ${capabilities.sdkInt} · ${
+                                when {
+                                    capabilities.supportsLiquidGlass -> "Aether Prism Ready"
+                                    capabilities.supportsFrostedGlass -> "Himalayan Mist Ready"
+                                    else -> "Vedic Silk"
+                                }
+                            }",
+                        )
                     }
                 }
             }

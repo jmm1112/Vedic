@@ -18,6 +18,9 @@ import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.core.model.VedicLanguageCatalog
+import com.vedic.app.core.model.matchingAppIcon
+import com.vedic.app.core.model.matchingThemePreset
 import com.vedic.app.data.scripture.LanguageCoverageResolver
 import com.vedic.app.data.scripture.ScriptureDetailModel
 import com.vedic.app.data.scripture.ScriptureRepository
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -112,7 +116,39 @@ class SettingsViewModel @Inject constructor(
 
     fun setAmoledDarkEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            settingsStore.setAmoledDarkEnabled(enabled)
+            val current = settingsStore.themeConfig.first()
+            if (current.syncThemeAndAppIcon && current.themePreset == ThemePreset.MONOCHROME) {
+                val matchedIcon = current.themePreset.matchingAppIcon(amoledDarkEnabled = enabled)
+                settingsStore.updateThemeConfig {
+                    it.copy(
+                        amoledDarkEnabled = enabled,
+                        selectedAppIcon = matchedIcon,
+                    )
+                }
+                runCatching { appIconManager.applyAppIcon(matchedIcon) }
+            } else {
+                settingsStore.setAmoledDarkEnabled(enabled)
+            }
+        }
+    }
+
+    fun setSyncThemeAndAppIcon(enabled: Boolean) {
+        viewModelScope.launch {
+            val current = settingsStore.themeConfig.first()
+            if (enabled) {
+                val matchedIcon = current.themePreset.matchingAppIcon(current.amoledDarkEnabled)
+                settingsStore.updateThemeConfig {
+                    it.copy(
+                        syncThemeAndAppIcon = true,
+                        selectedAppIcon = matchedIcon,
+                    )
+                }
+                runCatching { appIconManager.applyAppIcon(matchedIcon) }
+                statusMessage.value = "Theme & App Icon sync enabled · Matched ${matchedIcon.displayName}."
+            } else {
+                settingsStore.setSyncThemeAndAppIcon(false)
+                statusMessage.value = "Theme & App Icon sync disabled · You can set them independently."
+            }
         }
     }
 
@@ -173,7 +209,20 @@ class SettingsViewModel @Inject constructor(
 
     fun selectThemePreset(preset: ThemePreset) {
         viewModelScope.launch {
-            settingsStore.setThemePreset(preset)
+            val current = settingsStore.themeConfig.first()
+            if (current.syncThemeAndAppIcon) {
+                val matchedIcon = preset.matchingAppIcon(current.amoledDarkEnabled)
+                settingsStore.updateThemeConfig {
+                    it.copy(
+                        themePreset = preset,
+                        selectedAppIcon = matchedIcon,
+                    )
+                }
+                runCatching { appIconManager.applyAppIcon(matchedIcon) }
+                statusMessage.value = "Theme set to ${preset.displayName} & synced App Icon to ${matchedIcon.displayName}."
+            } else {
+                settingsStore.setThemePreset(preset)
+            }
         }
     }
 
@@ -224,14 +273,40 @@ class SettingsViewModel @Inject constructor(
 
     fun selectAppIcon(icon: VedicAppIcon) {
         viewModelScope.launch {
-            settingsStore.setAppIcon(icon)
-            runCatching { appIconManager.applyAppIcon(icon) }
-                .onSuccess {
-                    statusMessage.value = "App icon updated to ${icon.displayName}. Your launcher may take a few seconds to refresh."
+            val current = settingsStore.themeConfig.first()
+            if (current.syncThemeAndAppIcon) {
+                val matchedPreset = icon.matchingThemePreset()
+                settingsStore.updateThemeConfig {
+                    val enableAmoled = if (icon == VedicAppIcon.AMOLED) true else it.amoledDarkEnabled
+                    val nextAppearance = if (icon == VedicAppIcon.AMOLED && it.appearanceMode == AppearanceMode.LIGHT) {
+                        AppearanceMode.DARK
+                    } else {
+                        it.appearanceMode
+                    }
+                    it.copy(
+                        selectedAppIcon = icon,
+                        themePreset = matchedPreset,
+                        amoledDarkEnabled = enableAmoled,
+                        appearanceMode = nextAppearance,
+                    )
                 }
-                .onFailure {
-                    statusMessage.value = "Saved ${icon.displayName}, but launcher alias update failed."
-                }
+                runCatching { appIconManager.applyAppIcon(icon) }
+                    .onSuccess {
+                        statusMessage.value = "App icon updated to ${icon.displayName} & synced theme to ${matchedPreset.displayName}."
+                    }
+                    .onFailure {
+                        statusMessage.value = "Synced theme to ${matchedPreset.displayName}, but launcher alias update failed."
+                    }
+            } else {
+                settingsStore.setAppIcon(icon)
+                runCatching { appIconManager.applyAppIcon(icon) }
+                    .onSuccess {
+                        statusMessage.value = "App icon updated to ${icon.displayName}. Your launcher may take a few seconds to refresh."
+                    }
+                    .onFailure {
+                        statusMessage.value = "Saved ${icon.displayName}, but launcher alias update failed."
+                    }
+            }
         }
     }
 
@@ -313,6 +388,24 @@ class SettingsViewModel @Inject constructor(
     fun setAudioLanguage(code: String) {
         viewModelScope.launch {
             settingsStore.updateLanguagePreferences { it.copy(audioLanguageCode = code) }
+        }
+    }
+
+    /**
+     * One-tap convenience preset in Language & Script settings that aligns Primary Translation,
+     * Study Explanations, and Strict Vedic AI Responses to a single preferred language at once.
+     */
+    fun applyLanguageProfile(code: String) {
+        val spec = VedicLanguageCatalog.findByCode(code)
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { current ->
+                current.copy(
+                    primaryTranslationLanguageCode = spec.code,
+                    explanationLanguageCode = spec.code,
+                    aiResponseLanguageCode = spec.code,
+                )
+            }
+            statusMessage.value = "Applied ${spec.promptDisplayName} across Translations, Explanations & Vedic AI."
         }
     }
 }

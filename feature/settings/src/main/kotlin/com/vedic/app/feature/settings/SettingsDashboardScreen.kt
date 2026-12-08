@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.VedicPalettes
+import com.vedic.app.core.model.ThemePreset
+import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicSettingsDivider
 import com.vedic.app.core.ui.VedicSettingsGroup
 import com.vedic.app.core.ui.VedicSettingsNavigationRow
@@ -112,18 +114,22 @@ fun SettingsDashboardScreen(
 
     val isDark = uiState.themeConfig.isDarkEffective(isSystemInDarkTheme())
     val isAmoled = uiState.themeConfig.isAmoledEffective(isSystemInDarkTheme())
-    val activePaletteScheme = remember(
-        uiState.themeConfig.themePreset,
-        uiState.themeConfig.customSeedArgb,
-        isDark,
-        isAmoled,
-    ) {
-        VedicPalettes.schemeForPreset(
-            preset = uiState.themeConfig.themePreset,
-            isDark = isDark,
-            customSeedArgb = uiState.themeConfig.customSeedArgb,
-            isAmoled = isAmoled,
-        )
+    val activePaletteScheme = if (uiState.themeConfig.themePreset == ThemePreset.MATERIAL_YOU) {
+        MaterialTheme.colorScheme
+    } else {
+        remember(
+            uiState.themeConfig.themePreset,
+            uiState.themeConfig.customSeedArgb,
+            isDark,
+            isAmoled,
+        ) {
+            VedicPalettes.schemeForPreset(
+                preset = uiState.themeConfig.themePreset,
+                isDark = isDark,
+                customSeedArgb = uiState.themeConfig.customSeedArgb,
+                isAmoled = isAmoled,
+            )
+        }
     }
 
     Scaffold(
@@ -248,16 +254,27 @@ fun SettingsDashboardScreen(
                         VedicSettingsGroup {
                             categoriesInGroup.forEachIndexed { index, category ->
                                 if (index > 0) VedicSettingsDivider()
-                                val badgeContent: (@Composable () -> Unit)? = if (category == SettingsCategory.APPEARANCE) {
-                                    {
-                                        PaletteMiniatureBadge(
-                                            primary = activePaletteScheme.primary,
-                                            secondary = activePaletteScheme.secondary,
-                                            tertiary = activePaletteScheme.tertiary,
-                                        )
+                                val badgeContent: (@Composable () -> Unit)? = when (category) {
+                                    SettingsCategory.APPEARANCE -> {
+                                        {
+                                            PaletteMiniatureBadge(
+                                                primary = activePaletteScheme.primary,
+                                                secondary = activePaletteScheme.secondary,
+                                                tertiary = activePaletteScheme.tertiary,
+                                            )
+                                        }
                                     }
-                                } else {
-                                    null
+                                    SettingsCategory.APP_ICON -> {
+                                        {
+                                            VedicDynamicAppLogo(
+                                                size = 40.dp,
+                                                appIcon = uiState.themeConfig.selectedAppIcon,
+                                                shape = RoundedCornerShape(12.dp),
+                                                contentDescription = uiState.themeConfig.selectedAppIcon.displayName,
+                                            )
+                                        }
+                                    }
+                                    else -> null
                                 }
                                 VedicSettingsNavigationRow(
                                     icon = category.icon(),

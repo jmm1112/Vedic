@@ -262,7 +262,7 @@ class ScriptureExplanationResolver @Inject constructor(
             provenanceLabel = if (matchedTranslation != null) {
                 "Verified Translation Study Summary"
             } else {
-                "Word-by-Word Gloss Summary"
+                "Word Meaning Summary"
             },
             sourceDetail = matchedTranslation?.let { "Based on ${it.translatorName}" } ?: "Based on bundled word glossary",
             aiPromptSuggestion = "Explain ${scripture?.romanTitle ?: passage.scriptureId} ${passage.canonicalRef} in simple everyday language.",

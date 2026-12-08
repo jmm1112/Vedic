@@ -28,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -44,6 +46,10 @@ import com.vedic.app.core.model.VedicAppIcon
  * Dynamically renders the currently selected Vedic App Launcher Icon (`LocalVedicThemeConfig.current.selectedAppIcon`)
  * so that changing the launcher icon in Settings -> App Icon immediately updates the Hero Card,
  * Top Header, and Vedic AI logos everywhere in the application.
+ *
+ * When [VedicAppIcon.MATERIAL_YOU] is rendered, it dynamically adapts to the active
+ * [MaterialTheme.colorScheme] (including Android 12+ wallpaper-derived dynamic tones) rather than
+ * using a hardcoded static color.
  */
 @Composable
 fun VedicDynamicAppLogo(
@@ -68,30 +74,83 @@ fun VedicDynamicAppLogo(
             animationSpec = tween(durationMillis = 220),
             label = "vedic_dynamic_app_logo",
         ) { iconSpec ->
-            val mipmapBitmap = remember(iconSpec, context.packageName) {
-                loadVedicAdaptiveLauncherBitmap(context, iconSpec)
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (mipmapBitmap != null) {
-                    Image(
-                        bitmap = mipmapBitmap,
-                        contentDescription = contentDescription,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    VedicFallbackAppIconVisual(
-                        iconSpec = iconSpec,
-                        glyphSize = (size * 0.52f).coerceAtLeast(14.dp),
-                        contentDescription = contentDescription,
-                    )
+            if (iconSpec == VedicAppIcon.MATERIAL_YOU) {
+                VedicMaterialYouDynamicLogoVisual(
+                    context = context,
+                    shape = shape,
+                    glyphSize = (size * 0.54f).coerceAtLeast(14.dp),
+                    contentDescription = contentDescription,
+                )
+            } else {
+                val mipmapBitmap = remember(iconSpec, context.packageName) {
+                    loadVedicAdaptiveLauncherBitmap(context, iconSpec)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (mipmapBitmap != null) {
+                        Image(
+                            bitmap = mipmapBitmap,
+                            contentDescription = contentDescription,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        VedicFallbackAppIconVisual(
+                            iconSpec = iconSpec,
+                            glyphSize = (size * 0.52f).coerceAtLeast(14.dp),
+                            contentDescription = contentDescription,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VedicMaterialYouDynamicLogoVisual(
+    context: Context,
+    shape: Shape,
+    glyphSize: Dp,
+    contentDescription: String?,
+) {
+    val cs = MaterialTheme.colorScheme
+    val foregroundBitmap = remember(context.packageName) {
+        loadVedicForegroundEmblemBitmap(context)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        cs.primary,
+                        cs.tertiary,
+                    ),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (foregroundBitmap != null) {
+            Image(
+                bitmap = foregroundBitmap,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.tint(cs.onPrimary),
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.Spa,
+                contentDescription = contentDescription,
+                tint = cs.onPrimary,
+                modifier = Modifier.size(glyphSize),
+            )
         }
     }
 }
@@ -102,6 +161,7 @@ private fun VedicFallbackAppIconVisual(
     glyphSize: Dp,
     contentDescription: String?,
 ) {
+    val cs = MaterialTheme.colorScheme
     val (bg, glyph, tint) = when (iconSpec) {
         VedicAppIcon.MINIMAL_VEDIC -> Triple(Color(0xFFAC4A12), Icons.Outlined.Spa, Color.White)
         VedicAppIcon.SACRED_MANUSCRIPT -> Triple(Color(0xFF6E4427), Icons.Outlined.Book, Color(0xFFFFF8EE))
@@ -112,7 +172,7 @@ private fun VedicFallbackAppIconVisual(
         VedicAppIcon.MAROON -> Triple(Color(0xFF6D1924), Icons.Outlined.Spa, Color(0xFFFFE5EE))
         VedicAppIcon.AMOLED -> Triple(Color(0xFF000000), Icons.Outlined.AutoAwesome, Color(0xFFFCE29A))
         VedicAppIcon.MONOCHROME -> Triple(Color(0xFF262626), Icons.Outlined.Spa, Color(0xFFE5E5E5))
-        VedicAppIcon.MATERIAL_YOU -> Triple(Color(0xFF1B6B4F), Icons.Outlined.Palette, Color.White)
+        VedicAppIcon.MATERIAL_YOU -> Triple(cs.primary, Icons.Outlined.Palette, cs.onPrimary)
     }
     Box(
         modifier = Modifier
@@ -149,6 +209,24 @@ fun loadVedicAdaptiveLauncherBitmap(
     val resId = context.resources.getIdentifier(
         iconSpec.adaptiveMipmapResourceName(),
         "mipmap",
+        context.packageName,
+    )
+    if (resId == 0) return null
+    val drawable = ContextCompat.getDrawable(context, resId) ?: return null
+    val sizePx = 192
+    val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(bmp)
+    drawable.setBounds(0, 0, sizePx, sizePx)
+    drawable.draw(canvas)
+    bmp.asImageBitmap()
+}.getOrNull()
+
+fun loadVedicForegroundEmblemBitmap(
+    context: Context,
+): ImageBitmap? = runCatching {
+    val resId = context.resources.getIdentifier(
+        "ic_vedic_launcher_foreground",
+        "drawable",
         context.packageName,
     )
     if (resId == 0) return null

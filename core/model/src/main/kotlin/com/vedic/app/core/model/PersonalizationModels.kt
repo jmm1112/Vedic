@@ -5,16 +5,16 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class DesignStyle(val displayName: String, val subtitle: String) {
     MATERIAL_EXPRESSIVE(
-        displayName = "Material 3 Expressive",
-        subtitle = "Tonal depth, spring physics & expressive shapes",
+        displayName = "Vedic Silk",
+        subtitle = "Tactile tonal depth, spring physics & sculpted cards",
     ),
     LIQUID_GLASS(
-        displayName = "Liquid Glass",
-        subtitle = "Refractive lens optics, vibrancy & fluid capsules",
+        displayName = "Aether Prism",
+        subtitle = "Refractive lens optics, live vibrancy & fluid capsules",
     ),
     FROSTED_GLASS(
-        displayName = "Frosted Glass",
-        subtitle = "Soft background blur & layered translucent borders",
+        displayName = "Himalayan Mist",
+        subtitle = "Soft atmospheric blur & luminous frosted layers",
     ),
 }
 
@@ -81,6 +81,43 @@ enum class VedicAppIcon(val aliasClassName: String, val displayName: String) {
     MATERIAL_YOU("com.vedic.app.LauncherMaterialYou", "Material You"),
 }
 
+/**
+ * Returns the companion launcher icon whose colour family matches this [ThemePreset].
+ */
+fun ThemePreset.matchingAppIcon(amoledDarkEnabled: Boolean = false): VedicAppIcon {
+    if (amoledDarkEnabled && this == ThemePreset.MONOCHROME) return VedicAppIcon.AMOLED
+    return when (this) {
+        ThemePreset.SAFFRON -> VedicAppIcon.SAFFRON
+        ThemePreset.SACRED_GOLD -> VedicAppIcon.PREMIUM_GOLD
+        ThemePreset.MAROON -> VedicAppIcon.MAROON
+        ThemePreset.LOTUS_PINK -> VedicAppIcon.LOTUS_GEOMETRY
+        ThemePreset.EMERALD_GREEN -> VedicAppIcon.MINIMAL_VEDIC
+        ThemePreset.KRISHNA_BLUE -> VedicAppIcon.OM_MOTIF
+        ThemePreset.HIMALAYAN_WHITE -> VedicAppIcon.MINIMAL_VEDIC
+        ThemePreset.SANDALWOOD -> VedicAppIcon.SACRED_MANUSCRIPT
+        ThemePreset.ROYAL_INDIGO -> VedicAppIcon.OM_MOTIF
+        ThemePreset.MONOCHROME -> VedicAppIcon.MONOCHROME
+        ThemePreset.MATERIAL_YOU -> VedicAppIcon.MATERIAL_YOU
+        ThemePreset.CUSTOM -> VedicAppIcon.MINIMAL_VEDIC
+    }
+}
+
+/**
+ * Returns the companion [ThemePreset] whose colour palette matches this [VedicAppIcon].
+ */
+fun VedicAppIcon.matchingThemePreset(): ThemePreset = when (this) {
+    VedicAppIcon.MINIMAL_VEDIC -> ThemePreset.SAFFRON
+    VedicAppIcon.SACRED_MANUSCRIPT -> ThemePreset.SANDALWOOD
+    VedicAppIcon.LOTUS_GEOMETRY -> ThemePreset.LOTUS_PINK
+    VedicAppIcon.OM_MOTIF -> ThemePreset.ROYAL_INDIGO
+    VedicAppIcon.PREMIUM_GOLD -> ThemePreset.SACRED_GOLD
+    VedicAppIcon.SAFFRON -> ThemePreset.SAFFRON
+    VedicAppIcon.MAROON -> ThemePreset.MAROON
+    VedicAppIcon.AMOLED -> ThemePreset.MONOCHROME
+    VedicAppIcon.MONOCHROME -> ThemePreset.MONOCHROME
+    VedicAppIcon.MATERIAL_YOU -> ThemePreset.MATERIAL_YOU
+}
+
 @Serializable
 enum class ScriptOption(
     val code: String,
@@ -109,8 +146,8 @@ enum class ScriptOption(
 
 @Serializable
 data class UserThemeConfig(
-    val designStyle: DesignStyle = DesignStyle.MATERIAL_EXPRESSIVE,
-    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.CLASSIC,
+    val designStyle: DesignStyle = DesignStyle.LIQUID_GLASS,
+    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.MODERN,
     val themePreset: ThemePreset = ThemePreset.SAFFRON,
     val appearanceMode: AppearanceMode = AppearanceMode.FOLLOW_SYSTEM,
     val amoledDarkEnabled: Boolean = false,
@@ -121,6 +158,7 @@ data class UserThemeConfig(
     val decorativeMandalaEnabled: Boolean = true,
     val decorativeMandalaStyle: DecorativeMandalaStyle = DecorativeMandalaStyle.ODIA_JHOTI,
     val selectedAppIcon: VedicAppIcon = VedicAppIcon.MINIMAL_VEDIC,
+    val syncThemeAndAppIcon: Boolean = false,
     val navBarHideOnScroll: Boolean = true,
     val navBarSelectedLabelBesideIcon: Boolean = true,
 ) {
@@ -181,9 +219,9 @@ enum class ReaderSectionType(val displayName: String) {
     CONTEXTUAL_ARTWORK("Contextual Artwork"),
     ORIGINAL_TEXT("Original Sanskrit / Text"),
     TRANSLITERATION("Transliteration (IAST / Indic)"),
-    WORD_BY_WORD("Word-by-Word Breakdown"),
-    PRIMARY_TRANSLATION("Primary Translation"),
     SECONDARY_TRANSLATIONS("Language & Script Support"),
+    WORD_BY_WORD("Word Meaning"),
+    PRIMARY_TRANSLATION("Primary Translation"),
     SIMPLE_MEANING("Simple Meaning"),
     PRACTICAL_EXAMPLES("Practical Real-Life Examples"),
     DETAILED_EXPLANATION("Detailed Philosophical Meaning"),
@@ -204,7 +242,7 @@ data class ReaderPreferences(
     val selectedCommentaryTradition: String? = null,
     val sanskritFontSizeSp: Float = 24f,
     val translationFontSizeSp: Float = 17f,
-    val lineHeightMultiplier: Float = 1.6f,
+    val lineHeightMultiplier: Float = 1.42f,
     val useSerifForSanskrit: Boolean = true,
     val useSerifForTranslation: Boolean = true,
     val showArtwork: Boolean = true,

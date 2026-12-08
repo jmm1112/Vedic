@@ -11,6 +11,7 @@ import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
 import com.vedic.app.core.model.UserThemeConfig
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.data.notes.NotesRepository
 import com.vedic.app.data.scripture.BundledCorpusBootstrapper
 import com.vedic.app.data.scripture.CorpusBootstrapState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,10 +34,12 @@ data class AppShellUiState(
 class MainViewModel @Inject constructor(
     private val settingsStore: VedicSettingsStore,
     private val corpusBootstrapper: BundledCorpusBootstrapper,
+    private val notesRepository: NotesRepository,
 ) : ViewModel() {
 
     init {
         viewModelScope.launch {
+            settingsStore.migrateDefaultsToAetherPrismAndModernNavOnce()
             corpusBootstrapper.ensureBundledScripturesReady()
         }
     }
@@ -123,6 +126,41 @@ class MainViewModel @Inject constructor(
     fun setScreenCaptureLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.updateSecurityConfig { it.copy(screenCaptureLockEnabled = enabled) }
+        }
+    }
+
+    fun saveWebPageToNote(
+        title: String,
+        url: String,
+        excerpt: String,
+        onSaved: (noteId: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val cleanTitle = title.trim().ifBlank { "Web Reference" }.take(120)
+            val body = buildString {
+                appendLine("**Source:** [$cleanTitle]($url)")
+                appendLine()
+                if (excerpt.isNotBlank()) {
+                    appendLine("### Saved Excerpt")
+                    excerpt.trim().lines().filter { it.isNotBlank() }.forEach { line ->
+                        appendLine("> $line")
+                    }
+                    appendLine()
+                }
+                appendLine("---")
+                appendLine("Saved from Vedic In-App Browser.")
+            }.trim()
+            val id = notesRepository.saveNote(
+                noteId = null,
+                title = cleanTitle,
+                markdownBody = body,
+                aiAssistedSummary = "Web reference: $url",
+                notebookId = null,
+                tags = listOf("web-clip", "research"),
+                isPinned = false,
+                saveVersionSnapshot = true,
+            )
+            onSaved(id)
         }
     }
 }

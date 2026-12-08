@@ -69,7 +69,7 @@ class BundledCorpusBootstrapper @Inject constructor(
                 )
 
             val storedVersion = settingsStore.bundledCorpusBootstrapVersion.first()
-            if (missingPacks.isEmpty() && storedVersion == BOOTSTRAP_VERSION) {
+            if (storedVersion == BOOTSTRAP_VERSION && existingScriptures.isNotEmpty()) {
                 val ready = CorpusBootstrapState.Ready(
                     installedScripturesCount = existingScriptures.size,
                     newlyBootstrappedCount = 0,
@@ -78,7 +78,22 @@ class BundledCorpusBootstrapper @Inject constructor(
                 return@withLock ready
             }
 
-            if (missingPacks.isEmpty()) {
+            val packsToRefresh = if (storedVersion != null && storedVersion < "5.0.0") {
+                catalog
+                    .filter { it.scriptureId in installedIds && it.scriptureId in V5_CLEANED_PACK_IDS }
+                    .sortedBy { it.sizeBytes }
+            } else {
+                emptyList()
+            }
+
+            val packsForThisUpgrade = when {
+                storedVersion == null || storedVersion < "4.0.0" -> missingPacks
+                else -> catalog.filter { it.scriptureId in V6_NEW_PACK_IDS && it.scriptureId !in installedIds }
+            }
+
+            val packsToInstall = (packsForThisUpgrade + packsToRefresh).distinctBy { it.packId }
+
+            if (packsToInstall.isEmpty()) {
                 settingsStore.setBundledCorpusBootstrapVersion(BOOTSTRAP_VERSION)
                 val ready = CorpusBootstrapState.Ready(
                     installedScripturesCount = existingScriptures.size,
@@ -90,9 +105,9 @@ class BundledCorpusBootstrapper @Inject constructor(
 
             var newlyInstalled = 0
             val failures = mutableListOf<String>()
-            val total = missingPacks.size
+            val total = packsToInstall.size
 
-            missingPacks.forEachIndexed { idx, entry ->
+            packsToInstall.forEachIndexed { idx, entry ->
                 _state.value = CorpusBootstrapState.Bootstrapping(
                     completedPacks = idx,
                     totalPacks = total,
@@ -128,6 +143,29 @@ class BundledCorpusBootstrapper @Inject constructor(
     }
 
     companion object {
-        const val BOOTSTRAP_VERSION = "3.0.0"
+        const val BOOTSTRAP_VERSION = "6.0.0"
+
+        private val V6_NEW_PACK_IDS = setOf(
+            "hanuman-chalisa",
+        )
+
+        private val V5_CLEANED_PACK_IDS = setOf(
+            "chanakya-niti",
+            "avadhuta-gita",
+            "adi-shankara-stotras",
+            "atharvaveda",
+            "chandogya-upanishad",
+            "lalita-sahasranama",
+            "nyaya-sutras",
+            "odia-bhagabata",
+            "principal-upanishads",
+            "rigveda",
+            "sankhya-karika",
+            "sushruta-samhita",
+            "vedanga-jyotisha",
+            "vedic-suktas-mantras",
+            "vishnu-purana",
+            "yajnavalkya-smriti",
+        )
     }
 }

@@ -1,6 +1,8 @@
 package com.vedic.app.feature.learning
 
 import com.google.common.truth.Truth.assertThat
+import com.vedic.app.core.ai.AiRepository
+import com.vedic.app.core.ai.VedicAiOrchestrator
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.data.learning.LearningRepository
@@ -40,8 +42,13 @@ class LearningViewModelTest {
 
         val settings = mockk<VedicSettingsStore>(relaxed = true)
         every { settings.languagePreferences } returns flowOf(LanguagePreferences())
+        every { settings.localOnlyAiMode } returns flowOf(false)
 
-        val vm = LearningViewModel(repo, settings)
+        val aiRepo = mockk<AiRepository>(relaxed = true)
+        every { aiRepo.observeProviders() } returns flowOf(emptyList())
+        val orchestrator = mockk<VedicAiOrchestrator>(relaxed = true)
+
+        val vm = LearningViewModel(repo, settings, aiRepo, orchestrator)
         vm.updateWordLabQuery("धर्मः")
         vm.saveAnalyzedWordToDeck()
         coVerify { repo.saveVocabularyTerm("धर्मः", any(), null, any(), any()) }

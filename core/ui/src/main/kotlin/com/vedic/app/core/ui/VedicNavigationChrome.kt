@@ -88,6 +88,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.drawBackdrop
@@ -120,8 +121,9 @@ data class VedicNavItem(
 )
 
 /**
- * Coordinates scroll-to-hide/shrink behavior for the Modern floating pill navigation bar
- * across top-level screens without modifying individual LazyList layouts.
+ * Coordinates scroll-to-hide/shrink behavior for both Modern and Classic navigation bars
+ * across all 5 top-level screens (Home, Library, Study, Notes, Vedic AI) with smooth
+ * post-fling snapping so the bar never stops awkwardly halfway hidden.
  */
 @Stable
 class VedicNavigationScrollState(
@@ -130,10 +132,20 @@ class VedicNavigationScrollState(
     var hiddenFraction by mutableFloatStateOf(initialHiddenFraction.coerceIn(0f, 1f))
         private set
 
+    val visibleFraction: Float
+        get() = (1f - hiddenFraction).coerceIn(0f, 1f)
+
+    val isHidden: Boolean
+        get() = hiddenFraction >= 0.85f
+
     var enabled by mutableStateOf(true)
 
     fun reveal() {
         hiddenFraction = 0f
+    }
+
+    fun hide() {
+        if (enabled) hiddenFraction = 1f
     }
 
     val nestedScrollConnection = object : NestedScrollConnection {
@@ -143,12 +155,26 @@ class VedicNavigationScrollState(
                 return Offset.Zero
             }
             val dy = available.y
-            // Scroll down (`dy < 0`) glides the floating bar away; scrolling up (`dy > 0`) reveals immediately.
-            val thresholdPx = 180f
+            // Scrolling down (dy < 0) hides the bar; scrolling up (dy > 0) reveals it slightly faster for instant reachability.
+            val thresholdPx = if (dy > 0f) 130f else 175f
             if (abs(dy) > 0.5f) {
                 hiddenFraction = (hiddenFraction - dy / thresholdPx).coerceIn(0f, 1f)
             }
             return Offset.Zero
+        }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            if (!enabled) {
+                if (hiddenFraction != 0f) hiddenFraction = 0f
+                return Velocity.Zero
+            }
+            hiddenFraction = when {
+                consumed.y < -350f -> 1f
+                consumed.y > 350f -> 0f
+                hiddenFraction >= 0.45f -> 1f
+                else -> 0f
+            }
+            return Velocity.Zero
         }
     }
 }
@@ -167,7 +193,7 @@ fun rememberVedicNavigationScrollState(enabled: Boolean = true): VedicNavigation
 
 /**
  * Unified top-level bottom navigation component supporting all 6 combinations of:
- * - Design Engine ([DesignStyle.MATERIAL_EXPRESSIVE], [DesignStyle.LIQUID_GLASS], [DesignStyle.FROSTED_GLASS])
+ * - Design Engine ([DesignStyle.MATERIAL_EXPRESSIVE] Vedic Silk, [DesignStyle.LIQUID_GLASS] Aether Prism, [DesignStyle.FROSTED_GLASS] Himalayan Mist)
  * - Navigation Bar Style ([NavigationBarStyle.CLASSIC], [NavigationBarStyle.MODERN])
  */
 @Composable
@@ -189,6 +215,7 @@ fun VedicFloatingGlassBottomBar(
             items = items,
             selectedId = selectedId,
             onSelect = onSelect,
+            hideFraction = hideFraction,
             modifier = modifier,
         )
         NavigationBarStyle.MODERN -> VedicModernFloatingPillBar(
@@ -207,6 +234,7 @@ private fun VedicClassicBottomNavigationBar(
     items: List<VedicNavItem>,
     selectedId: String,
     onSelect: (String) -> Unit,
+    hideFraction: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val style = LocalVedicEffectiveDesignStyle.current
@@ -218,11 +246,26 @@ private fun VedicClassicBottomNavigationBar(
     val isDark = themeConfig.isDarkEffective(isSystemInDarkTheme())
     val isAmoled = themeConfig.isAmoledEffective(isSystemInDarkTheme())
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val isRobolectricHost = remember { Build.FINGERPRINT.contains("robolectric", ignoreCase = true) }
+
+    val animatedHide by animateFloatAsState(
+        targetValue = hideFraction.coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.88f, stiffness = 460f),
+        label = "classicBarHide",
+    )
+    val hideModifier = if (animatedHide > 0.001f) {
+        Modifier.graphicsLayer {
+            translationY = animatedHide * with(density) { 116.dp.toPx() }
+            alpha = (1f - animatedHide * 1.15f).coerceIn(0f, 1f)
+        }
+    } else {
+        Modifier
+    }
 
     if (style == DesignStyle.MATERIAL_EXPRESSIVE) {
         val barContainer = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-        Column(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = modifier.then(hideModifier).fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -277,6 +320,7 @@ private fun VedicClassicBottomNavigationBar(
     val barModifier = when {
         style == DesignStyle.LIQUID_GLASS && backdrop != null && !isRobolectricHost && capabilities.supportsLiquidGlass -> {
             modifier
+                .then(hideModifier)
                 .fillMaxWidth()
                 .clip(dockShape)
                 .drawBackdrop(
@@ -298,6 +342,7 @@ private fun VedicClassicBottomNavigationBar(
                 }
             }
             modifier
+                .then(hideModifier)
                 .fillMaxWidth()
                 .clip(dockShape)
                 .hazeBlur(input = HazeInput.Sources(hazeState), style = hazeStyle)
@@ -305,6 +350,7 @@ private fun VedicClassicBottomNavigationBar(
         }
         else -> {
             modifier
+                .then(hideModifier)
                 .fillMaxWidth()
                 .clip(dockShape)
                 .background(barTint)

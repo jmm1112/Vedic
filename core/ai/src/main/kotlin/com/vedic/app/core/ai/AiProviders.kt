@@ -27,6 +27,7 @@ data class AiPromptPayload(
     val userPrompt: String,
     val history: List<Pair<String, String>> = emptyList(),
     val temperature: Double = 0.35,
+    val attachments: List<AiAttachmentPayload> = emptyList(),
 )
 
 @Singleton
@@ -191,10 +192,41 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                                     },
                                 )
                             }
+                            val imageAttachments = payload.attachments.filter { !it.base64ImageData.isNullOrBlank() }
                             add(
                                 buildJsonObject {
                                     put("role", "user")
-                                    put("content", payload.userPrompt)
+                                    if (imageAttachments.isEmpty()) {
+                                        put("content", payload.userPrompt)
+                                    } else {
+                                        put(
+                                            "content",
+                                            buildJsonArray {
+                                                add(
+                                                    buildJsonObject {
+                                                        put("type", "text")
+                                                        put("text", payload.userPrompt)
+                                                    },
+                                                )
+                                                imageAttachments.forEach { img ->
+                                                    add(
+                                                        buildJsonObject {
+                                                            put("type", "image_url")
+                                                            put(
+                                                                "image_url",
+                                                                buildJsonObject {
+                                                                    put(
+                                                                        "url",
+                                                                        "data:${img.imageMimeType};base64,${img.base64ImageData}",
+                                                                    )
+                                                                },
+                                                            )
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                        )
+                                    }
                                 },
                             )
                         },
@@ -243,6 +275,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                                     },
                                 )
                             }
+                            val imageAttachments = payload.attachments.filter { !it.base64ImageData.isNullOrBlank() }
                             add(
                                 buildJsonObject {
                                     put("role", "user")
@@ -250,6 +283,19 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                                         "parts",
                                         buildJsonArray {
                                             add(buildJsonObject { put("text", payload.userPrompt) })
+                                            imageAttachments.forEach { img ->
+                                                add(
+                                                    buildJsonObject {
+                                                        put(
+                                                            "inlineData",
+                                                            buildJsonObject {
+                                                                put("mimeType", img.imageMimeType)
+                                                                put("data", img.base64ImageData.orEmpty())
+                                                            },
+                                                        )
+                                                    },
+                                                )
+                                            }
                                         },
                                     )
                                 },
@@ -292,10 +338,40 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                                     },
                                 )
                             }
+                            val imageAttachments = payload.attachments.filter { !it.base64ImageData.isNullOrBlank() }
                             add(
                                 buildJsonObject {
                                     put("role", "user")
-                                    put("content", payload.userPrompt)
+                                    if (imageAttachments.isEmpty()) {
+                                        put("content", payload.userPrompt)
+                                    } else {
+                                        put(
+                                            "content",
+                                            buildJsonArray {
+                                                imageAttachments.forEach { img ->
+                                                    add(
+                                                        buildJsonObject {
+                                                            put("type", "image")
+                                                            put(
+                                                                "source",
+                                                                buildJsonObject {
+                                                                    put("type", "base64")
+                                                                    put("media_type", img.imageMimeType)
+                                                                    put("data", img.base64ImageData.orEmpty())
+                                                                },
+                                                            )
+                                                        },
+                                                    )
+                                                }
+                                                add(
+                                                    buildJsonObject {
+                                                        put("type", "text")
+                                                        put("text", payload.userPrompt)
+                                                    },
+                                                )
+                                            },
+                                        )
+                                    }
                                 },
                             )
                         },
@@ -333,10 +409,21 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                                     },
                                 )
                             }
+                            val imageAttachments = payload.attachments.filter { !it.base64ImageData.isNullOrBlank() }
                             add(
                                 buildJsonObject {
                                     put("role", "user")
                                     put("content", payload.userPrompt)
+                                    if (imageAttachments.isNotEmpty()) {
+                                        put(
+                                            "images",
+                                            buildJsonArray {
+                                                imageAttachments.forEach { img ->
+                                                    add(kotlinx.serialization.json.JsonPrimitive(img.base64ImageData.orEmpty()))
+                                                }
+                                            },
+                                        )
+                                    }
                                 },
                             )
                         },

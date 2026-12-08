@@ -28,13 +28,14 @@ object LanguageCoverageResolver {
         "kn" -> "Kannada (ಕನ್ನಡ)"
         "ml" -> "Malayalam (മലയാളം)"
         "ta" -> "Tamil (தமிழ்)"
+        "mr" -> "Marathi (मराठी)"
         "pa" -> "Punjabi (ਪੰਜਾਬੀ)"
         "awa" -> "Awadhi (अवधी)"
         else -> code.uppercase()
     }
 
     fun scriptForLanguageCode(code: String): ScriptOption? = when (code.lowercase()) {
-        "sa", "hi", "awa" -> ScriptOption.DEVANAGARI
+        "sa", "hi", "mr", "awa" -> ScriptOption.DEVANAGARI
         "or" -> ScriptOption.ODIA
         "bn" -> ScriptOption.BENGALI
         "gu" -> ScriptOption.GUJARATI

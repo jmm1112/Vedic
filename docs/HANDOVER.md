@@ -1,27 +1,26 @@
 # AI Agent Handover — Vedic
 
-**Last Updated:** 2026-12-07  
+**Last Updated:** 2026-12-08  
 **Version:** `0.2.0-alpha` (`versionCode = 2`)  
 
 ---
 
 ## 1. Current Development Objective
 
-Completed the **7-Part Craftsmanship Upgrade**: 100% User-Configured AI (with NVIDIA NIM + Live Active Model Dropdown), `Match App Theme` default reading surface, Fixed Library Filter + Categorized Filter Popup, Redesigned AI Providers & Model Selection UI, Full Google Keep-Style Notes (`VedicUserDatabase` v4), and Dynamic App Logo synced to selected App Icon.
+Completed the **Complete Shri Hanuman Chalisa Library Addition (`41` Bundled Packs, `143,997` Passages), Untruncated Full Chapter/Section Names Across All Scriptures, and Horizontal `Scholar Reviewed` Provenance Badge Fix**.
 
 ---
 
 ## 2. Most Recent Completed Work (`v0.2.0-alpha`)
 
-1. **100% User-Based AI + NVIDIA AI (NIM) + Live Active Model Dropdown (2026-12-07):**
-   - Removed built-in `FIREBASE_GEMINI` provider and `FirebaseGeminiAiService.kt` (`firebase-ai` removed from `:core:ai`). Both Vedic AI Chat and native in-Reader auto-explanations & translations now run strictly through the user's configured AI provider (BYOK Cloud API, NVIDIA NIM, Local Ollama/`llama.cpp`, or On-Device LiteRT-LM).
-   - Added `AiProviderKind.NVIDIA` (`https://integrate.nvidia.com/v1`, `meta/llama-3.3-70b-instruct`), `AiRepository.discoverModelsWithKey(...)`, and redesigned provider/API-key/live-model selectors in both `SettingsAiScreen` and in-chat `AiQuickProviderSheet` (tappable from Vedic AI header).
-2. **Default Reading Surface = "Match App Theme" & Fixed Library Filter Popup (2026-12-07):**
-   - Changed default `ReadingSurfaceTheme` to `MATCH_APP` in `UserThemeConfig`, `ReaderScreen`, and `ReaderSettingsSheet`.
-   - Fixed Library category/sort dual-selection bug in `LibraryViewModel` & `LibraryScreen` and replaced the flat mixed chip bar with a dedicated Filter icon button (`Tune`) with M3 `BadgedBox` count opening a categorized dropdown popup (`SORT BY`, `COLLECTION`, `TRADITION / CATEGORY`) plus removable active filter pills.
-3. **Google Keep-Style Vedic Notes (`VedicUserDatabase` v4) & Dynamic App Logo Sync (2026-12-07):**
-   - Added `color_token` to `NoteEntity` via non-destructive `VedicUserMigrations.MIGRATION_3_4` (verified 1→2→3→4 in `VedicUserMigrationTest`), `KeepNoteColorsAndChecklists.kt`, `KeepNoteCard.kt`, Keep-style 2-column staggered masonry grid / list toggle, `PINNED`/`OTHERS` sections, interactive card & editor checklists, long-press multi-select batch toolbar, quick checklist FAB, and Keep full-bleed tinted editor with bottom action bar.
-   - Created `VedicDynamicAppLogo` (`:core:ui`) dynamically rendering the active adaptive launcher icon from `LocalVedicThemeConfig.current.selectedAppIcon` across `VedicOmHeroCard`, `HomeScreen` header, and `AiScreen` header, welcome canvas, and assistant avatars.
+1. **Complete Shri Hanuman Chalisa Added to Offline Library (2026-12-08):**
+   - Built and bundled `app/src/main/assets/packs/hanuman-chalisa.vpack` (`41,792` bytes, verified SHA-256 in `pack_catalog.json`) with all **43 authentic verses** by Goswami Tulsidas (2 Opening Dohas, 40 Chaupais, 1 Closing Doha), 2-line couplet Devanagari & transliteration, complete word-by-word meanings, English & Hindi translations, and devotional study guides (Public Domain original text + Apache-2.0 `sanatan-learnings/hanuman-gpt`).
+   - Wired `hc`/`hanuman-chalisa` into `PassageUrnResolver.kt`, `PlannedCatalogRegistry.kt`, and `BundledCorpusBootstrapper.kt` (`v6.0.0`, automatically installing `hanuman-chalisa` on existing devices without restoring user-deleted packs). Dedicated Hanuman Bhakti artwork (`img_hanuman_bhakti_1796665489573`) displays automatically in both Library and Immersive Reader.
+2. **Full Untruncated Chapter & Section Names Across All Scriptures (2026-12-08):**
+   - Removed `maxLines = 1` + ellipsis truncation on both English and original-script section titles in `ScriptureDetailsScreen.kt` (`ScriptureSectionRow`) and `VedicOmHeroCard` (`VedicHeroAndHeaderComponents.kt`), and allowed 2-line titles in `ScriptureDetailsScreen`'s TopAppBar.
+   - Removed the `.take(7)` and `.take(16)` truncations in `ReaderScreen.kt` so the Reader chapter chip strip displays full section titles (`"${sec.sectionNumber}. ${sec.titleEn}"`) and the Reader top header no longer chops long scripture names mid-word.
+3. **Fixed Vertical `"Scholar Reviewed"` Badge Wrapping in Language & Script Support (2026-12-08):**
+   - Added `Modifier.weight(1f)` and `Arrangement.spacedBy(8.dp)` to translator label rows beside `ProvenanceBadge` in `ReaderExplanationAndLanguageCards.kt` (`LanguageAndScriptSupportCard`) and `ReaderScreen.kt` (`PRIMARY_TRANSLATION`), and enforced `maxLines = 1, softWrap = false` on `ProvenanceBadge`, `AudioSourceBadge`, and language coverage pills so badges always render cleanly in a horizontal pill.
 
 ---
 
@@ -30,13 +29,14 @@ Completed the **7-Part Craftsmanship Upgrade**: 100% User-Configured AI (with NV
 | Check | Result | Notes |
 | --- | --- | --- |
 | `compile_applet` (`:app:assembleDebug`) | **Passed** | All 26 modules compiled cleanly into `app-debug.apk` |
-| `gradle :core:model:test :core:database:testDebugUnitTest :core:ai:testDebugUnitTest :data:notes:testDebugUnitTest :feature:library:testDebugUnitTest :feature:notes:testDebugUnitTest :feature:ai:testDebugUnitTest :feature:reader:testDebugUnitTest :feature:settings:testDebugUnitTest :app:testDebugUnitTest --max-workers=2` | **Passed** | All JVM and Robolectric tests passed (`BUILD SUCCESSFUL`), including `VedicUserMigrationTest` (v1→v2→v3→v4), `AiStreamsAndOrchestratorTest` (NVIDIA NIM + user-provider orchestrator), `AiChatViewModelTest`, `OfflineNotesRepositoryTest`, `LibraryFilterTest`, `SettingsViewModelTest`, and `CorpusAssetIntegrationTest` |
+| `./gradlew :core:model:test :core:ui:testDebugUnitTest :data:scripture:testDebugUnitTest :feature:library:testDebugUnitTest :feature:reader:testDebugUnitTest` | **Passed** | All 5 core/data/feature test suites passed (`0` failures) |
+| `./gradlew :app:testDebugUnitTest --tests "com.vedic.app.CorpusAssetIntegrationTest"` | **Passed** | Verified all `41` bundled `.vpack` archives including complete 43-verse `hanuman-chalisa` (3 sections, word meanings, EN/HI translations) and 17-chapter / 343-shloka `chanakya-niti` |
 
 ---
 
 ## 4. Known Limitations & Pending Verification
 
-- **Bundled Corpus Assets:** `app/src/main/assets/vedic_corpus.db` (701 Bhagavad Gita passages) AND all `21` `.vpack` archives are bundled and verified in `app/src/main/assets/`.
-- **Emulator / Physical Device Verification:** No ADB/emulator is available inside the cloud build container; live Firebase AI Logic network responses, native Reader auto-enrichment, and the redesigned AI Chat UI should be verified on an emulator or physical device.
-- **Roborazzi Baselines:** Visual snapshot baselines (`:app:recordRoborazziDebug` / `:app:verifyRoborazziDebug`) should be refreshed on a workstation to reflect the redesigned AI Chat & Reader UI.
+- **Bundled Corpus Assets:** `app/src/main/assets/vedic_corpus.db` (701 Bhagavad Gita passages) AND all `41` `.vpack` archives (`143,997` passages, `0` print-markup artifacts) are bundled and verified in `app/src/main/assets/`.
+- **Emulator / Physical Device Verification:** No ADB/emulator is available inside the cloud build container; live Material You wallpaper tinting, animated splash feel, and strict multilingual AI replies should be exercised on a streaming emulator or physical device.
+- **Roborazzi Baselines:** Visual snapshot baselines (`:app:recordRoborazziDebug` / `:app:verifyRoborazziDebug`) should be refreshed on a workstation to reflect the updated Home, Study, Reader, and Settings UI.
 - **Git Status:** No `git commit` or `git push` was performed without explicit user authorization.

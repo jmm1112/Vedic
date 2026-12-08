@@ -1,5 +1,6 @@
 package com.vedic.app.feature.learning
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,13 +8,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,19 +63,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.outlined.Abc
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.HorizontalDivider
 import com.vedic.app.core.localisation.IndicTransliterator
 import com.vedic.app.core.model.PassageUrnResolver
 import com.vedic.app.core.model.ScriptOption
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
 import com.vedic.app.core.ui.OdiaMandalaBackground
 import com.vedic.app.core.ui.VedicMetricItem
 import com.vedic.app.core.ui.VedicMetricsStrip
@@ -74,6 +91,7 @@ import com.vedic.app.core.ui.VedicSurfaceCard
 import com.vedic.app.core.ui.VedicTopBarActions
 import com.vedic.app.data.learning.GrammarProvenance
 import com.vedic.app.data.learning.ReviewQuality
+import com.vedic.app.data.learning.SanskritCurriculumCatalog
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -87,26 +105,64 @@ fun LearningRouteScreen(
     viewModel: LearningViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val bottomPadding = if (onBack == null) LocalVedicFloatingNavBottomPadding.current + 16.dp else 24.dp
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val isDockedNavBar = LocalVedicNavBarIsDocked.current
+    val systemNavBarBottom = if (onBack == null && !isDockedNavBar) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+    val bottomPadding = if (onBack == null) {
+        20.dp + systemNavBarBottom + LocalVedicFloatingNavBottomPadding.current
+    } else {
+        24.dp
+    }
+
+    val isInSubSection = uiState.activeTab != LearningTabSection.OVERVIEW
+
+    BackHandler(enabled = isInSubSection) {
+        viewModel.navigateBack()
+    }
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
+        contentWindowInsets = if (onBack == null) WindowInsets.statusBars else ScaffoldDefaults.contentWindowInsets,
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    if (onBack != null) {
+                    if (isInSubSection) {
+                        IconButton(
+                            onClick = { viewModel.navigateBack() },
+                            modifier = Modifier.testTag("study_subsection_back_button"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Study overview")
+                        }
+                    } else if (onBack != null) {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     }
                 },
                 title = {
-                    Text(
-                        text = "Study",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Column {
+                        Text(
+                            text = if (isInSubSection) uiState.activeTab.label else "Study",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (isInSubSection) {
+                            Text(
+                                text = "Sanskrit Learning Academy",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 },
                 actions = {
                     VedicTopBarActions(
@@ -114,7 +170,11 @@ fun LearningRouteScreen(
                         onOpenSettings = onOpenSettings,
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+                ),
             )
         },
     ) { padding ->
@@ -162,13 +222,13 @@ fun LearningRouteScreen(
                                 ) {
                                     Icon(Icons.Outlined.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Text(
-                                        text = "Sanskrit & Scripture Study Hub",
+                                        text = "Sanskrit Learning Academy",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
                                 Text(
-                                    text = "Unified SM-2 spaced repetition flashcards, Sandhi & grammar breakdown, scripture quizzes, and structured reading plans.",
+                                    text = "Complete Devanāgarī Varṇamālā, guided grammar lessons, 12 Sandhi rules, Vibhakti & Lakāra tables, 50 curated flashcards, and an embedded AI Sanskrit Guru.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -205,6 +265,7 @@ fun LearningRouteScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(LearningTabSection.entries) { section ->
                             val countSuffix = when (section) {
+                                LearningTabSection.LESSONS -> " (${uiState.completedLessonIds.size}/${SanskritCurriculumCatalog.lessons.size})"
                                 LearningTabSection.FLASHCARDS -> " (${uiState.dueVocabulary.size})"
                                 LearningTabSection.READING_PLANS -> " (${uiState.readingPlans.size})"
                                 else -> ""
@@ -224,94 +285,249 @@ fun LearningRouteScreen(
                         item(key = "overview_metrics") {
                             VedicMetricsStrip(
                                 items = listOf(
-                                    VedicMetricItem(uiState.vocabulary.size.toString(), "Words"),
+                                    VedicMetricItem("${uiState.completedLessonIds.size}/${SanskritCurriculumCatalog.lessons.size}", "Lessons"),
+                                    VedicMetricItem(uiState.vocabulary.size.toString(), "Saved"),
                                     VedicMetricItem(uiState.dueVocabulary.size.toString(), "Due"),
-                                    VedicMetricItem(uiState.masteredCount.toString(), "Mastered"),
-                                    VedicMetricItem(uiState.readingPlans.size.toString(), "Plans"),
+                                    VedicMetricItem("${SanskritCurriculumCatalog.sandhiRules.size}", "Sandhi"),
                                 ),
                             )
                         }
 
                         item(key = "overview_quick_actions") {
-                            VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = "Quick Study Activities",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                            val curriculumTiles = listOf(
+                                AcademyCurriculumTile(
+                                    title = "Guided Lessons",
+                                    subtitle = "${uiState.completedLessonIds.size}/${SanskritCurriculumCatalog.lessons.size} modules",
+                                    icon = Icons.Outlined.MenuBook,
+                                    section = LearningTabSection.LESSONS,
+                                    featured = true,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Varṇamālā",
+                                    subtitle = "48 sacred sounds",
+                                    icon = Icons.Outlined.Abc,
+                                    section = LearningTabSection.ALPHABET,
+                                    featured = true,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Sandhi & Tables",
+                                    subtitle = "${SanskritCurriculumCatalog.sandhiRules.size} rules & forms",
+                                    icon = Icons.Outlined.TableChart,
+                                    section = LearningTabSection.GRAMMAR_TABLES,
+                                    featured = true,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Inline AI Guru",
+                                    subtitle = "Live Sanskrit tutor",
+                                    icon = Icons.Outlined.AutoAwesome,
+                                    section = LearningTabSection.AI_TUTOR,
+                                    featured = true,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Flashcards",
+                                    subtitle = "${uiState.dueVocabulary.size} due for review",
+                                    icon = Icons.Outlined.Style,
+                                    section = LearningTabSection.FLASHCARDS,
+                                    featured = false,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Take Quiz",
+                                    subtitle = "Grammar & meanings",
+                                    icon = Icons.Outlined.Quiz,
+                                    section = LearningTabSection.QUIZ,
+                                    featured = false,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Word Lab",
+                                    subtitle = "Sandhi & root split",
+                                    icon = Icons.Outlined.School,
+                                    section = LearningTabSection.WORD_LAB,
+                                    featured = false,
+                                ),
+                                AcademyCurriculumTile(
+                                    title = "Study Plans",
+                                    subtitle = "${uiState.readingPlans.size} structured paths",
+                                    icon = Icons.AutoMirrored.Outlined.MenuBook,
+                                    section = LearningTabSection.READING_PLANS,
+                                    featured = false,
+                                ),
+                            )
+
+                            VedicSurfaceCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("sanskrit_academy_curriculum_grid"),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    FilledTonalButton(onClick = { viewModel.selectTab(LearningTabSection.FLASHCARDS) }) {
-                                        Icon(Icons.Outlined.Style, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Review Flashcards")
-                                    }
-                                    FilledTonalButton(onClick = { viewModel.selectTab(LearningTabSection.WORD_LAB) }) {
-                                        Icon(Icons.Outlined.School, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Grammar & Sandhi")
-                                    }
-                                    FilledTonalButton(onClick = { viewModel.selectTab(LearningTabSection.QUIZ) }) {
-                                        Icon(Icons.Outlined.Quiz, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Take Quiz")
-                                    }
-                                    OutlinedButton(onClick = { viewModel.selectTab(LearningTabSection.READING_PLANS) }) {
-                                        Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Study Plans")
-                                    }
-                                }
-                                if (uiState.vocabulary.isEmpty()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Button(
-                                        onClick = viewModel::seedStarterVocabulary,
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(Icons.Outlined.Add, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Load Foundational Sanskrit Vocabulary Deck")
+                                        Text(
+                                            text = "Sanskrit Academy Curriculum",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "${curriculumTiles.size} modules",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        curriculumTiles.chunked(2).forEach { rowTiles ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(IntrinsicSize.Max),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                rowTiles.forEach { tile ->
+                                                    SanskritCurriculumGridCard(
+                                                        tile = tile,
+                                                        onClick = { viewModel.selectTab(tile.section) },
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .fillMaxHeight(),
+                                                    )
+                                                }
+                                                if (rowTiles.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    if (uiState.vocabulary.isEmpty()) {
+                                        Button(
+                                            onClick = viewModel::seedStarterVocabulary,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Icon(Icons.Outlined.Add, contentDescription = null)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Load Foundational Sanskrit Vocabulary Deck")
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        if (onOpenAiStudyPrompt != null) {
-                            item(key = "overview_ai_exercises") {
-                                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Text(
-                                            text = "AI-Assisted Sanskrit Exercises",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
+                        item(key = "overview_thematic_packs") {
+                            ThematicVocabPacksRow(
+                                onSeedPack = { pack -> viewModel.seedVocabularyPack(pack.id, pack.title) },
+                            )
+                        }
+
+                        item(key = "overview_ai_exercises") {
+                            VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Text(
-                                        text = "Generate custom scripture-grounded quizzes, Sandhi drills, or a 7-day study schedule in Vedic AI.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = "Embedded AI Sanskrit Guru",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
                                     )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
+                                }
+                                Text(
+                                    text = "Practice Padaccheda, Sandhi splitting, Vibhakti tables, and spoken Sanskrit right inside Study — powered by your configured AI provider.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    AssistChip(
+                                        onClick = {
+                                            viewModel.askInlineSanskritTutor(
+                                                prompt = "Give me a 5-question interactive Sanskrit Sandhi & Vibhakti drill using verses from the Bhagavad Gita, with the answer key at the bottom.",
+                                                tagLabel = "Sandhi Drill",
+                                            )
+                                        },
+                                        label = { Text("Inline Sandhi Drill") },
+                                    )
+                                    AssistChip(
+                                        onClick = {
+                                            viewModel.askInlineSanskritTutor(
+                                                prompt = "Build a 7-day structured beginner Sanskrit study schedule covering Devanāgarī script, Sandhi, present tense verbs, and daily Bhagavad Gita verse reading.",
+                                                tagLabel = "7-Day Plan",
+                                            )
+                                        },
+                                        label = { Text("7-Day Sanskrit Plan") },
+                                    )
+                                    if (onOpenAiStudyPrompt != null) {
                                         AssistChip(
-                                            onClick = { onOpenAiStudyPrompt("Create a 5-question active-recall Sanskrit vocabulary quiz grounded in my installed scripture library.") },
-                                            label = { Text("Generate Quiz") },
-                                        )
-                                        AssistChip(
-                                            onClick = { onOpenAiStudyPrompt("Build a 7-day structured study plan balancing Sanskrit grammar practice and daily verse reflection.") },
-                                            label = { Text("Build 7-Day Plan") },
+                                            onClick = {
+                                                onOpenAiStudyPrompt("Guide me through an interactive Sanskrit study session grounded in my installed scripture library.")
+                                            },
+                                            label = { Text("Open in Vedic AI") },
                                         )
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    LearningTabSection.LESSONS -> {
+                        item(key = "sanskrit_lessons_section") {
+                            SanskritLessonsSection(
+                                completedLessonIds = uiState.completedLessonIds,
+                                onToggleCompleted = viewModel::toggleLessonCompleted,
+                                onPracticeWithInlineAi = { prompt, tag ->
+                                    viewModel.askInlineSanskritTutor(prompt = prompt, tagLabel = tag)
+                                },
+                            )
+                        }
+                    }
+
+                    LearningTabSection.ALPHABET -> {
+                        item(key = "sanskrit_alphabet_section") {
+                            SanskritAlphabetSection(
+                                onAskAiPronunciation = { letter ->
+                                    viewModel.askInlineSanskritTutor(
+                                        prompt = "Teach me the exact Sanskrit pronunciation, articulation point (${letter.articulation}), mātrā/conjunct examples, and 5 Bhagavad Gita words featuring the letter '${letter.devanagari}' (${letter.iast}).",
+                                        tagLabel = "Letter ${letter.devanagari}",
+                                    )
+                                },
+                            )
+                        }
+                    }
+
+                    LearningTabSection.GRAMMAR_TABLES -> {
+                        item(key = "sanskrit_grammar_reference") {
+                            SanskritGrammarReferenceSection(
+                                onAskAiAboutRule = { prompt, tag ->
+                                    viewModel.askInlineSanskritTutor(prompt = prompt, tagLabel = tag)
+                                },
+                            )
+                        }
+                    }
+
+                    LearningTabSection.AI_TUTOR -> {
+                        item(key = "inline_ai_tutor_section") {
+                            InlineSanskritAiTutorSection(
+                                uiState = uiState,
+                                onAskTutor = { prompt, tag ->
+                                    viewModel.askInlineSanskritTutor(prompt = prompt, tagLabel = tag, switchToTutorTab = false)
+                                },
+                                onStopStreaming = viewModel::stopInlineSanskritTutor,
+                                onClearSession = viewModel::clearInlineSanskritTutor,
+                                onOpenMainVedicAi = { prompt ->
+                                    onOpenAiStudyPrompt?.invoke(prompt)
+                                },
+                            )
                         }
                     }
 
@@ -438,6 +654,12 @@ fun LearningRouteScreen(
                             }
                         }
 
+                        item(key = "flashcards_thematic_packs") {
+                            ThematicVocabPacksRow(
+                                onSeedPack = { pack -> viewModel.seedVocabularyPack(pack.id, pack.title) },
+                            )
+                        }
+
                         if (uiState.vocabulary.isNotEmpty()) {
                             item(key = "vocab_bank_header") {
                                 Text(
@@ -552,27 +774,62 @@ fun LearningRouteScreen(
                                 Text(text = "Meaning (EN): ${a.meaningEn}", style = MaterialTheme.typography.bodyLarge)
                                 a.meaningOr?.let { Text("Meaning (ଓଡ଼ିଆ): $it", style = MaterialTheme.typography.bodySmall) }
                                 a.meaningHi?.let { Text("Meaning (हिन्दी): $it", style = MaterialTheme.typography.bodySmall) }
-                                FilledTonalButton(onClick = { viewModel.saveAnalyzedWordToDeck() }) {
-                                    Icon(Icons.Outlined.Add, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Save to Flashcards")
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    FilledTonalButton(onClick = { viewModel.saveAnalyzedWordToDeck() }) {
+                                        Icon(Icons.Outlined.Add, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Save to Flashcards")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            viewModel.askInlineSanskritTutor(
+                                                prompt = "Give a deep Sanskrit grammatical breakdown of '${a.normalizedDeva}' (${a.iast}): exact Sandhi / Samāsa compound decomposition, Dhātu root, Vibhakti or Lakāra morphology, philosophical nuance, and 2 real scripture examples.",
+                                                tagLabel = "Word Lab · ${a.normalizedDeva}",
+                                            )
+                                        },
+                                    ) {
+                                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Deep AI Analysis")
+                                    }
                                 }
                             }
                         }
                     }
 
                     LearningTabSection.QUIZ -> {
+                        item(key = "curated_sanskrit_quiz") {
+                            CuratedSanskritQuizCard(
+                                uiState = uiState,
+                                onSelectOption = viewModel::answerCuratedQuiz,
+                                onNextQuestion = viewModel::nextCuratedQuizQuestion,
+                                onGenerateAiQuiz = {
+                                    viewModel.askInlineSanskritTutor(
+                                        prompt = "Create a fresh 5-question multiple-choice Sanskrit grammar, Sandhi, and Bhagavad Gita vocabulary quiz with explanations at the end.",
+                                        tagLabel = "Custom AI Quiz",
+                                    )
+                                },
+                            )
+                        }
+
+                        item(key = "personal_quiz_divider") {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        }
+
                         val q = uiState.quizQuestion
                         if (q == null) {
                             item(key = "quiz_empty") {
                                 VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = "Add at least 2 vocabulary words to start Quiz & Revision",
+                                        text = "Personal Flashcard Recall Quiz",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Text(
-                                        text = "Quizzes automatically test your saved Sanskrit words and feed results back into your SM-2 spaced repetition schedule.",
+                                        text = "Add at least 2 words from the Vocabulary Decks to unlock personalized SM-2 flashcard quizzes.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -731,3 +988,87 @@ fun LearningRouteScreen(
         }
     }
 }
+
+private data class AcademyCurriculumTile(
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val section: LearningTabSection,
+    val featured: Boolean,
+)
+
+@Composable
+private fun SanskritCurriculumGridCard(
+    tile: AcademyCurriculumTile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor = if (tile.featured) {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+    }
+    val borderColor = if (tile.featured) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    }
+    val iconBadgeBg = if (tile.featured) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+    }
+    val iconTint = if (tile.featured) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.testTag("curriculum_tile_${tile.section.name.lowercase()}"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = iconBadgeBg,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = tile.icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = tile.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = tile.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+

@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
     implementation(projects.core.localisation)
+    implementation(projects.core.ai)
     implementation(projects.data.learning)
 
     implementation(libs.androidx.lifecycle.runtime.compose)

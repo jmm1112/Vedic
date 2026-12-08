@@ -110,7 +110,7 @@ fun ScriptureDetailsRouteScreen(
                 title = {
                     Text(
                         text = uiState.scripture?.romanTitle ?: "Scripture Overview",
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -367,8 +367,6 @@ private fun ScriptureSectionRow(
                     text = section.titleEn.ifBlank { heading },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 section.titleOriginal?.takeIf { it.isNotBlank() }?.let { orig ->
                     Text(
@@ -376,8 +374,6 @@ private fun ScriptureSectionRow(
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Serif,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(

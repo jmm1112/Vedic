@@ -87,6 +87,7 @@ class AiChatViewModelTest {
 
         val settingsStore = mockk<VedicSettingsStore>(relaxed = true)
         every { settingsStore.localOnlyAiMode } returns MutableStateFlow(false)
+        every { settingsStore.cloudAiPrivacyConsentAccepted } returns MutableStateFlow(false)
         every { settingsStore.languagePreferences } returns flowOf(LanguagePreferences())
         every { settingsStore.aiInferencePreferences } returns flowOf(AiInferencePreferences())
 
@@ -111,9 +112,12 @@ class AiChatViewModelTest {
         vm.submitQuery("What does BG 2.47 teach?")
         assertThat(vm.uiState.value.pendingCloudConsent).isNotNull()
 
-        // Confirming consent dispatches the stream and records messages
-        vm.confirmPendingCloudConsent()
+        // Confirming consent with dontAskAgain persists preference and dispatches the stream
+        vm.confirmPendingCloudConsent(dontAskAgain = true)
         assertThat(vm.uiState.value.pendingCloudConsent).isNull()
+        coVerify(exactly = 1) {
+            settingsStore.setCloudAiPrivacyConsentAccepted(true)
+        }
         coVerify(exactly = 1) {
             aiRepository.appendMessage("conv-1", "ASSISTANT", any(), listOf(validated), any(), true)
         }

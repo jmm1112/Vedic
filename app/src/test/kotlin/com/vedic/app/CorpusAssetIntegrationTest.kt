@@ -147,9 +147,9 @@ class CorpusAssetIntegrationTest {
                 ioDispatcher = Dispatchers.Unconfined,
             )
 
-            // Verify catalog has 21 verified bundled offline packs (including Bhagavad Gita + expanded archives)
+            // Verify catalog has 41 verified bundled offline packs (including Bhagavad Gita, Shri Hanuman Chalisa, Jyotisha & expanded archives)
             val catalog = installer.loadCatalog()
-            assertThat(catalog).hasSize(21)
+            assertThat(catalog).hasSize(41)
             assertThat(catalog.first().scriptureId).isEqualTo("bhagavad-gita")
             assertThat(catalog.map { it.scriptureId }).containsAtLeast(
                 "valmiki-ramayana",
@@ -165,18 +165,57 @@ class CorpusAssetIntegrationTest {
                 "yajurveda",
                 "atharvaveda",
                 "ramopakhyana",
+                "brihat-parashara-hora-shastra",
+                "brihat-jataka",
+                "vedanga-jyotisha",
+                "vedic-suktas-mantras",
+                "rudrashtadhyayi",
+                "gita-govinda",
+                "vishnu-purana",
+                "sushruta-samhita",
+                "hanuman-chalisa",
             )
 
-            // Pre-install lightweight packs including newly added Yoga Sutras and Devi Mahatmyam
+            // Pre-install lightweight packs including newly added Jyotisha, Vedic Suktas, 17-chapter Chanakya Niti & complete Shri Hanuman Chalisa
             installer.installBundledAssetPack("principal-upanishads", markAsBundled = true).getOrThrow()
             installer.installBundledAssetPack("patanjali-yoga-sutras", markAsBundled = true).getOrThrow()
             installer.installBundledAssetPack("devi-mahatmyam", markAsBundled = true).getOrThrow()
+            installer.installBundledAssetPack("vedic-suktas-mantras", markAsBundled = true).getOrThrow()
+            installer.installBundledAssetPack("vedanga-jyotisha", markAsBundled = true).getOrThrow()
+            val chanakyaResult = installer.installBundledAssetPack("chanakya-niti", markAsBundled = true).getOrThrow()
+            assertThat(chanakyaResult.verseCount).isEqualTo(343)
+            val chanakyaSections = db.corpusDao().observeSections("chanakya-niti-core").first()
+            assertThat(chanakyaSections).hasSize(17)
+            val cn11 = db.corpusDao().getVerseByUrn("vedic:chanakya:1.1")
+            assertThat(cn11).isNotNull()
+            assertThat(cn11!!.originalText).doesNotContain("HEADING##")
+            assertThat(db.corpusDao().getTranslationsForVerse("vedic:chanakya:1.1").map { it.languageCode })
+                .containsAtLeast("en", "hi")
+
+            val hcResult = installer.installBundledAssetPack("hanuman-chalisa", markAsBundled = true).getOrThrow()
+            assertThat(hcResult.verseCount).isEqualTo(43)
+            val hcSections = db.corpusDao().observeSections("hanuman-chalisa-core").first()
+            assertThat(hcSections).hasSize(3)
+            val hcChaupai1 = db.corpusDao().getVerseByUrn("vedic:hc:2.1")
+            assertThat(hcChaupai1).isNotNull()
+            assertThat(hcChaupai1!!.originalText).contains("जय हनुमान")
+            assertThat(hcChaupai1.wordMeaningsRaw).isNotEmpty()
+            assertThat(db.corpusDao().getTranslationsForVerse("vedic:hc:2.1").map { it.languageCode })
+                .containsAtLeast("en", "hi")
+            val hcClosing = db.corpusDao().getVerseByUrn("vedic:hc:3.1")
+            assertThat(hcClosing).isNotNull()
+            assertThat(hcClosing!!.originalText).contains("पवनतनय संकट हरन")
+
             val afterInstalls = db.corpusDao().getAllScripturesOnce().map { it.id }
             assertThat(afterInstalls).containsAtLeast(
                 "bhagavad-gita",
                 "principal-upanishads",
                 "patanjali-yoga-sutras",
                 "devi-mahatmyam",
+                "vedic-suktas-mantras",
+                "vedanga-jyotisha",
+                "chanakya-niti",
+                "hanuman-chalisa",
             )
 
             // Verify idempotent bootstrap state transitions cleanly

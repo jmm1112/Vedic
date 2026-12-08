@@ -1,6 +1,11 @@
 package com.vedic.app.feature.notes
 
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -94,30 +99,43 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import com.vedic.app.core.ui.VedicMarkdownContent
 import com.vedic.app.core.ui.VedicSurfaceCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NoteEditorRouteScreen(
     noteId: String?,
     initialPassageUrn: String?,
+    startAsChecklist: Boolean = false,
     onBack: () -> Unit,
     onOpenLinkedNote: (String) -> Unit,
     onOpenVerseInReader: (String, String) -> Unit,
+    onOpenWebUrl: ((url: String, title: String?) -> Unit)? = null,
     onAskAiForNote: ((prompt: String, modeName: String?, noteId: String, focusUrn: String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: NoteEditorViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(noteId, initialPassageUrn) {
-        viewModel.loadOrInitialize(noteId, initialPassageUrn)
+    LaunchedEffect(noteId, initialPassageUrn, startAsChecklist) {
+        viewModel.loadOrInitialize(noteId, initialPassageUrn, startAsChecklist)
     }
 
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val inlineAiState by viewModel.inlineAiState.collectAsStateWithLifecycle()
 
     var previewMode by remember { mutableStateOf(false) }
     var showMarkdownBar by remember { mutableStateOf(false) }
@@ -129,6 +147,44 @@ fun NoteEditorRouteScreen(
     var showLabelsSheet by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
     var showVersionSheet by remember { mutableStateOf(false) }
+    var showInlineAiSheet by remember { mutableStateOf(false) }
+    var inlineAiInitialTab by remember { mutableStateOf(0) }
+    var pendingCameraPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var fullScreenPreviewImage by remember { mutableStateOf<NoteEmbeddedImage?>(null) }
+
+    val embeddedImages = remember(uiState.markdownBody) {
+        NoteImageStorage.extractImages(uiState.markdownBody)
+    }
+
+    val pickNoteImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                NoteImageStorage.importImageToNoteStorage(context, uri).onSuccess { savedUri ->
+                    viewModel.attachLocalImageUri(savedUri)
+                }
+            }
+        }
+    }
+
+    val takeNotePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val uri = pendingCameraPhotoUri
+        if (success && uri != null) {
+            coroutineScope.launch {
+                NoteImageStorage.importImageToNoteStorage(context, uri).onSuccess { savedUri ->
+                    viewModel.attachLocalImageUri(savedUri)
+                }
+            }
+        }
+    }
+
+    val handleBack: () -> Unit = {
+        viewModel.cleanupIfEmptyOnExit(onBack)
+    }
+    BackHandler { handleBack() }
 
     val notePalette = remember(uiState.colorToken) { KeepNoteColor.fromToken(uiState.colorToken) }
     val targetBg = notePalette.resolveEditorBackground(MaterialTheme.colorScheme.background)
@@ -149,7 +205,7 @@ fun NoteEditorRouteScreen(
             TopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = handleBack,
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -251,6 +307,21 @@ fun NoteEditorRouteScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = "Labels and notebook")
                         }
+                        IconButton(
+                            onClick = {
+                                inlineAiInitialTab = 0
+                                showInlineAiSheet = true
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("keep_editor_ai_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = "Format or ask Vedic AI",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center,
@@ -316,10 +387,56 @@ fun NoteEditorRouteScreen(
                             Spacer(Modifier.height(10.dp))
                             VedicMarkdownContent(
                                 markdown = uiState.markdownBody.ifBlank { "_Nothing written yet._" },
+                                onOpenUrl = onOpenWebUrl?.let { opener -> { url -> opener(url, null) } },
                             )
                         }
                     }
                 } else {
+                    // Attached Photos Gallery Strip (Google Keep style)
+                    if (embeddedImages.isNotEmpty()) {
+                        item(key = "keep_attached_photos") {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                            ) {
+                                items(embeddedImages, key = { it.rawMarkdown }) { img ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 164.dp, height = 132.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable { fullScreenPreviewImage = img },
+                                    ) {
+                                        AsyncImage(
+                                            model = img.uri,
+                                            contentDescription = img.alt,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color.Black.copy(alpha = 0.62f),
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(6.dp)
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .clickable { viewModel.removeEmbeddedImage(img) },
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Close,
+                                                    contentDescription = "Remove image",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Borderless Google Keep Title field
                     item(key = "keep_title_field") {
                         Box(modifier = Modifier.fillMaxWidth()) {
@@ -716,7 +833,7 @@ fun NoteEditorRouteScreen(
         }
     }
 
-    // ── Bottom Sheet 1: `+` Add Sheet (Checkboxes, Formatting, TL;DR, Scripture URN, WikiLink) ──
+    // ── Bottom Sheet 1: `+` Add Sheet (Take Photo, Add Image, Checkboxes, Formatting, TL;DR, Scripture URN, WikiLink) ──
     if (showAddSheet) {
         ModalBottomSheet(onDismissRequest = { showAddSheet = false }) {
             Column(
@@ -725,6 +842,28 @@ fun NoteEditorRouteScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                KeepSheetActionRow(
+                    icon = Icons.Outlined.PhotoCamera,
+                    label = "Take photo",
+                    onClick = {
+                        showAddSheet = false
+                        runCatching {
+                            val (uri, _) = NoteImageStorage.createCameraPhotoFile(context)
+                            pendingCameraPhotoUri = uri
+                            takeNotePhotoLauncher.launch(uri)
+                        }
+                    },
+                )
+                KeepSheetActionRow(
+                    icon = Icons.Outlined.Image,
+                    label = "Add image from gallery",
+                    onClick = {
+                        showAddSheet = false
+                        pickNoteImageLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
+                )
                 KeepSheetActionRow(
                     icon = Icons.Outlined.CheckBox,
                     label = if (uiState.isChecklistMode) "Hide checkboxes" else "Checkboxes",
@@ -771,6 +910,39 @@ fun NoteEditorRouteScreen(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    fullScreenPreviewImage?.let { previewImg ->
+        AlertDialog(
+            onDismissRequest = { fullScreenPreviewImage = null },
+            title = { Text("Attached Image") },
+            text = {
+                AsyncImage(
+                    model = previewImg.uri,
+                    contentDescription = previewImg.alt,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { fullScreenPreviewImage = null }) {
+                    Text("Close")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeEmbeddedImage(previewImg)
+                        fullScreenPreviewImage = null
+                    },
+                ) {
+                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                }
+            },
+        )
     }
 
     // ── Bottom Sheet 2: Keep Color Picker ──
@@ -929,24 +1101,16 @@ fun NoteEditorRouteScreen(
                         context.startActivity(Intent.createChooser(sendIntent, "Share note"))
                     },
                 )
-                if (onAskAiForNote != null && uiState.noteId != null) {
-                    KeepSheetActionRow(
-                        icon = Icons.Outlined.AutoAwesome,
-                        label = "Ask Vedic AI",
-                        onClick = {
-                            showMoreSheet = false
-                            val id = uiState.noteId ?: return@KeepSheetActionRow
-                            val urn = uiState.linkedAnchors.firstOrNull()?.passageUrn
-                            onAskAiForNote(
-                                "Assist me with my study note '${uiState.title.ifBlank { "Untitled Note" }}': suggest key insights, related scripture passages, and tags.",
-                                "NOTE_ASSISTANT",
-                                id,
-                                urn,
-                            )
-                        },
-                        modifier = Modifier.testTag("note_editor_ask_ai_button"),
-                    )
-                }
+                KeepSheetActionRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    label = "Ask Vedic AI & Format Note",
+                    onClick = {
+                        showMoreSheet = false
+                        inlineAiInitialTab = 1
+                        showInlineAiSheet = true
+                    },
+                    modifier = Modifier.testTag("note_editor_ask_ai_button"),
+                )
                 KeepSheetActionRow(
                     icon = Icons.Outlined.Save,
                     label = "Save version snapshot",
@@ -1009,6 +1173,33 @@ fun NoteEditorRouteScreen(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    // ── Bottom Sheet 6: Inline Vedic AI (Format & Direct Replace + Ask About Note on same screen) ──
+    if (showInlineAiSheet) {
+        NoteInlineAiSheet(
+            noteTitle = uiState.title,
+            aiState = inlineAiState,
+            initialTab = inlineAiInitialTab,
+            onDismiss = { showInlineAiSheet = false },
+            onRunAi = { instruction, label, isFormatting ->
+                viewModel.runInlineNoteAi(instruction, label, isFormatting)
+            },
+            onStop = viewModel::stopInlineNoteAi,
+            onClear = viewModel::clearInlineNoteAi,
+            onReplaceNoteContent = viewModel::applyInlineAiReplaceNote,
+            onAppendToNote = viewModel::applyInlineAiAppendNote,
+            onSetAsTldr = viewModel::applyInlineAiAsTldr,
+            onOpenInMainVedicAi = if (onAskAiForNote != null && uiState.noteId != null) {
+                { prompt ->
+                    val id = uiState.noteId ?: return@NoteInlineAiSheet
+                    val urn = uiState.linkedAnchors.firstOrNull()?.passageUrn
+                    onAskAiForNote(prompt, "NOTE_ASSISTANT", id, urn)
+                }
+            } else {
+                null
+            },
+        )
     }
 }
 

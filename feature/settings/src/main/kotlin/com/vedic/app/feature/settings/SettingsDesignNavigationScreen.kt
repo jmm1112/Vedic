@@ -31,7 +31,7 @@ import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.SwipeVertical
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.WaterDrop
@@ -201,9 +201,8 @@ fun SettingsDesignNavigationScreen(
                     VedicSettingsSwitchRow(
                         icon = Icons.Outlined.SwipeVertical,
                         title = "Hide Bar When Scrolling",
-                        subtitle = "Smoothly glides the floating pill away while reading feeds",
+                        subtitle = "Smoothly glides the navigation bar away while scrolling feeds across all tabs",
                         checked = uiState.themeConfig.navBarHideOnScroll,
-                        enabled = isModern,
                         onCheckedChange = onToggleNavBarHideOnScroll,
                     )
                     VedicSettingsDivider()
@@ -238,7 +237,7 @@ private fun LiveEngineNavigationPreview(
     val icons = listOf(
         Icons.Outlined.Home to "Home",
         Icons.AutoMirrored.Outlined.LibraryBooks to "Library",
-        Icons.Outlined.Search to "Search",
+        Icons.Outlined.School to "Study",
         Icons.Outlined.Book to "Notes",
         Icons.Outlined.AutoAwesome to "AI",
     )

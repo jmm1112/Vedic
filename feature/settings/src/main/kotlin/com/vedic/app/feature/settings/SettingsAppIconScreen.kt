@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.Palette
@@ -58,7 +59,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vedic.app.core.model.VedicAppIcon
+import com.vedic.app.core.ui.VedicDynamicAppLogo
+import com.vedic.app.core.ui.VedicSettingsGroup
 import com.vedic.app.core.ui.VedicSettingsSectionHeader
+import com.vedic.app.core.ui.VedicSettingsSwitchRow
 import com.vedic.app.core.ui.VedicSettingsTopAppBar
 import com.vedic.app.core.ui.VedicSurfaceCard
 
@@ -68,6 +72,7 @@ fun SettingsAppIconScreen(
     uiState: SettingsUiState,
     onBack: () -> Unit,
     onSelectAppIcon: (VedicAppIcon) -> Unit,
+    onToggleSyncThemeAndAppIcon: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -80,7 +85,11 @@ fun SettingsAppIconScreen(
         topBar = {
             VedicSettingsTopAppBar(
                 title = "App Icon",
-                subtitle = uiState.themeConfig.selectedAppIcon.displayName,
+                subtitle = if (uiState.themeConfig.syncThemeAndAppIcon) {
+                    "${uiState.themeConfig.selectedAppIcon.displayName} · Synced with Theme"
+                } else {
+                    uiState.themeConfig.selectedAppIcon.displayName
+                },
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
             )
@@ -93,6 +102,22 @@ fun SettingsAppIconScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "sync_theme_icon_group") {
+                VedicSettingsGroup {
+                    VedicSettingsSwitchRow(
+                        icon = Icons.Outlined.ColorLens,
+                        title = "Sync Theme & App Icon Colour",
+                        subtitle = if (uiState.themeConfig.syncThemeAndAppIcon) {
+                            "Choosing an App Icon updates the App Theme colour automatically, and vice versa"
+                        } else {
+                            "Off · App Icon and Theme Palette can be customised independently"
+                        },
+                        checked = uiState.themeConfig.syncThemeAndAppIcon,
+                        onCheckedChange = onToggleSyncThemeAndAppIcon,
+                    )
+                }
+            }
+
             item(key = "intro") {
                 VedicSettingsSectionHeader("Choose Launcher Emblem")
             }
@@ -184,21 +209,31 @@ private fun AppIconGridTile(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(62.dp)
-                        .clip(RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (mipmapBitmap != null) {
-                        Image(
-                            bitmap = mipmapBitmap,
-                            contentDescription = iconSpec.displayName,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        FallbackAppIconVisual(iconSpec)
+                if (iconSpec == VedicAppIcon.MATERIAL_YOU) {
+                    VedicDynamicAppLogo(
+                        size = 62.dp,
+                        appIcon = VedicAppIcon.MATERIAL_YOU,
+                        shape = RoundedCornerShape(16.dp),
+                        borderColor = null,
+                        contentDescription = iconSpec.displayName,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(62.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (mipmapBitmap != null) {
+                            Image(
+                                bitmap = mipmapBitmap,
+                                contentDescription = iconSpec.displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            FallbackAppIconVisual(iconSpec)
+                        }
                     }
                 }
                 if (selected) {

@@ -12,6 +12,7 @@ import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
 import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.model.ReaderPreferences
+import com.vedic.app.core.model.ReaderSectionType
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.UserSecurityConfig
@@ -59,13 +60,48 @@ fun migrateLegacyThemeConfigJson(
     }
     if (!mutable.containsKey("navigationBarStyle")) {
         val storedStyle = mutable["designStyle"]?.jsonPrimitive?.contentOrNull
-        if (storedStyle == DesignStyle.LIQUID_GLASS.name || storedStyle == DesignStyle.FROSTED_GLASS.name) {
+        if (storedStyle == DesignStyle.MATERIAL_EXPRESSIVE.name) {
+            mutable["navigationBarStyle"] = JsonPrimitive(NavigationBarStyle.CLASSIC.name)
+        } else if (storedStyle == DesignStyle.LIQUID_GLASS.name || storedStyle == DesignStyle.FROSTED_GLASS.name) {
             mutable["navigationBarStyle"] = JsonPrimitive(NavigationBarStyle.MODERN.name)
         }
     }
     return runCatching {
         json.decodeFromJsonElement<UserThemeConfig>(JsonObject(mutable))
     }.getOrDefault(UserThemeConfig())
+}
+
+private val LEGACY_DEFAULT_READER_SECTION_ORDER: List<ReaderSectionType> = listOf(
+    ReaderSectionType.VERSE_HEADER,
+    ReaderSectionType.CONTEXTUAL_ARTWORK,
+    ReaderSectionType.ORIGINAL_TEXT,
+    ReaderSectionType.TRANSLITERATION,
+    ReaderSectionType.WORD_BY_WORD,
+    ReaderSectionType.PRIMARY_TRANSLATION,
+    ReaderSectionType.SECONDARY_TRANSLATIONS,
+    ReaderSectionType.SIMPLE_MEANING,
+    ReaderSectionType.PRACTICAL_EXAMPLES,
+    ReaderSectionType.DETAILED_EXPLANATION,
+    ReaderSectionType.CHAPTER_CONTEXT,
+    ReaderSectionType.HISTORICAL_CONTEXT,
+    ReaderSectionType.TRADITIONAL_COMMENTARIES,
+    ReaderSectionType.CROSS_REFERENCES,
+    ReaderSectionType.PERSONAL_NOTES,
+    ReaderSectionType.AUDIO_AI_ACTIONS,
+)
+
+/**
+ * Upgrades unmodified legacy default Reader preferences cleanly to the updated section order
+ * (placing Language & Script Support directly after Transliteration) and balanced line-height,
+ * while preserving any custom user-reordered section list untouched.
+ */
+fun migrateLegacyReaderPreferences(prefs: ReaderPreferences): ReaderPreferences {
+    val upgradedOrder = if (prefs.sectionOrder == LEGACY_DEFAULT_READER_SECTION_ORDER) {
+        ReaderSectionType.entries
+    } else {
+        prefs.sectionOrder
+    }
+    return prefs.copy(sectionOrder = upgradedOrder)
 }
 
 @Singleton
@@ -94,12 +130,17 @@ class VedicSettingsStore @Inject constructor(
             ReaderPreferences()
         } else {
             runCatching { json.decodeFromString<ReaderPreferences>(raw) }
+                .map(::migrateLegacyReaderPreferences)
                 .getOrDefault(ReaderPreferences())
         }
     }
 
     val localOnlyAiMode: Flow<Boolean> = context.vedicSettingsDataStore.data.map { prefs ->
         prefs[KEY_LOCAL_ONLY_AI] ?: false
+    }
+
+    val cloudAiPrivacyConsentAccepted: Flow<Boolean> = context.vedicSettingsDataStore.data.map { prefs ->
+        prefs[KEY_CLOUD_AI_CONSENT_ACCEPTED] ?: false
     }
 
     val dailyVerseReminderEnabled: Flow<Boolean> = context.vedicSettingsDataStore.data.map { prefs ->
@@ -164,6 +205,33 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    /**
+     * One-time upgrade for existing installations still sitting on the previous default pair
+     * (Vedic Silk + Classic) so they receive the new Aether Prism + Modern Navigation Bar default,
+     * while permanently honoring any subsequent user choice (including switching back).
+     */
+    suspend fun migrateDefaultsToAetherPrismAndModernNavOnce() {
+        context.vedicSettingsDataStore.edit { prefs ->
+            if (prefs[KEY_AETHER_MODERN_DEFAULT_MIGRATED] == true) return@edit
+            val raw = prefs[KEY_THEME_CONFIG]
+            if (!raw.isNullOrBlank()) {
+                val current = migrateLegacyThemeConfigJson(raw, json)
+                if (
+                    current.designStyle == DesignStyle.MATERIAL_EXPRESSIVE &&
+                    current.navigationBarStyle == NavigationBarStyle.CLASSIC
+                ) {
+                    prefs[KEY_THEME_CONFIG] = json.encodeToString(
+                        current.copy(
+                            designStyle = DesignStyle.LIQUID_GLASS,
+                            navigationBarStyle = NavigationBarStyle.MODERN,
+                        ),
+                    )
+                }
+            }
+            prefs[KEY_AETHER_MODERN_DEFAULT_MIGRATED] = true
+        }
+    }
+
     suspend fun setDesignStyle(style: DesignStyle) =
         updateThemeConfig { it.copy(designStyle = style) }
 
@@ -197,6 +265,9 @@ class VedicSettingsStore @Inject constructor(
     suspend fun setAppIcon(icon: VedicAppIcon) =
         updateThemeConfig { it.copy(selectedAppIcon = icon) }
 
+    suspend fun setSyncThemeAndAppIcon(enabled: Boolean) =
+        updateThemeConfig { it.copy(syncThemeAndAppIcon = enabled) }
+
     suspend fun updateLanguagePreferences(transform: (LanguagePreferences) -> LanguagePreferences) {
         context.vedicSettingsDataStore.edit { prefs ->
             val current = prefs[KEY_LANGUAGE_PREFS]
@@ -209,7 +280,7 @@ class VedicSettingsStore @Inject constructor(
     suspend fun updateReaderPreferences(transform: (ReaderPreferences) -> ReaderPreferences) {
         context.vedicSettingsDataStore.edit { prefs ->
             val current = prefs[KEY_READER_PREFS]
-                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.getOrNull() }
+                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.map(::migrateLegacyReaderPreferences).getOrNull() }
                 ?: ReaderPreferences()
             prefs[KEY_READER_PREFS] = json.encodeToString(transform(current))
         }
@@ -218,12 +289,12 @@ class VedicSettingsStore @Inject constructor(
     fun observeReaderPreferencesFor(scriptureId: String): Flow<Pair<ReaderPreferences, Boolean>> =
         context.vedicSettingsDataStore.data.map { prefs ->
             val globalPrefs = prefs[KEY_READER_PREFS]
-                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.getOrNull() }
+                ?.let { runCatching { json.decodeFromString<ReaderPreferences>(it) }.map(::migrateLegacyReaderPreferences).getOrNull() }
                 ?: ReaderPreferences()
             val overrides = prefs[KEY_SCRIPTURE_READER_OVERRIDES]
                 ?.let { runCatching { json.decodeFromString<Map<String, ReaderPreferences>>(it) }.getOrNull() }
                 .orEmpty()
-            val specific = overrides[scriptureId]
+            val specific = overrides[scriptureId]?.let(::migrateLegacyReaderPreferences)
             if (specific != null) specific to true else globalPrefs to false
         }
 
@@ -267,6 +338,12 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    suspend fun setCloudAiPrivacyConsentAccepted(accepted: Boolean) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            prefs[KEY_CLOUD_AI_CONSENT_ACCEPTED] = accepted
+        }
+    }
+
     suspend fun setDailyVerseReminderEnabled(enabled: Boolean) {
         context.vedicSettingsDataStore.edit { prefs ->
             prefs[KEY_DAILY_VERSE_REMINDER] = enabled
@@ -279,9 +356,11 @@ class VedicSettingsStore @Inject constructor(
         val KEY_READER_PREFS = stringPreferencesKey("reader_prefs_json")
         val KEY_SCRIPTURE_READER_OVERRIDES = stringPreferencesKey("scripture_reader_overrides_json")
         val KEY_LOCAL_ONLY_AI = booleanPreferencesKey("local_only_ai_mode")
+        val KEY_CLOUD_AI_CONSENT_ACCEPTED = booleanPreferencesKey("cloud_ai_privacy_consent_accepted")
         val KEY_DAILY_VERSE_REMINDER = booleanPreferencesKey("daily_verse_reminder_enabled")
         val KEY_SECURITY_CONFIG = stringPreferencesKey("security_config_json")
         val KEY_AI_INFERENCE_PREFS = stringPreferencesKey("ai_inference_prefs_json")
         val KEY_CORPUS_BOOTSTRAP_VERSION = stringPreferencesKey("corpus_bootstrap_version")
+        val KEY_AETHER_MODERN_DEFAULT_MIGRATED = booleanPreferencesKey("aether_modern_default_migrated_v1")
     }
 }

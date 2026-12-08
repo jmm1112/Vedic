@@ -30,7 +30,7 @@ enum class SettingsCategory(
         title = "Design & Navigation",
         description = "Design engine, modern pill bar & physics",
         group = SettingsGroupSection.PERSONALISATION,
-        keywords = listOf("material 3 expressive", "liquid glass", "frosted glass", "navigation bar", "classic", "modern", "pill", "floating", "scroll", "label", "scrub"),
+        keywords = listOf("vedic silk", "aether prism", "himalayan mist", "material 3 expressive", "liquid glass", "frosted glass", "navigation bar", "classic", "modern", "pill", "floating", "scroll", "label", "scrub"),
     ),
     READING_PREFERENCES(
         title = "Reading Preferences",
@@ -121,9 +121,9 @@ object SettingsSearchIndex {
         SettingsSearchEntry("AMOLED Dark", "Pure #000000 black surfaces in Dark mode", SettingsCategory.APPEARANCE, listOf("amoled", "black", "oled")),
         SettingsSearchEntry("Colour Palettes", "12 curated presets, Dynamic Color & Custom Seed", SettingsCategory.APPEARANCE, ThemePreset.entries.map { it.displayName }),
         SettingsSearchEntry("Odia Mandala & Sacred Geometry", "Toggle decorative Jhoti, Lotus, Temple & Manuscript motifs", SettingsCategory.APPEARANCE, listOf("mandala", "odia", "jhoti", "lotus", "background", "motif")),
-        SettingsSearchEntry("Design Engine", "Material 3 Expressive, Liquid Glass & Frosted Glass", SettingsCategory.DESIGN_NAVIGATION, listOf("m3e", "liquid", "frosted", "glass", "blur")),
+        SettingsSearchEntry("Design Engine", "Vedic Silk, Aether Prism & Himalayan Mist", SettingsCategory.DESIGN_NAVIGATION, listOf("vedic silk", "aether prism", "himalayan mist", "m3e", "liquid", "frosted", "glass", "blur")),
         SettingsSearchEntry("Modern Navigation Bar", "Use a floating pill-shaped navigation bar with fluid animations.", SettingsCategory.DESIGN_NAVIGATION, listOf("classic", "modern", "pill", "floating", "navigation")),
-        SettingsSearchEntry("Hide Navigation Bar on Scroll", "Glides floating pill away while scrolling down", SettingsCategory.DESIGN_NAVIGATION, listOf("hide", "scroll", "floating")),
+        SettingsSearchEntry("Hide Navigation Bar on Scroll", "Glides the bottom navigation bar away while scrolling down", SettingsCategory.DESIGN_NAVIGATION, listOf("hide", "scroll", "floating", "classic", "modern")),
         SettingsSearchEntry("Selected Tab Label Beside Icon", "Expand selected pill tab to display icon and label side-by-side", SettingsCategory.DESIGN_NAVIGATION, listOf("label", "beside", "pill")),
         SettingsSearchEntry("Reading Paper Theme", "Paper White, Warm Parchment, Sepia, Slate, AMOLED Ink", SettingsCategory.READING_PREFERENCES, listOf("paper", "parchment", "sepia", "slate")),
         SettingsSearchEntry("Sanskrit & Translation Font Size", "Global reader text scale & line spacing", SettingsCategory.READING_PREFERENCES, listOf("font", "size", "typography", "spacing", "serif")),
@@ -143,7 +143,7 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Export Notes, Bookmarks & Study Data", "Export Notes, Bookmarks, Highlights, Vocabulary & AI chats", SettingsCategory.BACKUP_RESTORE, listOf("export", "notes", "bookmarks", "highlights", "study", "vocabulary", "json", "markdown", "html")),
         SettingsSearchEntry("Storage Usage Overview", "Inspect corpus DB, user vault, local models & cache footprint", SettingsCategory.BACKUP_RESTORE, listOf("storage", "usage", "size", "database", "disk")),
         SettingsSearchEntry("Animation Intensity", "Full, Subtle or Reduced motion", SettingsCategory.ACCESSIBILITY, AnimationIntensity.entries.map { it.name }),
-        SettingsSearchEntry("Reduce Transparency", "Force opaque high-contrast Material 3 Expressive surfaces", SettingsCategory.ACCESSIBILITY, listOf("transparency", "contrast", "glass")),
+        SettingsSearchEntry("Reduce Transparency", "Force opaque high-contrast Vedic Silk surfaces", SettingsCategory.ACCESSIBILITY, listOf("transparency", "contrast", "glass", "vedic silk")),
         SettingsSearchEntry("Open-Source Licences & Provenance", "View verified text editions & software notices", SettingsCategory.LICENCES_PROVENANCE, listOf("license", "licence", "oss", "provenance")),
     )
 

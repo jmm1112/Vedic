@@ -240,3 +240,25 @@ data class ProviderConnectionCheckResult(
     val discoveredModels: List<String>,
     val message: String,
 )
+
+enum class AiAttachmentKind(val label: String) {
+    IMAGE("Image"),
+    VIDEO("Video"),
+    JSON("JSON"),
+    TEXT("Text"),
+    DOCUMENT("Document"),
+}
+
+data class AiAttachmentPayload(
+    val id: String,
+    val displayName: String,
+    val mimeType: String,
+    val kind: AiAttachmentKind,
+    val sizeBytes: Long,
+    val extractedText: String? = null,
+    val base64ImageData: String? = null,
+    val imageMimeType: String = "image/jpeg",
+    val previewUri: String? = null,
+    val summaryNote: String? = null,
+)
+

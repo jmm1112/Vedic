@@ -49,9 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
 import com.vedic.app.core.model.AnimationIntensity
 import kotlin.math.PI
@@ -59,9 +58,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Contextual chapter artwork card combining Coil 3 cached CC0/PD museum paintings
- * with an offline procedural Sacred Mandala Canvas whose gentle ambient glow automatically
- * pauses when off-screen or when Reduced Motion is selected.
+ * Contextual scripture artwork banner combining distinct bundled classical Indian paintings
+ * matched to each scripture's main characters and spiritual theme with an offline procedural
+ * Sacred Mandala Canvas fallback.
  */
 @Composable
 fun SacredArtworkBanner(
@@ -69,11 +68,33 @@ fun SacredArtworkBanner(
     sectionTitle: String,
     borderColor: Color,
     modifier: Modifier = Modifier,
+    scriptureId: String? = null,
+    scriptureCategory: String = "",
+    scriptureTitle: String = "",
 ) {
-    val artwork = remember(chapterNumber) {
-        OpenAccessArtworkCatalog.resolveForChapter(chapterNumber)
+    val artwork = remember(scriptureId, scriptureCategory, scriptureTitle, chapterNumber) {
+        ScriptureArtworkCatalog.resolveForScripture(
+            scriptureId = scriptureId,
+            scriptureCategory = scriptureCategory,
+            scriptureTitle = scriptureTitle,
+            chapterNumber = chapterNumber,
+        )
     }
     val context = LocalContext.current
+    val drawableResId = remember(artwork.drawableName, context.packageName) {
+        runCatching {
+            val primary = context.resources.getIdentifier(artwork.drawableName, "drawable", context.packageName)
+            if (primary != 0) {
+                primary
+            } else {
+                context.resources.getIdentifier(
+                    "art_bhagavad_gita_1796662580103",
+                    "drawable",
+                    context.packageName,
+                )
+            }
+        }.getOrDefault(0)
+    }
     val themeConfig = LocalVedicThemeConfig.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val animateEnabled =
@@ -82,7 +103,7 @@ fun SacredArtworkBanner(
 
     var showAttributionDialog by remember { mutableStateOf(false) }
 
-    val pulsePhase = if (animateEnabled) {
+    val pulsePhase = if (animateEnabled && drawableResId == 0) {
         val transition = rememberInfiniteTransition(label = "artwork-ambient")
         val value by transition.animateFloat(
             initialValue = 0f,
@@ -103,7 +124,7 @@ fun SacredArtworkBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(176.dp)
+            .height(192.dp)
             .clip(RoundedCornerShape(20.dp))
             .clickable { showAttributionDialog = true },
         shape = RoundedCornerShape(20.dp),
@@ -116,17 +137,14 @@ fun SacredArtworkBanner(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(artwork.imageUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = artwork.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                loading = { },
-                error = { },
-            )
+            if (drawableResId != 0) {
+                Image(
+                    painter = painterResource(id = drawableResId),
+                    contentDescription = "${artwork.title} — ${artwork.charactersOrTheme}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -134,9 +152,9 @@ fun SacredArtworkBanner(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color.Black.copy(alpha = 0.08f),
-                                Color.Black.copy(alpha = 0.28f),
-                                Color.Black.copy(alpha = 0.72f),
+                                Color.Black.copy(alpha = 0.06f),
+                                Color.Black.copy(alpha = 0.24f),
+                                Color.Black.copy(alpha = 0.78f),
                             ),
                         ),
                     ),
@@ -152,6 +170,8 @@ fun SacredArtworkBanner(
                     style = MaterialTheme.typography.labelLarge,
                     color = Color(0xFFFFE4B5),
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
                 Row(
@@ -159,14 +179,27 @@ fun SacredArtworkBanner(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = artwork.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                    ) {
+                        Text(
+                            text = artwork.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = artwork.charactersOrTheme,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.84f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color.Black.copy(alpha = 0.58f),
@@ -178,12 +211,12 @@ fun SacredArtworkBanner(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Info,
-                                contentDescription = "Artwork licence & attribution",
+                                contentDescription = "Artwork theme & details",
                                 tint = Color(0xFFFFE4B5),
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
-                                text = artwork.licenseName,
+                                text = artwork.badgeLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
                             )
@@ -200,11 +233,10 @@ fun SacredArtworkBanner(
             title = { Text(artwork.title) },
             text = {
                 Text(
-                    "Tradition / Artist: ${artwork.artistOrTradition}\n" +
-                        "Period: ${artwork.era}\n" +
-                        "Source: ${artwork.sourceInstitution}\n" +
-                        "Licence: ${artwork.licenseName}\n" +
-                        "URL: ${artwork.licenseUrl}",
+                    "Theme & Characters: ${artwork.charactersOrTheme}\n" +
+                        "Style & Tradition: ${artwork.tradition}\n" +
+                        "Section: $sectionTitle\n" +
+                        "Availability: Bundled offline sacred illustration",
                 )
             },
             confirmButton = {

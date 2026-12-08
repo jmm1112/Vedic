@@ -2,6 +2,12 @@ package com.vedic.app.feature.notes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vedic.app.core.ai.AiProviderKind
+import com.vedic.app.core.ai.AiRepository
+import com.vedic.app.core.ai.LocalAiModelInfo
+import com.vedic.app.core.ai.VedicAiOrchestrator
+import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.VedicLanguageCatalog
 import com.vedic.app.data.learning.LearningRepository
 import com.vedic.app.data.learning.VocabularyWordModel
 import com.vedic.app.data.notes.AnchorDetailModel
@@ -17,14 +23,37 @@ import com.vedic.app.data.notes.TagModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val EMPTY_CHECKBOX_LINE_REGEX = Regex("^[-*]\\s*\\[[ xX]?]\\s*$")
+
+/**
+ * Returns true when a note or checklist contains no meaningful user text (e.g. blank title/TL;DR
+ * and only blank lines or empty `- [ ] ` placeholders). Used to guarantee opening a new task or
+ * note and backing out never creates a ghost "Untitled Note".
+ */
+internal fun isEffectivelyEmptyNote(title: String, body: String, tldr: String): Boolean {
+    if (title.isNotBlank() || tldr.isNotBlank()) return false
+    if (body.isBlank()) return true
+    return body.lines().all { line ->
+        val trimmed = line.trim()
+        trimmed.isEmpty() || EMPTY_CHECKBOX_LINE_REGEX.matches(trimmed)
+    }
+}
 
 enum class NotesTabSection(val label: String) {
     NOTES("All Notes"),
@@ -42,6 +71,21 @@ enum class NotesTabSection(val label: String) {
     TRASH("Trash"),
 }
 
+enum class NotesSortOrder(val label: String) {
+    RECENTLY_UPDATED("Recently Updated"),
+    TITLE_AZ("Title A–Z"),
+    OLDEST_FIRST("Oldest First"),
+    PINNED_FIRST("Pinned First"),
+}
+
+enum class NotesContentFilter(val label: String) {
+    ALL("All Content"),
+    CHECKLISTS("Checklists Only"),
+    WITH_IMAGES("With Images"),
+    SCRIPTURE_ANCHORED("Scripture Linked"),
+    PINNED_ONLY("Pinned Only"),
+}
+
 data class NotesHomeUiState(
     val isLoading: Boolean = true,
     val activeSection: NotesTabSection = NotesTabSection.NOTES,
@@ -49,6 +93,8 @@ data class NotesHomeUiState(
     val selectedTag: String? = null,
     val selectedNotebookId: String? = null,
     val colorFilterToken: String? = null,
+    val sortOrder: NotesSortOrder = NotesSortOrder.RECENTLY_UPDATED,
+    val contentFilter: NotesContentFilter = NotesContentFilter.ALL,
     val isGridView: Boolean = true,
     val selectedNoteIds: Set<String> = emptySet(),
     val notes: List<NoteModel> = emptyList(),
@@ -74,13 +120,24 @@ data class NotesHomeUiState(
     }
     val recentNotes: List<NoteModel> get() = notes.sortedByDescending { it.updatedAtEpochMs }.take(20)
     val isSelectionMode: Boolean get() = selectedNoteIds.isNotEmpty()
-    val hasActiveFilters: Boolean get() = selectedTag != null || selectedNotebookId != null || colorFilterToken != null
+    val activeFilterCount: Int
+        get() = listOfNotNull(
+            selectedTag,
+            selectedNotebookId,
+            colorFilterToken,
+            if (sortOrder != NotesSortOrder.RECENTLY_UPDATED) sortOrder else null,
+            if (contentFilter != NotesContentFilter.ALL) contentFilter else null,
+        ).size
+    val hasActiveFilters: Boolean get() = activeFilterCount > 0
 }
 
 @HiltViewModel
 class NotesViewModel @Inject constructor(
     private val notesRepository: NotesRepository,
     private val learningRepository: LearningRepository,
+    private val aiRepository: AiRepository,
+    private val orchestrator: VedicAiOrchestrator,
+    private val settingsStore: VedicSettingsStore,
 ) : ViewModel() {
 
     private val sectionFlow = MutableStateFlow(NotesTabSection.NOTES)
@@ -88,9 +145,26 @@ class NotesViewModel @Inject constructor(
     private val selectedTagFlow = MutableStateFlow<String?>(null)
     private val selectedNotebookFlow = MutableStateFlow<String?>(null)
     private val colorFilterFlow = MutableStateFlow<String?>(null)
+    private val sortOrderFlow = MutableStateFlow(NotesSortOrder.RECENTLY_UPDATED)
+    private val contentFilterFlow = MutableStateFlow(NotesContentFilter.ALL)
     private val isGridViewFlow = MutableStateFlow(true)
     private val selectedNoteIdsFlow = MutableStateFlow<Set<String>>(emptySet())
     private val statusFlow = MutableStateFlow<String?>(null)
+    private val _inlineAiState = MutableStateFlow(NoteInlineAiState())
+    val inlineAiState: StateFlow<NoteInlineAiState> = _inlineAiState.asStateFlow()
+    private var inlineAiJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            runCatching { aiRepository.ensureDefaultProvidersSeeded() }
+            aiRepository.observeProviders().collect { providers ->
+                val active = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
+                _inlineAiState.update { state ->
+                    state.copy(activeProviderLabel = active?.let { "${it.displayName} · ${it.defaultModel}" })
+                }
+            }
+        }
+    }
 
     private val coreCollectionsFlow = combine(
         notesRepository.observeActiveNotes(),
@@ -117,9 +191,9 @@ class NotesViewModel @Inject constructor(
         queryFlow,
         selectedTagFlow,
         selectedNotebookFlow,
-        colorFilterFlow,
-    ) { section, query, tag, notebook, color ->
-        FilterControls(section, query, tag, notebook, color)
+        combine(colorFilterFlow, sortOrderFlow, contentFilterFlow) { c, s, cf -> Triple(c, s, cf) },
+    ) { section, query, tag, notebook, extra ->
+        FilterControls(section, query, tag, notebook, extra.first, extra.second, extra.third)
     }
 
     private val viewControlsFlow = combine(
@@ -140,8 +214,16 @@ class NotesViewModel @Inject constructor(
         val activeIds = core.activeNotes.map { it.id }.toSet()
         val prunedSelection = view.selectedNoteIds.intersect(activeIds)
 
-        val filteredNotes = core.activeNotes.filter { note ->
-            (filters.selectedTag == null || note.tags.any { it.name == filters.selectedTag }) &&
+        val matchedNotes = core.activeNotes.filter { note ->
+            val matchesContentType = when (filters.contentFilter) {
+                NotesContentFilter.ALL -> true
+                NotesContentFilter.CHECKLISTS -> KeepChecklistCodec.parse(note.markdownBody).hasChecklists
+                NotesContentFilter.WITH_IMAGES -> NoteImageStorage.hasImages(note.markdownBody)
+                NotesContentFilter.SCRIPTURE_ANCHORED -> note.linkedAnchors.isNotEmpty()
+                NotesContentFilter.PINNED_ONLY -> note.isPinned
+            }
+            matchesContentType &&
+                (filters.selectedTag == null || note.tags.any { it.name == filters.selectedTag }) &&
                 (filters.selectedNotebookId == null || note.notebookId == filters.selectedNotebookId) &&
                 (filters.colorFilterToken == null || note.colorToken.equals(filters.colorFilterToken, ignoreCase = true)) &&
                 (
@@ -151,6 +233,15 @@ class NotesViewModel @Inject constructor(
                         note.tags.any { it.name.contains(query, ignoreCase = true) } ||
                         note.linkedAnchors.any { it.passageUrn.contains(query, ignoreCase = true) }
                     )
+        }
+
+        val filteredNotes = when (filters.sortOrder) {
+            NotesSortOrder.RECENTLY_UPDATED -> matchedNotes.sortedByDescending { it.updatedAtEpochMs }
+            NotesSortOrder.TITLE_AZ -> matchedNotes.sortedBy { it.title.ifBlank { "Untitled Note" }.lowercase() }
+            NotesSortOrder.OLDEST_FIRST -> matchedNotes.sortedBy { it.updatedAtEpochMs }
+            NotesSortOrder.PINNED_FIRST -> matchedNotes.sortedWith(
+                compareByDescending<NoteModel> { it.isPinned }.thenByDescending { it.updatedAtEpochMs },
+            )
         }
 
         val allRefs = (
@@ -172,6 +263,8 @@ class NotesViewModel @Inject constructor(
             selectedTag = filters.selectedTag,
             selectedNotebookId = filters.selectedNotebookId,
             colorFilterToken = filters.colorFilterToken,
+            sortOrder = filters.sortOrder,
+            contentFilter = filters.contentFilter,
             isGridView = view.isGridView,
             selectedNoteIds = prunedSelection,
             notes = filteredNotes,
@@ -224,10 +317,20 @@ class NotesViewModel @Inject constructor(
         }
     }
 
+    fun selectSortOrder(order: NotesSortOrder) {
+        sortOrderFlow.value = order
+    }
+
+    fun selectContentFilter(filter: NotesContentFilter) {
+        contentFilterFlow.value = if (contentFilterFlow.value == filter) NotesContentFilter.ALL else filter
+    }
+
     fun clearAllFilters() {
         selectedTagFlow.value = null
         selectedNotebookFlow.value = null
         colorFilterFlow.value = null
+        sortOrderFlow.value = NotesSortOrder.RECENTLY_UPDATED
+        contentFilterFlow.value = NotesContentFilter.ALL
         queryFlow.value = ""
     }
 
@@ -374,6 +477,103 @@ class NotesViewModel @Inject constructor(
         viewModelScope.launch { learningRepository.deleteVocabulary(wordId) }
     }
 
+    fun runInlineCardAi(
+        note: NoteModel,
+        instruction: String,
+        actionLabel: String,
+        isFormattingMode: Boolean,
+    ) {
+        inlineAiJob?.cancel()
+        inlineAiJob = viewModelScope.launch {
+            streamNoteAiInternal(
+                aiRepository = aiRepository,
+                orchestrator = orchestrator,
+                settingsStore = settingsStore,
+                noteTitle = note.title,
+                noteBody = note.markdownBody,
+                instruction = instruction,
+                actionLabel = actionLabel,
+                isFormattingMode = isFormattingMode,
+                stateFlow = _inlineAiState,
+            )
+        }
+    }
+
+    fun stopInlineCardAi() {
+        inlineAiJob?.cancel()
+        inlineAiJob = null
+        _inlineAiState.update { it.copy(isStreaming = false) }
+    }
+
+    fun clearInlineCardAi() {
+        inlineAiJob?.cancel()
+        inlineAiJob = null
+        _inlineAiState.update {
+            it.copy(
+                lastActionLabel = null,
+                isFormattingResult = false,
+                isStreaming = false,
+                outputMarkdown = "",
+                errorMessage = null,
+            )
+        }
+    }
+
+    fun replaceNoteBodyWithInlineAi(note: NoteModel) {
+        val cleaned = cleanAiFormattedNoteBody(_inlineAiState.value.outputMarkdown)
+        if (cleaned.isBlank()) return
+        viewModelScope.launch {
+            // Preserve pre-AI snapshot in Version History first
+            notesRepository.saveNote(
+                noteId = note.id,
+                title = note.title,
+                markdownBody = note.markdownBody,
+                aiAssistedSummary = note.aiAssistedSummary,
+                notebookId = note.notebookId,
+                tags = note.tags.map { it.name },
+                isPinned = note.isPinned,
+                saveVersionSnapshot = true,
+                colorToken = note.colorToken,
+            )
+            notesRepository.saveNote(
+                noteId = note.id,
+                title = note.title,
+                markdownBody = cleaned,
+                aiAssistedSummary = note.aiAssistedSummary,
+                notebookId = note.notebookId,
+                tags = note.tags.map { it.name },
+                isPinned = note.isPinned,
+                saveVersionSnapshot = false,
+                colorToken = note.colorToken,
+            )
+            statusFlow.value = "Updated \"${note.title}\" with Vedic AI (previous version saved in History)"
+        }
+    }
+
+    fun appendInlineAiToNote(note: NoteModel) {
+        val cleaned = cleanAiFormattedNoteBody(_inlineAiState.value.outputMarkdown)
+        if (cleaned.isBlank()) return
+        val updatedBody = if (note.markdownBody.isBlank()) {
+            cleaned
+        } else {
+            "${note.markdownBody.trimEnd()}\n\n---\n\n$cleaned"
+        }
+        viewModelScope.launch {
+            notesRepository.saveNote(
+                noteId = note.id,
+                title = note.title,
+                markdownBody = updatedBody,
+                aiAssistedSummary = note.aiAssistedSummary,
+                notebookId = note.notebookId,
+                tags = note.tags.map { it.name },
+                isPinned = note.isPinned,
+                saveVersionSnapshot = true,
+                colorToken = note.colorToken,
+            )
+            statusFlow.value = "Appended Vedic AI result to \"${note.title}\""
+        }
+    }
+
     private data class CoreCollections(
         val activeNotes: List<NoteModel>,
         val archivedNotes: List<NoteModel>,
@@ -396,6 +596,8 @@ class NotesViewModel @Inject constructor(
         val selectedTag: String?,
         val selectedNotebookId: String?,
         val colorFilterToken: String?,
+        val sortOrder: NotesSortOrder,
+        val contentFilter: NotesContentFilter,
     )
 
     private data class ViewControls(
@@ -433,6 +635,9 @@ data class NoteEditorUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoteEditorViewModel @Inject constructor(
     private val notesRepository: NotesRepository,
+    private val aiRepository: AiRepository,
+    private val orchestrator: VedicAiOrchestrator,
+    private val settingsStore: VedicSettingsStore,
 ) : ViewModel() {
 
     private val noteIdFlow = MutableStateFlow<String?>(null)
@@ -446,11 +651,26 @@ class NoteEditorViewModel @Inject constructor(
     private val notebookIdFlow = MutableStateFlow<String?>(null)
     private val explicitTagsFlow = MutableStateFlow<List<String>>(emptyList())
     private val updatedAtFlow = MutableStateFlow(0L)
-    private val saveStatusFlow = MutableStateFlow("Synced locally")
+    private val saveStatusFlow = MutableStateFlow("Ready")
     private val undoStack = ArrayDeque<String>()
     private val redoStack = ArrayDeque<String>()
     private val undoRedoFlagsFlow = MutableStateFlow(false to false)
     private var loadedForKey: String? = null
+    private val _inlineAiState = MutableStateFlow(NoteInlineAiState())
+    val inlineAiState: StateFlow<NoteInlineAiState> = _inlineAiState.asStateFlow()
+    private var inlineAiJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            runCatching { aiRepository.ensureDefaultProvidersSeeded() }
+            aiRepository.observeProviders().collect { providers ->
+                val active = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
+                _inlineAiState.update { state ->
+                    state.copy(activeProviderLabel = active?.let { "${it.displayName} · ${it.defaultModel}" })
+                }
+            }
+        }
+    }
 
     private val editorMetaFlow = combine(
         colorTokenFlow,
@@ -512,13 +732,18 @@ class NoteEditorViewModel @Inject constructor(
         initialValue = NoteEditorUiState(),
     )
 
-    fun loadOrInitialize(noteId: String?, initialPassageUrn: String?) {
-        val key = "${noteId ?: "new"}:${initialPassageUrn ?: ""}"
+    fun loadOrInitialize(
+        noteId: String?,
+        initialPassageUrn: String?,
+        startAsChecklist: Boolean = false,
+    ) {
+        val key = "${noteId ?: "new"}:${initialPassageUrn ?: ""}:$startAsChecklist"
         if (loadedForKey == key) return
         loadedForKey = key
         undoStack.clear()
         redoStack.clear()
         syncUndoRedoFlags()
+        clearInlineNoteAi()
 
         viewModelScope.launch {
             if (noteId != null) {
@@ -539,6 +764,7 @@ class NoteEditorViewModel @Inject constructor(
                     notebookIdFlow.value = loaded.notebookId
                     explicitTagsFlow.value = loaded.tags.map { it.name }
                     updatedAtFlow.value = loaded.updatedAtEpochMs
+                    saveStatusFlow.value = "Synced locally"
                 }
             } else if (!initialPassageUrn.isNullOrBlank()) {
                 val createdId = notesRepository.createOrGetNoteForPassage(initialPassageUrn, "")
@@ -554,18 +780,21 @@ class NoteEditorViewModel @Inject constructor(
                 notebookIdFlow.value = loaded?.notebookId
                 explicitTagsFlow.value = loaded?.tags?.map { it.name } ?: listOf("study")
                 updatedAtFlow.value = loaded?.updatedAtEpochMs ?: System.currentTimeMillis()
+                saveStatusFlow.value = "Synced locally"
             } else {
+                // Keep new note / new checklist strictly in memory until user actually writes content
                 noteIdFlow.value = null
                 titleFlow.value = ""
                 tldrFlow.value = ""
-                bodyFlow.value = ""
+                bodyFlow.value = if (startAsChecklist) "- [ ] " else ""
                 colorTokenFlow.value = KeepNoteColor.DEFAULT.token
-                checklistModeFlow.value = false
+                checklistModeFlow.value = startAsChecklist
                 pinnedFlow.value = false
                 archivedFlow.value = false
                 notebookIdFlow.value = null
                 explicitTagsFlow.value = emptyList()
-                updatedAtFlow.value = System.currentTimeMillis()
+                updatedAtFlow.value = 0L
+                saveStatusFlow.value = "Not saved yet"
             }
         }
     }
@@ -632,6 +861,18 @@ class NoteEditorViewModel @Inject constructor(
             checklistModeFlow.value = false
         }
         updateBody(bodyFlow.value + snippet)
+    }
+
+    fun attachLocalImageUri(imageUri: String) {
+        val updated = NoteImageStorage.appendImageMarkdown(bodyFlow.value, imageUri)
+        updateBody(updated)
+        saveStatusFlow.value = "Photo attached"
+    }
+
+    fun removeEmbeddedImage(image: NoteEmbeddedImage) {
+        val updated = NoteImageStorage.removeImageMarkdown(bodyFlow.value, image)
+        updateBody(updated)
+        saveStatusFlow.value = "Photo removed"
     }
 
     fun undo() {
@@ -709,6 +950,147 @@ class NoteEditorViewModel @Inject constructor(
         }
     }
 
+    fun runInlineNoteAi(
+        instruction: String,
+        actionLabel: String,
+        isFormattingMode: Boolean,
+    ) {
+        inlineAiJob?.cancel()
+        inlineAiJob = viewModelScope.launch {
+            streamNoteAiInternal(
+                aiRepository = aiRepository,
+                orchestrator = orchestrator,
+                settingsStore = settingsStore,
+                noteTitle = titleFlow.value,
+                noteBody = bodyFlow.value,
+                instruction = instruction,
+                actionLabel = actionLabel,
+                isFormattingMode = isFormattingMode,
+                stateFlow = _inlineAiState,
+            )
+        }
+    }
+
+    fun stopInlineNoteAi() {
+        inlineAiJob?.cancel()
+        inlineAiJob = null
+        _inlineAiState.update { it.copy(isStreaming = false) }
+    }
+
+    fun clearInlineNoteAi() {
+        inlineAiJob?.cancel()
+        inlineAiJob = null
+        _inlineAiState.update {
+            it.copy(
+                lastActionLabel = null,
+                isFormattingResult = false,
+                isStreaming = false,
+                outputMarkdown = "",
+                errorMessage = null,
+            )
+        }
+    }
+
+    /**
+     * Directly replaces the current note body with the AI-generated / formatted output,
+     * saving a pre-AI version snapshot first and pushing to the Undo stack so nothing is ever lost.
+     */
+    fun applyInlineAiReplaceNote() {
+        val cleaned = cleanAiFormattedNoteBody(_inlineAiState.value.outputMarkdown)
+        if (cleaned.isBlank()) return
+        val previous = bodyFlow.value
+        if (previous != cleaned) {
+            undoStack.addLast(previous)
+            if (undoStack.size > 40) undoStack.removeFirst()
+            redoStack.clear()
+            syncUndoRedoFlags()
+        }
+        val existingId = noteIdFlow.value
+        val previousTitle = titleFlow.value
+        val previousTldr = tldrFlow.value
+        val previousNotebook = notebookIdFlow.value
+        val previousTags = explicitTagsFlow.value
+        val previousPinned = pinnedFlow.value
+        val previousColor = colorTokenFlow.value
+
+        bodyFlow.value = cleaned
+        checklistModeFlow.value = KeepChecklistCodec.isPureChecklist(cleaned)
+
+        viewModelScope.launch {
+            // Save pre-AI snapshot in Version History if this note already existed and had content
+            if (existingId != null && !isEffectivelyEmptyNote(previousTitle, previous, previousTldr)) {
+                notesRepository.saveNote(
+                    noteId = existingId,
+                    title = previousTitle,
+                    markdownBody = previous,
+                    aiAssistedSummary = previousTldr,
+                    notebookId = previousNotebook,
+                    tags = previousTags,
+                    isPinned = previousPinned,
+                    saveVersionSnapshot = true,
+                    colorToken = previousColor,
+                )
+            }
+            val now = System.currentTimeMillis()
+            val savedId = notesRepository.saveNote(
+                noteId = noteIdFlow.value,
+                title = titleFlow.value,
+                markdownBody = cleaned,
+                aiAssistedSummary = tldrFlow.value,
+                notebookId = notebookIdFlow.value,
+                tags = explicitTagsFlow.value,
+                isPinned = pinnedFlow.value,
+                saveVersionSnapshot = false,
+                colorToken = colorTokenFlow.value,
+            )
+            if (noteIdFlow.value == null) noteIdFlow.value = savedId
+            updatedAtFlow.value = now
+            saveStatusFlow.value = "Updated with Vedic AI"
+        }
+    }
+
+    fun applyInlineAiAppendNote() {
+        val cleaned = cleanAiFormattedNoteBody(_inlineAiState.value.outputMarkdown)
+        if (cleaned.isBlank()) return
+        val updated = if (isEffectivelyEmptyNote("", bodyFlow.value, "")) {
+            cleaned
+        } else {
+            "${bodyFlow.value.trimEnd()}\n\n---\n\n$cleaned"
+        }
+        checklistModeFlow.value = KeepChecklistCodec.isPureChecklist(updated)
+        updateBody(updated)
+        saveStatusFlow.value = "Appended Vedic AI insight"
+    }
+
+    fun applyInlineAiAsTldr() {
+        val cleaned = cleanAiFormattedNoteBody(_inlineAiState.value.outputMarkdown)
+            .lineSequence()
+            .map { it.trim().removePrefix("- ").removePrefix("* ").removePrefix("#").trim() }
+            .firstOrNull { it.isNotBlank() }
+            ?: return
+        updateTldr(cleaned.take(220))
+        saveStatusFlow.value = "Updated TL;DR with Vedic AI"
+    }
+
+    /**
+     * Ensures leaving a brand-new or emptied note/checklist never leaves behind an "Untitled Note".
+     */
+    fun cleanupIfEmptyOnExit(onDone: () -> Unit = {}) {
+        val id = noteIdFlow.value
+        val empty = isEffectivelyEmptyNote(titleFlow.value, bodyFlow.value, tldrFlow.value)
+        if (id != null && empty) {
+            noteIdFlow.value = null
+            viewModelScope.launch {
+                withContext(NonCancellable) {
+                    runCatching { notesRepository.deletePermanently(id) }
+                }
+                onDone()
+            }
+        } else {
+            onDone()
+        }
+    }
+
     private fun syncUndoRedoFlags() {
         undoRedoFlagsFlow.value = undoStack.isNotEmpty() to redoStack.isNotEmpty()
     }
@@ -718,6 +1100,15 @@ class NoteEditorViewModel @Inject constructor(
     }
 
     private fun saveNow(snapshotVersion: Boolean) {
+        val currentId = noteIdFlow.value
+        val currentTitle = titleFlow.value
+        val currentBody = bodyFlow.value
+        val currentTldr = tldrFlow.value
+        // Never create a brand-new DB row for an empty draft or blank checklist placeholder
+        if (currentId == null && isEffectivelyEmptyNote(currentTitle, currentBody, currentTldr)) {
+            saveStatusFlow.value = "Not saved yet"
+            return
+        }
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val savedId = notesRepository.saveNote(
@@ -762,4 +1153,99 @@ class NoteEditorViewModel @Inject constructor(
         val updatedAtEpochMs: Long,
         val availableTags: List<TagModel>,
     )
+}
+
+private suspend fun streamNoteAiInternal(
+    aiRepository: AiRepository,
+    orchestrator: VedicAiOrchestrator,
+    settingsStore: VedicSettingsStore,
+    noteTitle: String,
+    noteBody: String,
+    instruction: String,
+    actionLabel: String,
+    isFormattingMode: Boolean,
+    stateFlow: MutableStateFlow<NoteInlineAiState>,
+) {
+    val cleanInstruction = instruction.trim()
+    if (cleanInstruction.isEmpty()) return
+
+    val providers = aiRepository.observeProviders().first()
+    val provider = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
+    if (provider == null) {
+        stateFlow.update {
+            it.copy(
+                isStreaming = false,
+                errorMessage = "No AI provider configured yet. Open Settings → Vedic AI to add your API key or local model.",
+            )
+        }
+        return
+    }
+    val localModel: LocalAiModelInfo? = if (provider.kind == AiProviderKind.LITERT_LM) {
+        aiRepository.observeLocalModels().first().firstOrNull { it.isReady }
+    } else {
+        null
+    }
+
+    val langPrefs = settingsStore.languagePreferences.first()
+    val responseLang = VedicLanguageCatalog.promptNameForCode(langPrefs.aiResponseLanguageCode)
+    val strictLangDirective = VedicLanguageCatalog.buildStrictAiLanguageDirective(langPrefs.aiResponseLanguageCode)
+
+    stateFlow.update {
+        it.copy(
+            activeProviderLabel = "${provider.displayName} · ${provider.defaultModel}",
+            lastActionLabel = actionLabel,
+            isFormattingResult = isFormattingMode,
+            isStreaming = true,
+            outputMarkdown = "",
+            errorMessage = null,
+        )
+    }
+
+    val systemPrompt = if (isFormattingMode) {
+        """
+            You are an expert editor and personal knowledge organizer inside Vedic Notes.
+            Your job is to rewrite/reformat the user's note strictly according to their instruction.
+            Output ONLY the final ready-to-paste note content in clean Markdown (or `- [ ] ` checklist lines if requested) with NO preamble like "Here is your formatted note:" and NO outer code fences.
+            Preserve all Sanskrit terms, scripture references/URNs, [[WikiLinks]], and #tags intact.
+            $strictLangDirective
+        """.trimIndent()
+    } else {
+        """
+            You are Vedic AI — a scripture-grounded study and note assistant inside Vedic Notes.
+            $strictLangDirective
+            Answer the user's question directly and concisely in $responseLang using clean Markdown.
+            Ground insights in the user's note below and authentic Hindu scripture traditions where relevant.
+        """.trimIndent()
+    }
+
+    val userPrompt = buildString {
+        appendLine("Note Title: ${noteTitle.ifBlank { "(Untitled)" }}")
+        appendLine("Note Content:")
+        appendLine(noteBody.ifBlank { "(Empty note)" })
+        appendLine()
+        appendLine("Instruction: $cleanInstruction")
+        appendLine()
+        append(strictLangDirective)
+    }
+
+    val sb = StringBuilder()
+    orchestrator.streamDirectAssistant(
+        provider = provider,
+        localModel = localModel,
+        systemPrompt = systemPrompt,
+        userPrompt = userPrompt,
+        temperature = if (isFormattingMode) 0.25 else 0.4,
+    ).catch { err ->
+        stateFlow.update {
+            it.copy(
+                isStreaming = false,
+                errorMessage = err.message ?: "Unable to reach ${provider.displayName}. Check your API key or Local AI setup in Settings → Vedic AI.",
+            )
+        }
+    }.collect { chunk ->
+        sb.append(chunk)
+        stateFlow.update { it.copy(outputMarkdown = sb.toString()) }
+    }
+
+    stateFlow.update { it.copy(isStreaming = false) }
 }

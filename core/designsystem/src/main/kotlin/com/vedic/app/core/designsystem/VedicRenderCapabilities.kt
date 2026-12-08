@@ -43,21 +43,21 @@ data class VedicRenderCapabilities(
     ): String? = when {
         requested == effective -> null
         reduceTransparency ->
-            "Reduce Transparency is enabled in Accessibility — using high-contrast Material 3 Expressive."
+            "Reduce Transparency is enabled in Accessibility — using high-contrast ${DesignStyle.MATERIAL_EXPRESSIVE.displayName}."
         requested == DesignStyle.LIQUID_GLASS && effective == DesignStyle.FROSTED_GLASS ->
             when {
-                isLowRamDevice -> "Low-RAM device detected — using lighter Frosted Glass blur."
+                isLowRamDevice -> "Low-RAM device detected — using lighter ${DesignStyle.FROSTED_GLASS.displayName} blur."
                 sdkInt < Build.VERSION_CODES.TIRAMISU ->
-                    "Android 13+ AGSL shaders unavailable on API $sdkInt — using Frosted Glass blur."
-                else -> "Hardware shader acceleration unavailable — using Frosted Glass blur."
+                    "Android 13+ AGSL shaders unavailable on API $sdkInt — using ${DesignStyle.FROSTED_GLASS.displayName} blur."
+                else -> "Hardware shader acceleration unavailable — using ${DesignStyle.FROSTED_GLASS.displayName} blur."
             }
         else ->
             when {
                 !isHardwareAccelerated ->
-                    "Hardware acceleration unavailable — using Material 3 Expressive surfaces."
+                    "Hardware acceleration unavailable — using ${DesignStyle.MATERIAL_EXPRESSIVE.displayName} surfaces."
                 sdkInt < Build.VERSION_CODES.S ->
-                    "Android 12+ RenderEffect blur unavailable on API $sdkInt — using Material 3 Expressive."
-                else -> "Fell back to Material 3 Expressive for visual stability."
+                    "Android 12+ RenderEffect blur unavailable on API $sdkInt — using ${DesignStyle.MATERIAL_EXPRESSIVE.displayName}."
+                else -> "Fell back to ${DesignStyle.MATERIAL_EXPRESSIVE.displayName} for visual stability."
             }
     }
 }

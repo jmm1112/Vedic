@@ -12,6 +12,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.feature.widgets.WidgetNavigationExtras
+import com.vedic.app.ui.VedicAnimatedSplashOverlay
 import com.vedic.app.ui.VedicAppShell
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -76,6 +78,7 @@ class MainActivity : FragmentActivity() {
             val darkEffective = shellState.themeConfig.isDarkEffective(systemDark)
             val lockRequired = shellState.securityConfig.biometricLockEnabled
             var isUnlocked by rememberSaveable { mutableStateOf(false) }
+            var showAnimatedSplash by rememberSaveable { mutableStateOf(true) }
 
             val canAuthenticateWithDevice = remember {
                 BiometricManager.from(this).canAuthenticate(
@@ -166,10 +169,21 @@ class MainActivity : FragmentActivity() {
             }
 
             VedicTheme(themeConfig = shellState.themeConfig) {
-                if (lockRequired && !isUnlocked) {
-                    BiometricLockGate(onUnlock = ::triggerUnlockPrompt)
-                } else {
-                    VedicAppShell(navigator = navigator)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (lockRequired && !isUnlocked) {
+                        BiometricLockGate(onUnlock = ::triggerUnlockPrompt)
+                    } else {
+                        VedicAppShell(
+                            navigator = navigator,
+                            onSaveWebPageToNote = mainViewModel::saveWebPageToNote,
+                        )
+                    }
+
+                    VedicAnimatedSplashOverlay(
+                        visible = showAnimatedSplash && !(lockRequired && !isUnlocked),
+                        animationIntensity = shellState.themeConfig.animationIntensity,
+                        onFinished = { showAnimatedSplash = false },
+                    )
                 }
             }
         }

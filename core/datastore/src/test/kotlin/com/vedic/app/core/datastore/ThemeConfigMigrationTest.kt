@@ -69,4 +69,11 @@ class ThemeConfigMigrationTest {
 
         assertThat(decoded).isEqualTo(original)
     }
+
+    @Test
+    fun freshInstallDefaultsToAetherPrismAndModernNavigationBar() {
+        val fresh = migrateLegacyThemeConfigJson(null)
+        assertThat(fresh.designStyle).isEqualTo(DesignStyle.LIQUID_GLASS)
+        assertThat(fresh.navigationBarStyle).isEqualTo(NavigationBarStyle.MODERN)
+    }
 }

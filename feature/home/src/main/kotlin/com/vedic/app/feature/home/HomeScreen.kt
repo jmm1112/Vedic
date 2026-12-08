@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -57,9 +61,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
 import com.vedic.app.core.designsystem.VedicScriptFonts
 import com.vedic.app.core.model.hierarchyProfile
 import com.vedic.app.core.ui.OdiaMandalaBackground
+import com.vedic.app.core.ui.ScriptureArtworkThumbnail
 import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicMetricItem
@@ -93,6 +99,7 @@ fun HomeRouteScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
+        contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             TopAppBar(
                 title = {
@@ -140,6 +147,12 @@ fun HomeRouteScreen(
         }
 
         val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
+        val isDockedNavBar = LocalVedicNavBarIsDocked.current
+        val systemNavBarBottom = if (isDockedNavBar) {
+            0.dp
+        } else {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -154,7 +167,7 @@ fun HomeRouteScreen(
                     start = 16.dp,
                     top = 6.dp,
                     end = 16.dp,
-                    bottom = 24.dp + floatingBottomPadding,
+                    bottom = 20.dp + systemNavBarBottom + floatingBottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -581,21 +594,14 @@ private fun CompactLibraryShelfCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
+                ScriptureArtworkThumbnail(
+                    scriptureId = scripture.id,
+                    category = scripture.category.displayName,
+                    romanTitle = scripture.romanTitle,
+                    fallbackGlyph = scripture.originalTitle.take(2).ifBlank { "ॐ" },
+                    size = 44.dp,
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = scripture.originalTitle.take(2).ifBlank { "ॐ" },
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-                }
+                )
                 Text(
                     text = scripture.category.displayName,
                     style = MaterialTheme.typography.labelSmall,
@@ -648,21 +654,14 @@ private fun RecommendedScriptureCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            ScriptureArtworkThumbnail(
+                scriptureId = scripture.id,
+                category = scripture.category.displayName,
+                romanTitle = scripture.romanTitle,
+                fallbackGlyph = scripture.originalTitle.take(2).ifBlank { "ॐ" },
+                size = 56.dp,
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
-                modifier = Modifier.size(52.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = scripture.originalTitle.take(2).ifBlank { "ॐ" },
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),

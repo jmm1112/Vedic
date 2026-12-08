@@ -3,6 +3,7 @@ package com.vedic.app.feature.ai
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vedic.app.core.ai.AiAskRequest
+import com.vedic.app.core.ai.AiAttachmentPayload
 import com.vedic.app.core.ai.AiConversationModel
 import com.vedic.app.core.ai.AiMessageModel
 import com.vedic.app.core.ai.AiProviderKind
@@ -20,6 +21,7 @@ import com.vedic.app.core.ai.VedicAiMode
 import com.vedic.app.core.ai.VedicAiOrchestrator
 import com.vedic.app.core.datastore.EncryptedCredentialStore
 import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.model.VedicLanguageCatalog
 import com.vedic.app.core.navigation.PendingAiLaunchContext
 import com.vedic.app.data.learning.LearningRepository
 import com.vedic.app.data.notes.NoteModel
@@ -60,9 +62,14 @@ data class AiChatUiState(
     val targetNoteTitleForSummaryPreview: String? = null,
     val prefillPrompt: String? = null,
     val includePersonalNotesInRag: Boolean = false,
+    val webSearchEnabled: Boolean = false,
     val localOnlyAiMode: Boolean = false,
+    val aiResponseLanguageCode: String = "en",
+    val hasPermanentCloudConsent: Boolean = false,
     val sessionConsentedProviderIds: Set<String> = emptySet(),
     val pendingCloudConsent: PendingCloudConsent? = null,
+    val pendingAttachments: List<AiAttachmentPayload> = emptyList(),
+    val isProcessingAttachment: Boolean = false,
     val isStreaming: Boolean = false,
     val streamingBuffer: String = "",
     val streamingRetrievedRefs: List<String> = emptyList(),
@@ -100,8 +107,11 @@ class AiChatViewModel @Inject constructor(
     private val targetNoteTitle = MutableStateFlow<String?>(null)
     private val prefillPromptFlow = MutableStateFlow<String?>(null)
     private val includeNotes = MutableStateFlow(false)
+    private val webSearchFlow = MutableStateFlow(false)
     private val consentedProviderIds = MutableStateFlow<Set<String>>(emptySet())
     private val pendingConsent = MutableStateFlow<PendingCloudConsent?>(null)
+    private val pendingAttachmentsFlow = MutableStateFlow<List<AiAttachmentPayload>>(emptyList())
+    private val isProcessingAttachmentFlow = MutableStateFlow(false)
     private val isStreaming = MutableStateFlow(false)
     private val streamingBuffer = MutableStateFlow("")
     private val streamingRefs = MutableStateFlow<List<String>>(emptyList())
@@ -130,7 +140,9 @@ class AiChatViewModel @Inject constructor(
         val conversations: List<AiConversationModel>,
         val messages: List<AiMessageModel>,
         val localOnly: Boolean,
+        val permanentCloudConsent: Boolean,
         val notes: List<NoteModel>,
+        val aiResponseLanguageCode: String,
     )
 
     private val coreBundle = combine(
@@ -138,9 +150,26 @@ class AiChatViewModel @Inject constructor(
         aiRepository.observeLocalModels(),
         aiRepository.observeConversations(),
         activeMessagesFlow,
-        combine(settingsStore.localOnlyAiMode, notesRepository.observeActiveNotes()) { l, n -> l to n },
-    ) { providers, models, convs, msgs, pair ->
-        CoreBundle(providers, models, convs, msgs, pair.first, pair.second)
+        combine(
+            settingsStore.localOnlyAiMode,
+            settingsStore.cloudAiPrivacyConsentAccepted,
+            notesRepository.observeActiveNotes(),
+            settingsStore.languagePreferences,
+        ) { l, consentAccepted, n, langPrefs ->
+            listOf(l, consentAccepted, n, langPrefs.aiResponseLanguageCode)
+        },
+    ) { providers, models, convs, msgs, metaList ->
+        @Suppress("UNCHECKED_CAST")
+        CoreBundle(
+            providers = providers,
+            localModels = models,
+            conversations = convs,
+            messages = msgs,
+            localOnly = metaList[0] as Boolean,
+            permanentCloudConsent = metaList[1] as Boolean,
+            notes = metaList[2] as List<NoteModel>,
+            aiResponseLanguageCode = metaList[3] as String,
+        )
     }
 
     val uiState: StateFlow<AiChatUiState> = combine(
@@ -162,8 +191,11 @@ class AiChatViewModel @Inject constructor(
             discoveredModelsFlow,
             isFetchingModelsFlow,
             statusBanner,
-        ) { conn, models, fetching, banner ->
-            listOf(conn, models, fetching, banner)
+            combine(webSearchFlow, pendingAttachmentsFlow, isProcessingAttachmentFlow) { ws, atts, proc ->
+                Triple(ws, atts, proc)
+            },
+        ) { conn, models, fetching, banner, extraTriple ->
+            listOf(conn, models, fetching, banner, extraTriple)
         },
     ) { values ->
         @Suppress("UNCHECKED_CAST")
@@ -188,6 +220,11 @@ class AiChatViewModel @Inject constructor(
         val discovered = extras[1] as List<String>
         val fetching = extras[2] as Boolean
         val banner = extras[3] as String?
+        @Suppress("UNCHECKED_CAST")
+        val extraTriple = extras[4] as Triple<Boolean, List<AiAttachmentPayload>, Boolean>
+        val webSearch = extraTriple.first
+        val attachments = extraTriple.second
+        val processingAttachment = extraTriple.third
         val activeProvider = core.providers.firstOrNull { it.isActive } ?: core.providers.firstOrNull()
 
         AiChatUiState(
@@ -205,9 +242,14 @@ class AiChatViewModel @Inject constructor(
             targetNoteTitleForSummaryPreview = targetNoteTitle.value,
             prefillPrompt = focusAndPrefill.second,
             includePersonalNotesInRag = incNotes,
+            webSearchEnabled = webSearch && !core.localOnly,
             localOnlyAiMode = core.localOnly,
+            aiResponseLanguageCode = core.aiResponseLanguageCode,
+            hasPermanentCloudConsent = core.permanentCloudConsent,
             sessionConsentedProviderIds = consented,
             pendingCloudConsent = consent,
+            pendingAttachments = attachments,
+            isProcessingAttachment = processingAttachment,
             isStreaming = streaming,
             streamingBuffer = buf,
             streamingRetrievedRefs = streamingRefs.value,
@@ -315,8 +357,47 @@ class AiChatViewModel @Inject constructor(
         streamingRefs.value = emptyList()
     }
 
+    fun toggleWebSearch() {
+        if (uiState.value.localOnlyAiMode) {
+            statusBanner.value = "Web Search is disabled while Local-Only AI Mode is ON."
+            return
+        }
+        webSearchFlow.value = !webSearchFlow.value
+    }
+
+    fun addPendingAttachment(attachment: AiAttachmentPayload) {
+        val existing = pendingAttachmentsFlow.value
+        if (existing.size >= 5) {
+            statusBanner.value = "You can attach up to 5 files per message."
+            return
+        }
+        pendingAttachmentsFlow.value = existing + attachment
+    }
+
+    fun removePendingAttachment(attachmentId: String) {
+        pendingAttachmentsFlow.value = pendingAttachmentsFlow.value.filterNot { it.id == attachmentId }
+    }
+
+    fun clearPendingAttachments() {
+        pendingAttachmentsFlow.value = emptyList()
+    }
+
+    fun setProcessingAttachment(processing: Boolean) {
+        isProcessingAttachmentFlow.value = processing
+    }
+
+    fun showStatusMessage(message: String) {
+        statusBanner.value = message
+    }
+
     fun submitQuery(rawQuery: String, grantCloudConsentNow: Boolean = false) {
-        val query = rawQuery.trim()
+        val attachments = pendingAttachmentsFlow.value
+        val trimmed = rawQuery.trim()
+        val query = when {
+            trimmed.isNotEmpty() -> trimmed
+            attachments.isNotEmpty() -> "Analyze the attached ${if (attachments.size == 1) attachments.first().kind.label.lowercase() else "files"} and explain key insights."
+            else -> ""
+        }
         if (query.isEmpty() || isStreaming.value) return
         val provider = uiState.value.activeProvider ?: return
 
@@ -325,12 +406,16 @@ class AiChatViewModel @Inject constructor(
             pendingConsent.value = null
         }
 
+        val hasConsent = provider.isLocal ||
+            uiState.value.hasPermanentCloudConsent ||
+            provider.id in consentedProviderIds.value
+
         if (!provider.isLocal) {
             if (uiState.value.localOnlyAiMode) {
                 statusBanner.value = "Blocked external request to ${provider.displayName} because Local-Only AI Mode is ON. Switch to Ollama or LiteRT-LM, or adjust privacy in Settings → Vedic AI."
                 return
             }
-            if (provider.id !in consentedProviderIds.value) {
+            if (!hasConsent) {
                 pendingConsent.value = PendingCloudConsent(
                     query = query,
                     provider = provider,
@@ -340,11 +425,17 @@ class AiChatViewModel @Inject constructor(
             }
         }
 
-        launchGeneration(query = query, provider = provider)
+        pendingAttachmentsFlow.value = emptyList()
+        launchGeneration(query = query, provider = provider, attachments = attachments)
     }
 
-    fun confirmPendingCloudConsent() {
+    fun confirmPendingCloudConsent(dontAskAgain: Boolean = false) {
         val pending = pendingConsent.value ?: return
+        if (dontAskAgain) {
+            viewModelScope.launch {
+                settingsStore.setCloudAiPrivacyConsentAccepted(true)
+            }
+        }
         submitQuery(pending.query, grantCloudConsentNow = true)
     }
 
@@ -361,16 +452,23 @@ class AiChatViewModel @Inject constructor(
         }
     }
 
-    private fun launchGeneration(query: String, provider: AiProviderProfile) {
+    fun setAiResponseLanguage(languageCode: String) {
+        viewModelScope.launch {
+            settingsStore.updateLanguagePreferences { it.copy(aiResponseLanguageCode = languageCode) }
+            val spec = VedicLanguageCatalog.findByCode(languageCode)
+            statusBanner.value = "Vedic AI responses strictly set to ${spec.promptDisplayName}."
+        }
+    }
+
+    private fun launchGeneration(
+        query: String,
+        provider: AiProviderProfile,
+        attachments: List<AiAttachmentPayload> = emptyList(),
+    ) {
         activeGenerationJob?.cancel()
         activeGenerationJob = viewModelScope.launch {
             val langCode = settingsStore.languagePreferences.first().aiResponseLanguageCode
-            val languageName = when (langCode.lowercase()) {
-                "or" -> "Odia (ଓଡ଼ିଆ)"
-                "hi" -> "Hindi (हिन्दी)"
-                "sa" -> "Sanskrit"
-                else -> "English"
-            }
+            val languageName = VedicLanguageCatalog.promptNameForCode(langCode)
 
             val modelId = if (provider.kind == AiProviderKind.LITERT_LM) {
                 uiState.value.localModels.firstOrNull { it.isReady }?.displayName ?: provider.defaultModel
@@ -388,11 +486,18 @@ class AiChatViewModel @Inject constructor(
                 activeConversationId.value = created
             }
 
+            val savedUserText = if (attachments.isEmpty()) {
+                query
+            } else {
+                val badgeLine = attachments.joinToString("  ") { "[${it.kind.label}: ${it.displayName}]" }
+                "$badgeLine\n\n$query"
+            }
+
             val historyPairs = uiState.value.messages.map { it.role to it.content }
             aiRepository.appendMessage(
                 conversationId = convId,
                 role = "USER",
-                content = query,
+                content = savedUserText,
                 verifiedCitations = emptyList(),
                 retrievedUrns = emptyList(),
                 isAiGenerated = false,
@@ -418,10 +523,13 @@ class AiChatViewModel @Inject constructor(
                     localModel = localModel,
                     focusPassageUrn = focusPassageUrn.value,
                     includeUserNotes = includeNotes.value,
+                    enableWebSearch = webSearchFlow.value && !uiState.value.localOnlyAiMode,
                     cloudConsentGranted = provider.isLocal ||
+                        uiState.value.hasPermanentCloudConsent ||
                         provider.id in consentedProviderIds.value,
                     responseLanguageName = languageName,
                     conversationHistory = historyPairs,
+                    attachments = attachments,
                 ),
             ).collect { event ->
                 when (event) {

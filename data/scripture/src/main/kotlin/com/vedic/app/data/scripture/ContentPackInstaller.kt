@@ -274,9 +274,6 @@ class ContentPackInstaller @Inject constructor(
     }
 
     suspend fun uninstallPack(scriptureId: String) = withContext(ioDispatcher) {
-        require(scriptureId != "bhagavad-gita") {
-            "Pre-bundled Bhagavad Gita cannot be uninstalled."
-        }
         corpusDao.deleteScriptureById(scriptureId)
     }
 

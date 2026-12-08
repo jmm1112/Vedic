@@ -13,6 +13,8 @@ dependencies {
     implementation(projects.core.navigation)
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
+    implementation(projects.core.ai)
+    implementation(projects.core.datastore)
     implementation(projects.data.notes)
     implementation(projects.data.scripture)
     implementation(projects.data.learning)
@@ -23,6 +25,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.material.icons.extended)
+    implementation(libs.coil.compose)
     implementation(libs.navigation3.runtime)
 
     testImplementation(libs.junit)

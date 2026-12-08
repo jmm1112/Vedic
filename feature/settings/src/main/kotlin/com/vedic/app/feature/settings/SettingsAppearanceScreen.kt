@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Brightness2
 import androidx.compose.material.icons.outlined.Colorize
@@ -69,6 +70,7 @@ import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DecorativeMandalaStyle
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.ui.OdiaMandalaBackground
+import com.vedic.app.core.ui.VedicSettingsDivider
 import com.vedic.app.core.ui.VedicSettingsGroup
 import com.vedic.app.core.ui.VedicSettingsSectionHeader
 import com.vedic.app.core.ui.VedicSettingsSwitchRow
@@ -87,6 +89,7 @@ fun SettingsAppearanceScreen(
     onApplyCustomHex: (String) -> Boolean,
     onToggleDecorativeMandala: (Boolean) -> Unit = {},
     onSelectDecorativeMandalaStyle: (DecorativeMandalaStyle) -> Unit = {},
+    onToggleSyncThemeAndAppIcon: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -171,6 +174,18 @@ fun SettingsAppearanceScreen(
                         checked = uiState.themeConfig.amoledDarkEnabled,
                         onCheckedChange = onToggleAmoledDark,
                     )
+                    VedicSettingsDivider()
+                    VedicSettingsSwitchRow(
+                        icon = Icons.Outlined.Apps,
+                        title = "Sync App Icon with Theme Colour",
+                        subtitle = if (uiState.themeConfig.syncThemeAndAppIcon) {
+                            "Active · Changing Theme Palette or App Icon automatically aligns the other"
+                        } else {
+                            "Off · Keep Theme Palette and App Icon independently configurable"
+                        },
+                        checked = uiState.themeConfig.syncThemeAndAppIcon,
+                        onCheckedChange = onToggleSyncThemeAndAppIcon,
+                    )
                 }
             }
 
@@ -188,26 +203,31 @@ fun SettingsAppearanceScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (supportsDynamic) {
                             val dynamicSelected = uiState.themeConfig.themePreset == ThemePreset.MATERIAL_YOU
-                            val dynamicScheme = remember(isDarkEffective, isAmoledEffective) {
-                                VedicPalettes.resolveColorScheme(
-                                    context = context,
-                                    preset = ThemePreset.MATERIAL_YOU,
-                                    appearanceMode = uiState.themeConfig.appearanceMode,
-                                    systemDark = systemDark,
-                                    customSeedArgb = uiState.themeConfig.customSeedArgb,
-                                    amoledDarkEnabled = uiState.themeConfig.amoledDarkEnabled,
-                                )
+                            val liveColorScheme = MaterialTheme.colorScheme
+                            val dynamicScheme = if (dynamicSelected) {
+                                liveColorScheme
+                            } else {
+                                remember(isDarkEffective, isAmoledEffective, liveColorScheme.primary) {
+                                    VedicPalettes.resolveColorScheme(
+                                        context = context,
+                                        preset = ThemePreset.MATERIAL_YOU,
+                                        appearanceMode = uiState.themeConfig.appearanceMode,
+                                        systemDark = systemDark,
+                                        customSeedArgb = uiState.themeConfig.customSeedArgb,
+                                        amoledDarkEnabled = uiState.themeConfig.amoledDarkEnabled,
+                                    )
+                                }
                             }
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = if (dynamicSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    dynamicScheme.primaryContainer.copy(alpha = 0.55f)
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerLow
                                 },
                                 border = BorderStroke(
                                     width = if (dynamicSelected) 2.dp else 1.dp,
-                                    color = if (dynamicSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    color = if (dynamicSelected) dynamicScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Vedic" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#120E0B</item>
+    </style>
+
+    <style name="Theme.Vedic.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#120E0B</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_vedic_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.Vedic</item>
+    </style>
+</resources>

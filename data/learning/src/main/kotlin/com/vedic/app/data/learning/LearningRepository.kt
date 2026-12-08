@@ -113,6 +113,7 @@ interface LearningRepository {
         meaningHi: String? = null,
     ): String
     suspend fun seedStarterGitaVocabulary(): Int
+    suspend fun seedVocabularyPack(packId: String): Int
     suspend fun reviewFlashcard(wordId: String, quality: ReviewQuality, nowEpochMs: Long = System.currentTimeMillis())
     suspend fun deleteVocabulary(wordId: String)
 }
@@ -188,6 +189,37 @@ class OfflineLearningRepository @Inject constructor(
                         meaningOr = seed.meaningOr,
                         meaningHi = seed.meaningHi,
                         passageUrn = "vedic:bg:2.47",
+                        easeFactor = 2.5,
+                        intervalDays = 0,
+                        repetitions = 0,
+                        dueEpochMs = now,
+                        createdAtEpochMs = now + idx,
+                    ),
+                )
+                added += 1
+            }
+        }
+        return added
+    }
+
+    override suspend fun seedVocabularyPack(packId: String): Int {
+        val pack = SanskritCurriculumCatalog.vocabularyPacks.firstOrNull { it.id == packId } ?: return 0
+        val existingKeys = userKnowledgeDao.observeVocabulary().first()
+            .map { it.wordDeva }
+            .toSet()
+        var added = 0
+        val now = System.currentTimeMillis()
+        pack.words.forEachIndexed { idx, word ->
+            if (word.deva !in existingKeys) {
+                userKnowledgeDao.upsertVocabulary(
+                    VocabularyEntity(
+                        id = "vocab-${pack.id}-${idx + 1}",
+                        wordDeva = word.deva,
+                        iast = word.iast,
+                        meaningEn = word.meaningEn,
+                        meaningOr = word.meaningOr,
+                        meaningHi = word.meaningHi,
+                        passageUrn = word.passageUrn,
                         easeFactor = 2.5,
                         intervalDays = 0,
                         repetitions = 0,

@@ -21,7 +21,7 @@ import dev.chrisbanes.haze.rememberHazeState
 
 val LocalVedicThemeConfig = staticCompositionLocalOf { UserThemeConfig() }
 
-val LocalVedicEffectiveDesignStyle = staticCompositionLocalOf { DesignStyle.MATERIAL_EXPRESSIVE }
+val LocalVedicEffectiveDesignStyle = staticCompositionLocalOf { DesignStyle.LIQUID_GLASS }
 
 /** Backdrop recording ONLY the ambient background layer (safe for cards in content layer). */
 val LocalVedicAmbientBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
@@ -36,6 +36,9 @@ val LocalVedicAmbientHazeState = staticCompositionLocalOf<HazeState?> { null }
 val LocalVedicHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 val LocalVedicFloatingNavBottomPadding = staticCompositionLocalOf { 0.dp }
+
+/** True only when a non-scrolling docked Classic navigation bar already consumes the bottom system inset. */
+val LocalVedicNavBarIsDocked = staticCompositionLocalOf { false }
 
 /**
  * Resolves the effective rendering mode after applying device hardware capabilities

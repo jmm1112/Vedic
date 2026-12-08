@@ -121,10 +121,10 @@ class AccessibilityAndScalingTest {
         }
 
         composeRule.onNodeWithText("Design & Navigation").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Material 3 Expressive").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Vedic Silk").onFirst().assertIsDisplayed()
         composeRule.onNode(hasScrollToNodeAction())
-            .performScrollToNode(hasText("Liquid Glass"))
-        composeRule.onNodeWithText("Liquid Glass").assertIsDisplayed()
+            .performScrollToNode(hasText("Aether Prism"))
+        composeRule.onNodeWithText("Aether Prism").assertIsDisplayed()
         composeRule.onNode(hasScrollToNodeAction())
             .performScrollToNode(hasText("Modern Navigation Bar"))
         composeRule.onNodeWithText("Modern Navigation Bar").assertIsDisplayed()

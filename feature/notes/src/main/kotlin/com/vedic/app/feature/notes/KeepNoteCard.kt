@@ -45,11 +45,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.vedic.app.data.notes.NoteModel
 
 /**
@@ -85,7 +88,9 @@ fun KeepNoteCard(
     } else {
         palette.resolveCardBorder()
     }
-    val parsedChecklist = remember(note.markdownBody) { KeepChecklistCodec.parse(note.markdownBody) }
+    val embeddedImages = remember(note.markdownBody) { NoteImageStorage.extractImages(note.markdownBody) }
+    val textWithoutImages = remember(note.markdownBody) { NoteImageStorage.stripImageMarkdownForPreview(note.markdownBody) }
+    val parsedChecklist = remember(textWithoutImages) { KeepChecklistCodec.parse(textWithoutImages) }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -102,12 +107,43 @@ fun KeepNoteCard(
             )
             .testTag("keep_note_card_${note.id}"),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (embeddedImages.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isCompactGrid) 118.dp else 156.dp),
+                ) {
+                    AsyncImage(
+                        model = embeddedImages.first().uri,
+                        contentDescription = embeddedImages.first().alt,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(if (isCompactGrid) 118.dp else 156.dp),
+                    )
+                    if (embeddedImages.size > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.Black.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = "+${embeddedImages.size - 1} photos",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
             // Header row: title + pin/selected badge + subtle overflow menu
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -331,9 +367,9 @@ fun KeepNoteCard(
                         }
                     }
                 }
-            } else if (note.markdownBody.isNotBlank()) {
+            } else if (textWithoutImages.isNotBlank()) {
                 Text(
-                    text = note.markdownBody.trim(),
+                    text = textWithoutImages,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     maxLines = if (isCompactGrid) 7 else 4,
@@ -403,6 +439,7 @@ fun KeepNoteCard(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -412,6 +449,7 @@ fun KeepNoteCard(
  * distributes short and tall cards evenly between left and right columns.
  */
 fun estimateKeepCardWeight(note: NoteModel): Int {
+    val hasPhotos = NoteImageStorage.hasImages(note.markdownBody)
     val parsed = KeepChecklistCodec.parse(note.markdownBody)
     val bodyScore = if (parsed.hasChecklists) {
         (parsed.uncheckedItems.size.coerceAtMost(5) * 32) + (if (parsed.checkedItems.isNotEmpty()) 24 else 0)
@@ -420,5 +458,5 @@ fun estimateKeepCardWeight(note: NoteModel): Int {
     }
     val titleScore = if (note.title.length > 24) 44 else 26
     val chipsScore = if (note.tags.isNotEmpty() || note.linkedAnchors.isNotEmpty()) 28 else 0
-    return titleScore + bodyScore + chipsScore + 30
+    return titleScore + bodyScore + chipsScore + (if (hasPhotos) 96 else 0) + 30
 }

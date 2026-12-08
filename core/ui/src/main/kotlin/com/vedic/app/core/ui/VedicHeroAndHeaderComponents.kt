@@ -311,8 +311,6 @@ fun VedicOmHeroCard(
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (!originalScriptTitle.isNullOrBlank()) {
@@ -322,8 +320,6 @@ fun VedicOmHeroCard(
                                 fontFamily = FontFamily.Serif,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(

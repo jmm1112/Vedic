@@ -42,8 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vedic.app.core.designsystem.VedicScriptFonts
@@ -56,6 +59,19 @@ import com.vedic.app.data.scripture.LanguageCoverageResolver
 import com.vedic.app.data.scripture.PassageStudyModel
 import com.vedic.app.data.scripture.ResolvedExplanationSection
 import com.vedic.app.data.scripture.ScriptureDetailModel
+
+/**
+ * Collapses redundant blank lines and trailing whitespace in multi-line Sanskrit verses,
+ * IAST transliterations, and secondary script renderings so verse hemistichs do not show
+ * oversized blank vertical gaps inside Reader cards.
+ */
+internal fun normalizeVerseLinesForDisplay(text: String): String =
+    text.replace("\r\n", "\n")
+        .replace('\r', '\n')
+        .lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
 
 @Composable
 internal fun LanguageAndScriptSupportCard(
@@ -142,11 +158,15 @@ internal fun LanguageAndScriptSupportCard(
             }
 
             if (secondaryTranslations.isNotEmpty()) {
+                val balancedTranslationLineHeight = (
+                    fontSizeSp * (lineHeightMultiplier * 0.88f).coerceIn(1.22f, 1.46f)
+                    ).sp
                 secondaryTranslations.forEach { tr ->
+                    val cleanTrText = remember(tr.text) { normalizeVerseLinesForDisplay(tr.text) }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -154,15 +174,23 @@ internal fun LanguageAndScriptSupportCard(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = highlightColor,
+                                modifier = Modifier.weight(1f),
                             )
                             ProvenanceBadge(classification = tr.classification)
                         }
                         Text(
-                            text = tr.text,
-                            fontFamily = translationFont,
-                            fontSize = fontSizeSp.sp,
-                            lineHeight = (fontSizeSp * lineHeightMultiplier).sp,
-                            color = primaryText,
+                            text = cleanTrText,
+                            style = TextStyle(
+                                fontFamily = translationFont,
+                                fontSize = fontSizeSp.sp,
+                                lineHeight = balancedTranslationLineHeight,
+                                color = primaryText,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both,
+                                ),
+                            ),
                         )
                     }
                 }
@@ -170,9 +198,14 @@ internal fun LanguageAndScriptSupportCard(
             }
 
             if (transliterableSecondaryScripts.isNotEmpty()) {
+                val balancedScriptLineHeight = (
+                    (fontSizeSp + 1f) * (lineHeightMultiplier * 0.85f).coerceIn(1.20f, 1.44f)
+                    ).sp
                 transliterableSecondaryScripts.forEach { (langCode, scriptOption) ->
                     val transliterated = remember(passage.originalText, scriptOption) {
-                        IndicTransliterator.transliterateFromDevanagari(passage.originalText, scriptOption)
+                        normalizeVerseLinesForDisplay(
+                            IndicTransliterator.transliterateFromDevanagari(passage.originalText, scriptOption),
+                        )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
@@ -183,14 +216,21 @@ internal fun LanguageAndScriptSupportCard(
                         )
                         Text(
                             text = transliterated,
-                            fontFamily = when (scriptOption) {
-                                ScriptOption.ODIA -> VedicScriptFonts.OdiaSerif
-                                ScriptOption.DEVANAGARI -> VedicScriptFonts.DevanagariSerif
-                                else -> FontFamily.Serif
-                            },
-                            fontSize = (fontSizeSp + 1f).sp,
-                            lineHeight = (fontSizeSp * 1.55f).sp,
-                            color = primaryText,
+                            style = TextStyle(
+                                fontFamily = when (scriptOption) {
+                                    ScriptOption.ODIA -> VedicScriptFonts.OdiaSerif
+                                    ScriptOption.DEVANAGARI -> VedicScriptFonts.DevanagariSerif
+                                    else -> FontFamily.Serif
+                                },
+                                fontSize = (fontSizeSp + 1f).sp,
+                                lineHeight = balancedScriptLineHeight,
+                                color = primaryText,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both,
+                                ),
+                            ),
                         )
                     }
                 }
@@ -279,6 +319,8 @@ private fun LanguageCoverageRow(
                     text = entry.status.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = badgeColors.second,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -343,6 +385,8 @@ internal fun RealExplanationCard(
                             text = if (isAutoEnriching) "Fetching…" else section.provenanceLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }

@@ -68,6 +68,7 @@ import com.vedic.app.core.model.LanguageCoverageStatus
 import com.vedic.app.core.model.ReaderMode
 import com.vedic.app.core.model.ReadingSurfaceTheme
 import com.vedic.app.core.model.ScriptOption
+import com.vedic.app.core.model.VedicLanguageCatalog
 import com.vedic.app.core.ui.VedicSettingsDivider
 import com.vedic.app.core.ui.VedicSettingsGroup
 import com.vedic.app.core.ui.VedicSettingsSectionHeader
@@ -356,7 +357,7 @@ private enum class LanguagePickerSlot {
     AUDIO_LANGUAGE,
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsLanguageScriptScreen(
     uiState: SettingsUiState,
@@ -368,6 +369,11 @@ fun SettingsLanguageScriptScreen(
     onSelectExplanationLang: (String) -> Unit,
     onSelectAiResponseLang: (String) -> Unit,
     onSelectAudioLang: (String) -> Unit,
+    onApplyLanguageProfile: (String) -> Unit = { code ->
+        onSelectPrimaryTranslationLang(code)
+        onSelectExplanationLang(code)
+        onSelectAiResponseLang(code)
+    },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -375,18 +381,15 @@ fun SettingsLanguageScriptScreen(
     var activeSlot by remember { mutableStateOf<LanguagePickerSlot?>(null) }
 
     val langLabels = remember {
-        mapOf(
-            "en" to "English",
-            "hi" to "हिन्दी (Hindi)",
-            "or" to "ଓଡ଼ିଆ (Odia)",
-            "sa" to "संस्कृतम् (Sanskrit)",
-        )
+        VedicLanguageCatalog.all.associate { spec ->
+            spec.code to spec.promptDisplayName
+        }
     }
 
     val prefs = uiState.languagePreferences
     val activeScript = ScriptOption.fromCode(prefs.originalDisplayScriptCode)
     val secondarySummary = prefs.secondaryTranslationLanguageCodes
-        .mapNotNull { langLabels[it]?.substringBefore(" (") }
+        .map { VedicLanguageCatalog.findByCode(it).englishName }
         .ifEmpty { listOf("None") }
         .joinToString(", ")
 
@@ -410,12 +413,48 @@ fun SettingsLanguageScriptScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "quick_language_profile") {
+                val quickPresets = remember {
+                    listOf("en", "hi", "or", "sa", "bn", "gu", "ta", "te")
+                        .map { VedicLanguageCatalog.findByCode(it) }
+                }
+                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Quick Reading & AI Language Profile",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Tap any language below to align Primary Translation, Study Explanations, and Strict Vedic AI Replies in one tap — or customize each role independently underneath.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            quickPresets.forEach { spec ->
+                                val isAligned = prefs.primaryTranslationLanguageCode.equals(spec.code, ignoreCase = true) &&
+                                    prefs.explanationLanguageCode.equals(spec.code, ignoreCase = true) &&
+                                    prefs.aiResponseLanguageCode.equals(spec.code, ignoreCase = true)
+                                FilterChip(
+                                    selected = isAligned,
+                                    onClick = { onApplyLanguageProfile(spec.code) },
+                                    label = { Text(spec.chipLabel) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "app_script_group") {
                 VedicSettingsGroup {
                     VedicSettingsValueRow(
                         icon = Icons.Outlined.Language,
                         title = "App UI Language",
-                        subtitle = "Menus, tabs, navigation labels and controls",
+                        subtitle = "Menus, tabs, navigation labels and controls (Offline localized: EN, HI, OR)",
                         value = langLabels[prefs.uiLanguageCode] ?: "English",
                         onClick = { activeSlot = LanguagePickerSlot.UI_LANGUAGE },
                     )
@@ -447,7 +486,7 @@ fun SettingsLanguageScriptScreen(
                     VedicSettingsValueRow(
                         icon = Icons.AutoMirrored.Outlined.MenuBook,
                         title = "Secondary Parallel Languages",
-                        subtitle = "Additional translations visible side-by-side",
+                        subtitle = "Additional translations & script rows visible in Reader",
                         value = secondarySummary,
                         onClick = { activeSlot = LanguagePickerSlot.SECONDARY_TRANSLATIONS },
                     )
@@ -455,7 +494,7 @@ fun SettingsLanguageScriptScreen(
                     VedicSettingsValueRow(
                         icon = Icons.Outlined.School,
                         title = "Study Explanation Language",
-                        subtitle = "Language for meanings, context and study notes",
+                        subtitle = "Strict language for verse meanings, real-life guidance & context",
                         value = langLabels[prefs.explanationLanguageCode] ?: "English",
                         onClick = { activeSlot = LanguagePickerSlot.EXPLANATION_LANGUAGE },
                     )
@@ -470,8 +509,8 @@ fun SettingsLanguageScriptScreen(
                 VedicSettingsGroup {
                     VedicSettingsValueRow(
                         icon = Icons.Outlined.AutoAwesome,
-                        title = "Vedic AI Response Language",
-                        subtitle = "Preferred language for scripture Q&A replies",
+                        title = "Vedic AI Response Language (Strict)",
+                        subtitle = "Strictly enforced across Vedic AI Chat, Sanskrit AI Guru & Notes AI",
                         value = langLabels[prefs.aiResponseLanguageCode] ?: "English",
                         onClick = { activeSlot = LanguagePickerSlot.AI_LANGUAGE },
                     )
@@ -623,12 +662,15 @@ private fun LanguageSearchablePickerSheet(
     onSelectAudioLang: (String) -> Unit,
 ) {
     var filterQuery by remember(slot) { mutableStateOf("") }
-    val baseLanguages = remember {
-        listOf(
-            "en" to "English",
-            "hi" to "हिन्दी (Hindi)",
-            "or" to "ଓଡ଼ିଆ (Odia)",
-        )
+    val uiLanguages = remember {
+        VedicLanguageCatalog.uiSupported.map { it.code to it.promptDisplayName }
+    }
+    val allLanguages = remember {
+        VedicLanguageCatalog.all.map { it.code to it.promptDisplayName }
+    }
+    val audioLanguages = remember {
+        listOf("sa" to "Sanskrit Chant (संस्कृतम्)") +
+            VedicLanguageCatalog.all.filterNot { it.code == "sa" }.map { it.code to it.promptDisplayName }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -654,7 +696,7 @@ private fun LanguageSearchablePickerSheet(
             OutlinedTextField(
                 value = filterQuery,
                 onValueChange = { filterQuery = it },
-                placeholder = { Text("Filter options…") },
+                placeholder = { Text("Search language or script…") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -697,9 +739,9 @@ private fun LanguageSearchablePickerSheet(
                     }
                 } else {
                     val options = when (slot) {
-                        LanguagePickerSlot.AI_LANGUAGE -> baseLanguages + ("sa" to "संस्कृतम् (Sanskrit)")
-                        LanguagePickerSlot.AUDIO_LANGUAGE -> listOf("sa" to "Sanskrit Chant") + baseLanguages
-                        else -> baseLanguages
+                        LanguagePickerSlot.UI_LANGUAGE -> uiLanguages
+                        LanguagePickerSlot.AUDIO_LANGUAGE -> audioLanguages
+                        else -> allLanguages
                     }.filter { (code, label) ->
                         query.isEmpty() || code.contains(query) || label.lowercase().contains(query)
                     }

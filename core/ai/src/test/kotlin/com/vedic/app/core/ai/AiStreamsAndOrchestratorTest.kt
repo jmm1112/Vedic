@@ -62,6 +62,7 @@ class AiStreamsAndOrchestratorTest {
             citationValidator = mockk<CitationValidator>(),
             remoteClient = mockk<RemoteAndOllamaProviderClient>(),
             liteRtEngine = mockk<LiteRtLmLocalEngine>(),
+            webSearchService = mockk<VedicWebSearchService>(relaxed = true),
         )
 
         val cloudProfile = AiProviderProfile(

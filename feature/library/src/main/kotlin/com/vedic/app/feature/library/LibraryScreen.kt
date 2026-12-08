@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -75,8 +79,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.designsystem.LocalVedicFloatingNavBottomPadding
+import com.vedic.app.core.designsystem.LocalVedicNavBarIsDocked
 import com.vedic.app.core.model.ScriptureCategory
 import com.vedic.app.core.model.hierarchyProfile
+import com.vedic.app.core.ui.ScriptureArtworkThumbnail
 import com.vedic.app.core.ui.VedicLoadingState
 import com.vedic.app.core.ui.VedicSectionHeader
 import com.vedic.app.core.ui.VedicSurfaceCard
@@ -117,6 +123,7 @@ fun LibraryRouteScreen(
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             TopAppBar(
                 title = {
@@ -156,6 +163,12 @@ fun LibraryRouteScreen(
         }
 
         val floatingBottomPadding = LocalVedicFloatingNavBottomPadding.current
+        val isDockedNavBar = LocalVedicNavBarIsDocked.current
+        val systemNavBarBottom = if (isDockedNavBar) {
+            0.dp
+        } else {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -171,7 +184,7 @@ fun LibraryRouteScreen(
                     start = 16.dp,
                     top = 6.dp,
                     end = 16.dp,
-                    bottom = 24.dp + floatingBottomPadding,
+                    bottom = 20.dp + systemNavBarBottom + floatingBottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -580,11 +593,7 @@ fun LibraryRouteScreen(
                             onOpenOverview = { onOpenScriptureDetails(item.id) },
                             onStartReading = { onOpenReader(item.id, item.lastPassageUrn) },
                             onToggleFavorite = { viewModel.toggleFavorite(item.id) },
-                            onUninstall = if (item.id != "bhagavad-gita") {
-                                { viewModel.uninstallPack(item.id) }
-                            } else {
-                                null
-                            },
+                            onUninstall = { viewModel.uninstallPack(item.id) },
                         )
                     }
                 }
@@ -659,45 +668,51 @@ private fun ScriptureEditorialListRow(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
             ) {
-                // Iconic Script Monogram Medallion
-                Surface(
+                // Iconic Sacred Painting Artwork Thumbnail
+                ScriptureArtworkThumbnail(
+                    scriptureId = item.id,
+                    category = item.category.name,
+                    romanTitle = item.romanTitle,
+                    fallbackGlyph = item.originalTitle.ifBlank { "ॐ" },
+                    size = 68.dp,
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)),
-                    modifier = Modifier.size(54.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = item.originalTitle.take(2).ifBlank { "ॐ" },
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                }
+                )
 
-                // Crisp Editorial Title & Metadata Column
+                // Full Untruncated Editorial Title & Metadata Column
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(
-                        text = item.romanTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = item.romanTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (item.isFavorite) "Remove from favorites" else "Add to favorites",
+                                tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Text(
                         text = item.originalTitle,
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Serif,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = buildString {
@@ -712,36 +727,7 @@ private fun ScriptureEditorialListRow(
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-
-                // Compact Accessible Action Pair (Favorite + Quick Read)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (item.isFavorite) "Remove from favorites" else "Add to favorites",
-                            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    FilledTonalIconButton(
-                        onClick = onStartReading,
-                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlayArrow,
-                            contentDescription = if (item.lastPassageUrn != null) "Continue reading ${item.romanTitle}" else "Read ${item.romanTitle}",
-                        )
-                    }
                 }
             }
 
@@ -755,37 +741,45 @@ private fun ScriptureEditorialListRow(
                 )
             }
 
-            if (item.completedVersesCount > 0 || onUninstall != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (item.completedVersesCount > 0) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(999.dp)),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (item.completedVersesCount > 0) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (onUninstall != null) {
+                    IconButton(
+                        onClick = onUninstall,
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("library_delete_${item.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Remove ${item.romanTitle}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
                         )
-                    } else {
-                        Spacer(Modifier.weight(1f))
                     }
-                    if (onUninstall != null) {
-                        TextButton(
-                            onClick = onUninstall,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Icon(
-                                Icons.Outlined.DeleteOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text("Remove Pack", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
+                }
+                FilledTonalIconButton(
+                    onClick = onStartReading,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PlayArrow,
+                        contentDescription = if (item.lastPassageUrn != null) "Continue reading ${item.romanTitle}" else "Read ${item.romanTitle}",
+                    )
                 }
             }
         }
@@ -808,9 +802,17 @@ private fun RoadmapCatalogRow(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
+                ScriptureArtworkThumbnail(
+                    scriptureId = item.id,
+                    category = item.category.name,
+                    romanTitle = item.romanTitle,
+                    fallbackGlyph = item.originalTitle.ifBlank { "ॐ" },
+                    size = 52.dp,
+                    shape = RoundedCornerShape(12.dp),
+                )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = item.romanTitle,

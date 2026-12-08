@@ -2,6 +2,7 @@ package com.vedic.app.feature.reader
 
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -70,13 +72,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -610,14 +625,15 @@ fun ReaderRouteScreen(
 }
 
 private fun shortHeaderPrefix(scripture: ScriptureDetailModel?, fallbackId: String): String {
-    if (scripture == null) return fallbackId.uppercase().take(10)
+    if (scripture == null) return fallbackId.uppercase()
     return when (scripture.id) {
         "bhagavad-gita" -> "BG"
         "ramcharitmanas" -> "RCM"
+        "hanuman-chalisa" -> "Hanuman Chalisa"
         "odia-bhagabata" -> "Bhagabata"
         "ashtavakra-gita" -> "Ashtavakra"
-        "vivekachudamani" -> "Viveka"
-        else -> scripture.romanTitle.substringBefore(':').take(16)
+        "vivekachudamani" -> "Vivekachudamani"
+        else -> scripture.romanTitle.substringBefore(':').trim()
     }
 }
 
@@ -658,6 +674,35 @@ private fun SingleVerseStudyScroll(
         uiState.scripture?.hierarchyTemplate?.hierarchyProfile()
     }
 
+    val renderedSections = remember(
+        visibleSections,
+        passage,
+        uiState.preferences.showArtwork,
+        uiState.resolvedExplanations,
+    ) {
+        visibleSections.filter { sectionType ->
+            when (sectionType) {
+                ReaderSectionType.CONTEXTUAL_ARTWORK -> uiState.preferences.showArtwork
+                ReaderSectionType.TRANSLITERATION -> !passage.transliterationIast.isNullOrBlank()
+                ReaderSectionType.WORD_BY_WORD -> passage.wordTokens.isNotEmpty()
+                ReaderSectionType.SIMPLE_MEANING ->
+                    uiState.resolvedExplanations[ExplanationSectionKind.SIMPLE_EXPLANATION] != null
+                ReaderSectionType.PRACTICAL_EXAMPLES ->
+                    uiState.resolvedExplanations[ExplanationSectionKind.REAL_LIFE_APPLICATION] != null
+                ReaderSectionType.DETAILED_EXPLANATION ->
+                    uiState.resolvedExplanations[ExplanationSectionKind.KEY_PHILOSOPHICAL_THEMES] != null
+                ReaderSectionType.CHAPTER_CONTEXT ->
+                    uiState.resolvedExplanations[ExplanationSectionKind.CHAPTER_CONTEXT] != null
+                ReaderSectionType.HISTORICAL_CONTEXT ->
+                    uiState.resolvedExplanations[ExplanationSectionKind.HISTORICAL_TEXTUAL_CONTEXT] != null
+                ReaderSectionType.TRADITIONAL_COMMENTARIES -> passage.commentaries.isNotEmpty()
+                ReaderSectionType.CROSS_REFERENCES -> passage.crossReferences.isNotEmpty()
+                ReaderSectionType.PERSONAL_NOTES -> false
+                else -> true
+            }
+        }
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -673,27 +718,36 @@ private fun SingleVerseStudyScroll(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(uiState.sections, key = { it.id }) { sec ->
                         val selected = passage.sectionId == sec.id
-                        val prefix = sec.levelName
-                            .takeIf { it.isNotBlank() }
-                            ?.replaceFirstChar { it.uppercaseChar() }
-                            ?.take(7)
-                            ?: profile?.primaryDivisionType?.singularLabel?.take(7)
-                            ?: "Sec"
+                        val heading = profile?.formatSectionHeading(sec.sectionNumber, sec.levelName)
+                            ?: "${sec.levelName.ifBlank { "Section" }.replaceFirstChar { it.uppercaseChar() }} ${sec.sectionNumber}"
+                        val chipLabel = when {
+                            sec.titleEn.isBlank() -> heading
+                            sec.titleEn.equals(heading, ignoreCase = true) -> heading
+                            sec.titleEn.startsWith(heading, ignoreCase = true) -> sec.titleEn
+                            else -> "${sec.sectionNumber}. ${sec.titleEn}"
+                        }
                         FilterChip(
                             selected = selected,
                             onClick = { onSelectChapter(sec.sectionNumber) },
-                            label = { Text("$prefix ${sec.sectionNumber}") },
+                            label = { Text(chipLabel) },
                         )
                     }
                 }
             }
         }
 
-        items(
-            items = visibleSections,
-            key = { "${passage.passageUrn}:${it.name}" },
-            contentType = { it.name },
-        ) { sectionType ->
+        itemsIndexed(
+            items = renderedSections,
+            key = { _, sectionType -> "${passage.passageUrn}:${sectionType.name}" },
+            contentType = { _, sectionType -> sectionType.name },
+        ) { index, sectionType ->
+            val showOrnamentalDividerAfter = index < renderedSections.lastIndex &&
+                sectionType != ReaderSectionType.VERSE_HEADER &&
+                sectionType != ReaderSectionType.CONTEXTUAL_ARTWORK &&
+                renderedSections[index + 1] != ReaderSectionType.VERSE_HEADER &&
+                renderedSections[index + 1] != ReaderSectionType.CONTEXTUAL_ARTWORK
+
+            Column(modifier = Modifier.fillMaxWidth()) {
             when (sectionType) {
                 ReaderSectionType.VERSE_HEADER -> {
                     val divisionHeading = sectionMeta?.titleEn?.takeIf { it.isNotBlank() }
@@ -750,22 +804,33 @@ private fun SingleVerseStudyScroll(
                             chapterNumber = passage.canonicalRef.substringBefore('.').toIntOrNull(),
                             sectionTitle = sectionMeta?.titleEn ?: uiState.scripture?.romanTitle ?: "Scripture Study",
                             borderColor = colors.accentBorder,
+                            scriptureId = uiState.scripture?.id,
+                            scriptureCategory = uiState.scripture?.category?.name.orEmpty(),
+                            scriptureTitle = uiState.scripture?.romanTitle.orEmpty(),
                         )
                     }
                 }
 
                 ReaderSectionType.ORIGINAL_TEXT -> {
+                    val cleanDisplayText = remember(passage.displayScriptText) {
+                        normalizeVerseLinesForDisplay(passage.displayScriptText)
+                    }
+                    val sanskritLineHeight = (
+                        uiState.preferences.sanskritFontSizeSp *
+                            (uiState.preferences.lineHeightMultiplier * 0.84f).coerceIn(1.18f, 1.46f)
+                        ).sp
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = colors.cardBackground,
                         border = BorderStroke(1.dp, colors.accentBorder),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             if (passage.displayScriptIsTransliterated) {
                                 Text(
@@ -776,23 +841,43 @@ private fun SingleVerseStudyScroll(
                                 )
                             }
                             Text(
-                                text = passage.displayScriptText,
-                                fontFamily = sanskritFont,
-                                fontSize = uiState.preferences.sanskritFontSizeSp.sp,
-                                lineHeight = (uiState.preferences.sanskritFontSizeSp * uiState.preferences.lineHeightMultiplier).sp,
-                                color = colors.sanskritHighlight,
-                                textAlign = TextAlign.Center,
+                                text = cleanDisplayText,
+                                style = TextStyle(
+                                    fontFamily = sanskritFont,
+                                    fontSize = uiState.preferences.sanskritFontSizeSp.sp,
+                                    lineHeight = sanskritLineHeight,
+                                    color = colors.sanskritHighlight,
+                                    textAlign = TextAlign.Center,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.Both,
+                                    ),
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             if (uiState.preferences.readerMode == ReaderMode.PARALLEL_COMPARISON &&
                                 passage.displayScriptIsTransliterated
                             ) {
+                                val cleanOriginal = remember(passage.originalText) {
+                                    normalizeVerseLinesForDisplay(passage.originalText)
+                                }
                                 HorizontalDivider(color = colors.accentBorder)
                                 Text(
-                                    text = passage.originalText,
-                                    fontFamily = VedicScriptFonts.DevanagariSerif,
-                                    fontSize = (uiState.preferences.sanskritFontSizeSp * 0.85f).sp,
-                                    color = colors.primaryText,
-                                    textAlign = TextAlign.Center,
+                                    text = cleanOriginal,
+                                    style = TextStyle(
+                                        fontFamily = VedicScriptFonts.DevanagariSerif,
+                                        fontSize = (uiState.preferences.sanskritFontSizeSp * 0.85f).sp,
+                                        lineHeight = (uiState.preferences.sanskritFontSizeSp * 0.85f * 1.32f).sp,
+                                        color = colors.primaryText,
+                                        textAlign = TextAlign.Center,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both,
+                                        ),
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
@@ -802,54 +887,104 @@ private fun SingleVerseStudyScroll(
                 ReaderSectionType.TRANSLITERATION -> {
                     val iast = passage.transliterationIast
                     if (!iast.isNullOrBlank()) {
-                        Text(
-                            text = iast,
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = FontStyle.Italic,
-                            fontSize = (uiState.preferences.translationFontSizeSp * 0.92f).sp,
-                            lineHeight = (uiState.preferences.translationFontSizeSp * 1.45f).sp,
-                            color = colors.mutedText,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        val cleanIast = remember(iast) { normalizeVerseLinesForDisplay(iast) }
+                        val translitLineHeight = (
+                            uiState.preferences.translationFontSizeSp *
+                                (uiState.preferences.lineHeightMultiplier * 0.86f).coerceIn(1.22f, 1.44f)
+                            ).sp
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = colors.cardBackground,
+                            border = BorderStroke(1.dp, colors.accentBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("reader_transliteration_card"),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = "Transliteration",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.mutedText,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = cleanIast,
+                                    style = TextStyle(
+                                        fontFamily = translationFont,
+                                        fontSize = uiState.preferences.translationFontSizeSp.sp,
+                                        lineHeight = translitLineHeight,
+                                        color = colors.primaryText,
+                                        textAlign = TextAlign.Center,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both,
+                                        ),
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                     }
                 }
 
                 ReaderSectionType.WORD_BY_WORD -> {
                     if (passage.wordTokens.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .testTag("word_meaning_section"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             Text(
-                                text = "WORD BY WORD · ${passage.wordTokens.size} TERMS",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.sanskritHighlight,
-                                fontWeight = FontWeight.SemiBold,
+                                text = "Word Meaning",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.mutedText,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(bottom = 8.dp),
                             )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                passage.wordTokens.forEach { token ->
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = colors.cardBackground,
-                                        border = BorderStroke(1.dp, colors.accentBorder),
-                                        modifier = Modifier.clickable { onWordClick(token) },
+                            passage.wordTokens.forEachIndexed { tokenIndex, token ->
+                                val cleanMeaning = token.meaning.trim().trimEnd(';')
+                                val annotatedLine = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            color = colors.sanskritHighlight,
+                                            fontWeight = FontWeight.Medium,
+                                        ),
                                     ) {
-                                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                            Text(
-                                                text = token.sanskritTerm,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = colors.sanskritHighlight,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            Text(
-                                                text = token.meaning,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.primaryText,
-                                            )
+                                        append(token.sanskritTerm.trim())
+                                    }
+                                    withStyle(SpanStyle(color = colors.primaryText)) {
+                                        append(" — ")
+                                        append(cleanMeaning)
+                                        if (cleanMeaning.isNotEmpty()) {
+                                            append(";")
                                         }
                                     }
                                 }
+                                Text(
+                                    text = annotatedLine,
+                                    fontFamily = translationFont,
+                                    fontSize = uiState.preferences.translationFontSizeSp.sp,
+                                    lineHeight = (uiState.preferences.translationFontSizeSp * 1.48f).sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onWordClick(token) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .testTag("word_meaning_row_$tokenIndex"),
+                                )
                             }
                         }
                     }
@@ -881,7 +1016,7 @@ private fun SingleVerseStudyScroll(
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
@@ -889,6 +1024,7 @@ private fun SingleVerseStudyScroll(
                                             style = MaterialTheme.typography.labelMedium,
                                             color = colors.mutedText,
                                             fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f),
                                         )
                                         ProvenanceBadge(classification = tr.classification)
                                     }
@@ -907,7 +1043,7 @@ private fun SingleVerseStudyScroll(
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
@@ -915,6 +1051,7 @@ private fun SingleVerseStudyScroll(
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = colors.mutedText,
                                                 fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f),
                                             )
                                             ProvenanceBadge(classification = ExplanationClassification.AI_GENERATED)
                                         }
@@ -973,7 +1110,7 @@ private fun SingleVerseStudyScroll(
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
@@ -981,6 +1118,7 @@ private fun SingleVerseStudyScroll(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colors.mutedText,
                                                 fontWeight = FontWeight.Medium,
+                                                modifier = Modifier.weight(1f),
                                             )
                                             ProvenanceBadge(classification = tr.classification)
                                         }
@@ -1163,6 +1301,13 @@ private fun SingleVerseStudyScroll(
                         }
                     }
                 }
+            }
+            if (showOrnamentalDividerAfter) {
+                VedicOrnamentalDivider(
+                    color = colors.sanskritHighlight.copy(alpha = 0.88f),
+                    modifier = Modifier.padding(top = 18.dp, bottom = 2.dp),
+                )
+            }
             }
         }
 
@@ -1497,3 +1642,158 @@ private fun ReaderAudioControlBar(
         }
     }
 }
+
+/**
+ * Ornamental classical horizontal flourish divider placed between reading sections
+ * (Original Sanskrit, Transliteration, Word Meaning, Translation, Explanations, Commentary).
+ * Draws a slender horizontal bar with curled scroll finials, a symmetrical central knot,
+ * and delicate accent dots above the center.
+ */
+@Composable
+private fun VedicOrnamentalDivider(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("vedic_ornamental_divider"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth(0.76f)
+                .widthIn(max = 320.dp)
+                .height(26.dp),
+        ) {
+            val w = size.width
+            val h = size.height
+            val cx = w / 2f
+            val lineY = h * 0.32f
+            val strokePx = 1.4.dp.toPx()
+            val stroke = Stroke(
+                width = strokePx,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )
+
+            val endCurlR = 3.2.dp.toPx()
+            val leftStart = endCurlR * 1.4f
+            val rightEnd = w - endCurlR * 1.4f
+
+            // Primary slender horizontal line
+            drawLine(
+                color = color,
+                start = Offset(leftStart, lineY),
+                end = Offset(rightEnd, lineY),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round,
+            )
+
+            // Left curled finial
+            val leftCurl = Path().apply {
+                moveTo(leftStart, lineY)
+                cubicTo(
+                    leftStart - endCurlR * 1.45f, lineY,
+                    leftStart - endCurlR * 1.45f, lineY - endCurlR * 1.55f,
+                    leftStart - endCurlR * 0.15f, lineY - endCurlR * 1.45f,
+                )
+                cubicTo(
+                    leftStart + endCurlR * 0.45f, lineY - endCurlR * 1.35f,
+                    leftStart + endCurlR * 0.35f, lineY - endCurlR * 0.65f,
+                    leftStart - endCurlR * 0.25f, lineY - endCurlR * 0.72f,
+                )
+            }
+            drawPath(leftCurl, color = color, style = stroke)
+
+            // Right mirrored curled finial
+            val rightCurl = Path().apply {
+                moveTo(rightEnd, lineY)
+                cubicTo(
+                    rightEnd + endCurlR * 1.45f, lineY,
+                    rightEnd + endCurlR * 1.45f, lineY - endCurlR * 1.55f,
+                    rightEnd + endCurlR * 0.15f, lineY - endCurlR * 1.45f,
+                )
+                cubicTo(
+                    rightEnd - endCurlR * 0.45f, lineY - endCurlR * 1.35f,
+                    rightEnd - endCurlR * 0.35f, lineY - endCurlR * 0.65f,
+                    rightEnd + endCurlR * 0.25f, lineY - endCurlR * 0.72f,
+                )
+            }
+            drawPath(rightCurl, color = color, style = stroke)
+
+            // Symmetrical central infinity / lotus scroll ornament
+            val halfSpan = 26.dp.toPx().coerceAtMost(w * 0.20f)
+            val drop = (h - lineY) * 0.78f
+
+            val leftToRightKnot = Path().apply {
+                moveTo(cx - halfSpan, lineY)
+                cubicTo(
+                    cx - halfSpan * 0.55f, lineY,
+                    cx - halfSpan * 0.32f, lineY + drop * 0.92f,
+                    cx, lineY + drop * 0.52f,
+                )
+                cubicTo(
+                    cx + halfSpan * 0.34f, lineY + drop * 0.08f,
+                    cx + halfSpan * 0.62f, lineY + drop * 0.98f,
+                    cx + halfSpan * 0.92f, lineY + drop * 0.62f,
+                )
+                cubicTo(
+                    cx + halfSpan * 1.06f, lineY + drop * 0.42f,
+                    cx + halfSpan * 0.86f, lineY + drop * 0.14f,
+                    cx + halfSpan * 0.72f, lineY + drop * 0.36f,
+                )
+            }
+            drawPath(leftToRightKnot, color = color, style = stroke)
+
+            val rightToLeftKnot = Path().apply {
+                moveTo(cx + halfSpan, lineY)
+                cubicTo(
+                    cx + halfSpan * 0.55f, lineY,
+                    cx + halfSpan * 0.32f, lineY + drop * 0.92f,
+                    cx, lineY + drop * 0.52f,
+                )
+                cubicTo(
+                    cx - halfSpan * 0.34f, lineY + drop * 0.08f,
+                    cx - halfSpan * 0.62f, lineY + drop * 0.98f,
+                    cx - halfSpan * 0.92f, lineY + drop * 0.62f,
+                )
+                cubicTo(
+                    cx - halfSpan * 1.06f, lineY + drop * 0.42f,
+                    cx - halfSpan * 0.86f, lineY + drop * 0.14f,
+                    cx - halfSpan * 0.72f, lineY + drop * 0.36f,
+                )
+            }
+            drawPath(rightToLeftKnot, color = color, style = stroke)
+
+            // Delicate bottom lotus center cusp
+            val centerPetal = Path().apply {
+                moveTo(cx - 5.dp.toPx(), lineY + drop * 0.78f)
+                cubicTo(
+                    cx - 2.dp.toPx(), lineY + drop * 1.02f,
+                    cx + 2.dp.toPx(), lineY + drop * 1.02f,
+                    cx + 5.dp.toPx(), lineY + drop * 0.78f,
+                )
+            }
+            drawPath(centerPetal, color = color.copy(alpha = 0.8f), style = stroke)
+
+            // 5 micro accent dots forming a gentle arc above the center crossover
+            val dotRadius = 0.85.dp.toPx()
+            val dotOffsets = listOf(
+                Offset(cx - 10.dp.toPx(), lineY - 2.6.dp.toPx()),
+                Offset(cx - 5.dp.toPx(), lineY - 3.8.dp.toPx()),
+                Offset(cx, lineY - 4.3.dp.toPx()),
+                Offset(cx + 5.dp.toPx(), lineY - 3.8.dp.toPx()),
+                Offset(cx + 10.dp.toPx(), lineY - 2.6.dp.toPx()),
+            )
+            dotOffsets.forEach { dot ->
+                drawCircle(
+                    color = color.copy(alpha = 0.85f),
+                    radius = dotRadius,
+                    center = dot,
+                )
+            }
+        }
+    }
+}
+
