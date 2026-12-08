@@ -1,6 +1,7 @@
 package com.vedic.app.core.network
 
 import com.vedic.app.core.datastore.VedicSettingsStore
+import com.vedic.app.core.network.update.VedicUpdateUrlPolicy
 import com.vedic.app.core.security.RedactingLogger
 import dagger.Module
 import dagger.Provides
@@ -9,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +19,10 @@ import kotlinx.coroutines.launch
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class UpdaterOkHttpClient
 
 class LocalOnlyModeBlockedException(val host: String) :
     IOException("Blocked external AI request to '$host' because Local-Only AI Mode is enabled.")
@@ -173,6 +179,24 @@ object NetworkModule {
             .readTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(LocalOnlyAiInterceptor { localOnlyHolder.isEnabled() })
+            .addInterceptor(RedactingHttpDiagnosticInterceptor())
+            .build()
+
+    @Provides
+    @Singleton
+    @UpdaterOkHttpClient
+    fun provideUpdaterOkHttpClient(): OkHttpClient =
+        OkHttpClient.Builder()
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val url = chain.request().url.toString()
+                if (!VedicUpdateUrlPolicy.isTrustedReleaseOrDownloadUrl(url)) {
+                    throw IOException("Blocked untrusted updater request host.")
+                }
+                chain.proceed(chain.request())
+            }
             .addInterceptor(RedactingHttpDiagnosticInterceptor())
             .build()
 }

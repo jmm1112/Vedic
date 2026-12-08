@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
     implementation(projects.core.datastore)
+    implementation(projects.core.network)
     implementation(projects.core.ai)
     implementation(projects.core.localisation)
     implementation(projects.data.scripture)

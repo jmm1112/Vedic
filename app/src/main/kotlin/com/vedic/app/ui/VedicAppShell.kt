@@ -4,9 +4,11 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
@@ -17,8 +19,12 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
@@ -75,9 +81,13 @@ import com.vedic.app.core.navigation.SettingsNotificationsWidgetsRoute
 import com.vedic.app.core.navigation.SettingsPrivacySecurityRoute
 import com.vedic.app.core.navigation.SettingsReadingPreferencesRoute
 import com.vedic.app.core.navigation.SettingsRoute
+import com.vedic.app.core.navigation.SettingsUpdateRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
+import com.vedic.app.core.network.update.VedicAppRelease
+import com.vedic.app.core.network.update.VedicSemanticVersion
 import com.vedic.app.core.ui.LocalVedicNavigationScrollState
+import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
 import com.vedic.app.core.ui.VedicFloatingGlassSideRail
 import com.vedic.app.core.ui.VedicInAppBrowserScreen
@@ -98,6 +108,7 @@ import com.vedic.app.feature.settings.SettingsCategoryRouteScreen
 import com.vedic.app.feature.settings.SettingsChangelogScreen
 import com.vedic.app.feature.settings.SettingsDashboardRouteScreen
 import com.vedic.app.feature.settings.SettingsLicencesProvenanceRouteScreen
+import com.vedic.app.feature.settings.SettingsUpdateRouteScreen
 import dev.chrisbanes.haze.hazeSource
 
 private data class TopLevelTabSpec(
@@ -120,6 +131,9 @@ private val topLevelTabSpecs = listOf(
 fun VedicAppShell(
     navigator: VedicNavigator,
     onSaveWebPageToNote: (title: String, url: String, excerpt: String, onSaved: (String) -> Unit) -> Unit = { _, _, _, onSaved -> onSaved("") },
+    availableStartupUpdate: VedicAppRelease? = null,
+    onDismissStartupUpdate: () -> Unit = {},
+    onSkipStartupUpdate: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val themeConfig = LocalVedicThemeConfig.current
@@ -485,7 +499,14 @@ fun VedicAppShell(
                             onOpenOssLicenses = { navigator.navigateTo(OssLicensesRoute) },
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
                             onOpenChangelog = { navigator.navigateTo(SettingsChangelogRoute) },
+                            onOpenUpdater = { navigator.navigateTo(SettingsUpdateRoute) },
                             onOpenLicencesProvenance = { navigator.navigateTo(SettingsLicencesProvenanceRoute) },
+                        )
+                    }
+                    entry<SettingsUpdateRoute> {
+                        SettingsUpdateRouteScreen(
+                            appMetadata = appMetadata,
+                            onBack = { navigator.goBack() },
                         )
                     }
                     entry<SettingsChangelogRoute> {
@@ -611,6 +632,52 @@ fun VedicAppShell(
                     }
                 }
             }
+        }
+
+        val isOnUpdateScreen = navigator.activeBackStack.lastOrNull() is SettingsUpdateRoute
+        if (availableStartupUpdate != null && !isOnUpdateScreen) {
+            val currentClean = remember(appMetadata.versionName) {
+                VedicSemanticVersion.normalizeDisplayVersion(appMetadata.versionName)
+            }
+            AlertDialog(
+                onDismissRequest = onDismissStartupUpdate,
+                icon = {
+                    VedicDynamicAppLogo(
+                        size = 44.dp,
+                        appIcon = themeConfig.selectedAppIcon,
+                        contentDescription = "Vedic app logo",
+                    )
+                },
+                title = {
+                    Text(text = "Vedic v${availableStartupUpdate.versionName} is available")
+                },
+                text = {
+                    Text(
+                        text = "A newer release (v$currentClean → v${availableStartupUpdate.versionName}) is published on GitHub. Open the update screen to read what's new and download.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onDismissStartupUpdate()
+                            navigator.navigateTo(SettingsUpdateRoute)
+                        },
+                    ) {
+                        Text("View update")
+                    }
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { onSkipStartupUpdate(availableStartupUpdate.tagName) }) {
+                            Text("Skip")
+                        }
+                        TextButton(onClick = onDismissStartupUpdate) {
+                            Text("Later")
+                        }
+                    }
+                },
+            )
         }
     }
 }

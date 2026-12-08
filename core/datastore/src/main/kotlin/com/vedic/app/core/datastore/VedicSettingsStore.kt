@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vedic.app.core.model.AppUpdatePreferences
 import com.vedic.app.core.model.AppearanceMode
 import com.vedic.app.core.model.DesignStyle
 import com.vedic.app.core.model.LanguagePreferences
@@ -170,6 +171,27 @@ class VedicSettingsStore @Inject constructor(
 
     val bundledCorpusBootstrapVersion: Flow<String?> = context.vedicSettingsDataStore.data.map { prefs ->
         prefs[KEY_CORPUS_BOOTSTRAP_VERSION]
+    }
+
+    val appUpdatePreferences: Flow<AppUpdatePreferences> = context.vedicSettingsDataStore.data.map { prefs ->
+        val raw = prefs[KEY_APP_UPDATE_PREFS]
+        if (raw.isNullOrBlank()) {
+            AppUpdatePreferences()
+        } else {
+            runCatching { json.decodeFromString<AppUpdatePreferences>(raw) }
+                .getOrDefault(AppUpdatePreferences())
+        }
+    }
+
+    suspend fun updateAppUpdatePreferences(
+        transform: (AppUpdatePreferences) -> AppUpdatePreferences,
+    ) {
+        context.vedicSettingsDataStore.edit { prefs ->
+            val current = prefs[KEY_APP_UPDATE_PREFS]
+                ?.let { runCatching { json.decodeFromString<AppUpdatePreferences>(it) }.getOrNull() }
+                ?: AppUpdatePreferences()
+            prefs[KEY_APP_UPDATE_PREFS] = json.encodeToString(transform(current))
+        }
     }
 
     suspend fun setBundledCorpusBootstrapVersion(version: String) {
@@ -362,5 +384,6 @@ class VedicSettingsStore @Inject constructor(
         val KEY_AI_INFERENCE_PREFS = stringPreferencesKey("ai_inference_prefs_json")
         val KEY_CORPUS_BOOTSTRAP_VERSION = stringPreferencesKey("corpus_bootstrap_version")
         val KEY_AETHER_MODERN_DEFAULT_MIGRATED = booleanPreferencesKey("aether_modern_default_migrated_v1")
+        val KEY_APP_UPDATE_PREFS = stringPreferencesKey("app_update_prefs_json")
     }
 }

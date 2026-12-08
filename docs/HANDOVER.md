@@ -7,19 +7,21 @@
 
 ## 1. Current Development Objective
 
-Completed the **Professional Licences & Data Source Credits Screen + About Vedic Legal Deduplication** (Open-Source Software Licences moved to the very top of the Licence screen, duplicate row removed from About Vedic, and comprehensive clickable credits added for all scripture, linguistic, font, artwork, and open-source engine providers; `OssLicensesScreen.kt` left untouched).
+Completed the **JM-Tube-Inspired In-App Updater & GitHub Releases Update Checker** for Vedic (`jmm1112/Vedic`), including a dedicated full-screen App Update screen, About Vedic integration, periodic 24-hour `WorkManager` background update notifications, startup update prompt, pre-release channel toggle, and strict Play-policy-compliant HTTPS GitHub browser download handoff (no `REQUEST_INSTALL_PACKAGES`).
 
 ---
 
 ## 2. Most Recent Completed Work (`v0.2.0-alpha`)
 
-1. **Professional Licences & Data Credits Screen + Legal Deduplication (2026-12-08):**
-   - Removed the duplicate `"Open-source licences"` row from `SettingsAboutRouteScreen`'s **Legal** section so `About Vedic → Legal` cleanly shows the single `Licence` entry.
-   - Created dedicated `SettingsLicencesProvenanceScreen.kt` (`:feature:settings`) and removed the basic stub from `SettingsSystemAndDataScreens.kt`: placed **Open-Source Software Licences** prominently at the **top** (opening the untouched `OssLicensesScreen`), added a polished **Vedic Software & Content Governance** notice card (`© 2026 Jagamohan Mahapatra`), credited all 12 verified external data & heritage sources across 4 categorized sections with license pills and clickable links (Sanskrit Wikisource, Odia Wikisource, DharmicData, `gita/gita`, `cyberdragon55k/ChanakyaNiti`, `sanatan-learnings/hanuman-gpt`, BORI/GRETIL, Indic Transliteration & Cologne Sanskrit Lexicon, Google Noto Indic Fonts, The Met & Smithsonian Open Access, Wikimedia Commons, and AndroidX/Compose/AndroidLiquidGlass/Haze), and made the 41-scripture installed edition list cleanly expandable.
-2. **About Vedic Redesign & Dedicated Full-Screen Changelog (2026-12-08):**
-   - Built `SettingsAboutAndChangelogScreens.kt` + `SettingsChangelogRoute` with live `VedicDynamicAppLogo`, Creator & Developer card (`Jagamohan Mahapatra` / `https://github.com/jmm1112`), full-screen expandable `SettingsChangelogScreen`, Contact links (`https://vedic.netlify.app` and `https://github.com/jmm1112/Vedic`), and removed the standalone Licences & Provenance entry from the Settings Dashboard.
-3. **Universal Word Meaning Across All 41 Scriptures (2026-12-08):**
-   - Built `OfflineWordMeaningResolver` (`:data:scripture`) plus cached AI word-by-word enrichment across Paged & Continuous Reader modes.
+1. **In-App Updater & GitHub Releases Update Check (2026-12-08):**
+   - Built `:core:network` updater data layer (`VedicSemanticVersion`, `VedicUpdateUrlPolicy`, `VedicReleaseModels` + categorized Markdown `parseReleaseNotes`, `VedicUpdateRepository` backed by dedicated `@UpdaterOkHttpClient` enforcing HTTPS + trusted GitHub hosts only, gracefully handling HTTP 404 / empty release lists).
+   - Added persisted `AppUpdatePreferences` (`autoCheckEnabled`, `includePreReleases`, `lastCheckedEpochMs`, `skippedVersionTag`) in `:core:model` & `VedicSettingsStore`, plus 24-hour periodic `VedicUpdateCheckWorker` (`:feature:widgets`) with `App Updates` notification channel and `EXTRA_OPEN_UPDATE_SCREEN` deep-link routing in `MainActivity`.
+   - Created JM-Tube-inspired `SettingsUpdateScreen` + `SettingsUpdateViewModel` (`SettingsUpdateRoute`) with dynamic app logo hero, version transition / APK size / publish date fact pills, categorized segmented Release Notes cards, overflow menu (`Check again`, `Skip this version`, `Open in GitHub`), update preferences switches, and Play-compliant bottom action bar launching verified GitHub Release / APK URLs via `Intent.ACTION_VIEW`.
+   - Added live **"Check for updates"** row (with `"New"` badge when an update is available) to `Settings → About Vedic`, indexed it in Settings search, and wired a non-intrusive startup update dialog in `MainViewModel` & `VedicAppShell`.
+2. **Professional Licences & Data Credits Screen + Legal Deduplication (2026-12-08):**
+   - Removed the duplicate `"Open-source licences"` row from `SettingsAboutRouteScreen`'s **Legal** section and upgraded `SettingsLicencesProvenanceScreen.kt` with Open-Source Software Licences at the top (`OssLicensesScreen` untouched) and 12 verified data-source credits.
+3. **About Vedic Redesign & Dedicated Full-Screen Changelog (2026-12-08):**
+   - Built `SettingsAboutAndChangelogScreens.kt` + `SettingsChangelogRoute` with live `VedicDynamicAppLogo`, Creator & Developer card (`Jagamohan Mahapatra`), and full-screen expandable `SettingsChangelogScreen`.
 
 ---
 
@@ -27,7 +29,7 @@ Completed the **Professional Licences & Data Source Credits Screen + About Vedic
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| `./gradlew :feature:settings:testDebugUnitTest --no-daemon` | **Passed** | `SettingsViewModelTest` passed with zero warnings in new files, verifying all data-source credits, URLs, and Settings search routing |
+| `./gradlew :core:network:testDebugUnitTest :feature:settings:testDebugUnitTest --no-daemon` | **Passed** | `VedicUpdaterTest` (SemVer, HTTPS GitHub URL allowlist, Markdown release notes parser, release evaluation) and `SettingsViewModelTest` passed cleanly |
 | `compile_applet` (`:app:assembleDebug`) | **Passed** | All 26 modules compiled cleanly into `app-debug.apk` |
 
 ---

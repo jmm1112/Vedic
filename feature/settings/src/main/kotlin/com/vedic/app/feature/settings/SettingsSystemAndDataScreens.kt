@@ -88,6 +88,7 @@ fun SettingsCategoryRouteScreen(
     onOpenAiWorkspace: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenChangelog: () -> Unit = {},
+    onOpenUpdater: () -> Unit = {},
     onOpenLicencesProvenance: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -185,13 +186,19 @@ fun SettingsCategoryRouteScreen(
             onToggleReduceTransparency = viewModel::setReduceTransparency,
             modifier = modifier,
         )
-        SettingsCategory.ABOUT_VEDIC -> SettingsAboutRouteScreen(
-            appMetadata = appMetadata,
-            onBack = onBack,
-            onOpenChangelog = onOpenChangelog,
-            onOpenLicences = onOpenLicencesProvenance,
-            modifier = modifier,
-        )
+        SettingsCategory.ABOUT_VEDIC -> {
+            val updateViewModel: SettingsUpdateViewModel = hiltViewModel()
+            val updateUiState by updateViewModel.uiState.collectAsStateWithLifecycle()
+            SettingsAboutRouteScreen(
+                appMetadata = appMetadata,
+                onBack = onBack,
+                onOpenChangelog = onOpenChangelog,
+                onOpenLicences = onOpenLicencesProvenance,
+                onOpenUpdater = onOpenUpdater,
+                updateUiState = updateUiState,
+                modifier = modifier,
+            )
+        }
     }
 }
 

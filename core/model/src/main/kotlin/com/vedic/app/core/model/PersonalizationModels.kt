@@ -254,3 +254,12 @@ data class ReaderPreferences(
         ReaderSectionType.TRADITIONAL_COMMENTARIES,
     ),
 )
+
+@Serializable
+data class AppUpdatePreferences(
+    val autoCheckEnabled: Boolean = true,
+    val includePreReleases: Boolean = true,
+    val lastCheckedEpochMs: Long = 0L,
+    val skippedVersionTag: String? = null,
+)
+

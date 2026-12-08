@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vedic.app.core.designsystem.LocalVedicGlassPalette
 import com.vedic.app.core.designsystem.LocalVedicThemeConfig
+import com.vedic.app.core.network.update.VedicUpdateCheckResult
 import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicSettingsDivider
 import com.vedic.app.core.ui.VedicSettingsGroup
@@ -96,6 +98,8 @@ fun SettingsAboutRouteScreen(
     onOpenChangelog: () -> Unit,
     onOpenLicences: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUpdater: () -> Unit = {},
+    updateUiState: AppUpdateUiState = AppUpdateUiState(),
 ) {
     val uriHandler = LocalUriHandler.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -168,7 +172,27 @@ fun SettingsAboutRouteScreen(
             }
 
             item(key = "about_app_group") {
+                val updateSubtitle = when {
+                    updateUiState.isChecking -> "Checking GitHub Releases…"
+                    updateUiState.result is VedicUpdateCheckResult.UpdateAvailable ->
+                        "Update available: v${updateUiState.result.release.versionName}"
+                    updateUiState.result is VedicUpdateCheckResult.UpToDate ->
+                        "Up to date · Tap to check again"
+                    updateUiState.result is VedicUpdateCheckResult.Error ->
+                        "Last check failed · Tap to retry"
+                    else -> "Check GitHub Releases for new versions"
+                }
+                val hasAvailableUpdate = updateUiState.result is VedicUpdateCheckResult.UpdateAvailable
                 VedicSettingsGroup {
+                    AboutActionRow(
+                        icon = Icons.Outlined.SystemUpdate,
+                        title = "Check for updates",
+                        subtitle = updateSubtitle,
+                        badgeLabel = if (hasAvailableUpdate) "New" else null,
+                        onClick = onOpenUpdater,
+                        modifier = Modifier.testTag("about_check_updates_row"),
+                    )
+                    VedicSettingsDivider()
                     AboutActionRow(
                         icon = Icons.Outlined.History,
                         title = "Changelog",
@@ -310,6 +334,7 @@ private fun AboutActionRow(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badgeLabel: String? = null,
 ) {
     val glassPalette = LocalVedicGlassPalette.current
     val primaryInk = glassPalette?.cardContent ?: MaterialTheme.colorScheme.onSurface
@@ -356,6 +381,9 @@ private fun AboutActionRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (!badgeLabel.isNullOrBlank()) {
+            ChangelogBadge(label = badgeLabel, highlighted = true)
         }
     }
 }

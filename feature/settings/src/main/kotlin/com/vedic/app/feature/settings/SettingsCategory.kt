@@ -88,9 +88,9 @@ enum class SettingsCategory(
     ),
     ABOUT_VEDIC(
         title = "About Vedic",
-        description = "Version, creator, changelog, contact & licences",
+        description = "Version, updates, creator, changelog, contact & licences",
         group = SettingsGroupSection.SYSTEM_INFO,
-        keywords = listOf("about", "version", "build", "edition", "creator", "developer", "changelog", "website", "github", "contact", "license", "licence", "provenance", "oss", "open source", "bori", "gretil", "public domain"),
+        keywords = listOf("about", "version", "build", "edition", "update", "updater", "check for updates", "creator", "developer", "changelog", "website", "github", "contact", "license", "licence", "provenance", "oss", "open source", "bori", "gretil", "public domain"),
     ),
 }
 
@@ -138,6 +138,7 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Storage Usage Overview", "Inspect corpus DB, user vault, local models & cache footprint", SettingsCategory.BACKUP_RESTORE, listOf("storage", "usage", "size", "database", "disk")),
         SettingsSearchEntry("Animation Intensity", "Full, Subtle or Reduced motion", SettingsCategory.ACCESSIBILITY, AnimationIntensity.entries.map { it.name }),
         SettingsSearchEntry("Reduce Transparency", "Force opaque high-contrast Vedic Silk surfaces", SettingsCategory.ACCESSIBILITY, listOf("transparency", "contrast", "glass", "vedic silk")),
+        SettingsSearchEntry("Check for Updates", "Check GitHub Releases, release notes & auto-update checks", SettingsCategory.ABOUT_VEDIC, listOf("update", "updater", "check for updates", "github", "release", "new version", "apk", "download")),
         SettingsSearchEntry("Changelog & Release Notes", "View Vedic version history and recent updates", SettingsCategory.ABOUT_VEDIC, listOf("changelog", "releases", "updates", "version", "history")),
         SettingsSearchEntry("Licences & Provenance", "View app licence, verified text editions & open-source notices", SettingsCategory.ABOUT_VEDIC, listOf("license", "licence", "oss", "open source", "provenance", "legal")),
     )

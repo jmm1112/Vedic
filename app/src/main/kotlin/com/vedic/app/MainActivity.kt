@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
 import com.vedic.app.core.navigation.ReaderRoute
+import com.vedic.app.core.navigation.SettingsUpdateRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.feature.widgets.WidgetNavigationExtras
 import com.vedic.app.ui.VedicAnimatedSplashOverlay
@@ -176,6 +177,9 @@ class MainActivity : FragmentActivity() {
                         VedicAppShell(
                             navigator = navigator,
                             onSaveWebPageToNote = mainViewModel::saveWebPageToNote,
+                            availableStartupUpdate = shellState.availableStartupUpdate,
+                            onDismissStartupUpdate = mainViewModel::dismissStartupUpdatePrompt,
+                            onSkipStartupUpdate = mainViewModel::skipStartupUpdate,
                         )
                     }
 
@@ -196,6 +200,10 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(WidgetNavigationExtras.EXTRA_OPEN_UPDATE_SCREEN, false) == true) {
+            navigator.navigateTo(SettingsUpdateRoute)
+            return
+        }
         val scriptureId = intent?.getStringExtra(WidgetNavigationExtras.EXTRA_SCRIPTURE_ID)
         val passageUrn = intent?.getStringExtra(WidgetNavigationExtras.EXTRA_PASSAGE_URN)
         if (!scriptureId.isNullOrBlank()) {
