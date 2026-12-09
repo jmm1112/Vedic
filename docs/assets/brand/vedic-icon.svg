@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512" role="img" aria-label="Vedic App Icon">
+  <rect x="0" y="0" width="108" height="108" rx="24" fill="#AC4A12"/>
+  <path fill="#FFFFFF" d="M54,22 C63,34 66,44 54,56 C42,44 45,34 54,22 Z"/>
+  <path fill="#FFE5D0" d="M54,56 C67,48 76,52 78,62 C68,68 59,64 54,56 Z"/>
+  <path fill="#FFE5D0" d="M54,56 C41,48 32,52 30,62 C40,68 49,64 54,56 Z"/>
+  <path fill="#FFFFFF" d="M34,70 Q54,82 74,70 Q54,76 34,70 Z"/>
+</svg>
