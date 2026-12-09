@@ -187,6 +187,72 @@ class LanguageAndExplanationResolverTest {
         assertThat(cachedAiRealLife.sourceDetail).contains("gemma-3-1b")
     }
 
+    @Test
+    fun resolvesHindiCoverageWordMeaningsAndExplanationsAcrossScriptures() {
+        val sanskritTextWithoutHi = sampleScripture.copy(
+            id = "patanjali-yoga-sutras",
+            romanTitle = "Patanjali Yoga Sutras",
+            originalTitle = "पातञ्जलयोगसूत्राणि",
+            availableTranslationLanguages = emptyList(),
+        )
+        val yogaPassage = samplePassage.copy(
+            passageUrn = "vedic:pys:1.1",
+            scriptureId = "patanjali-yoga-sutras",
+            canonicalRef = "1.1",
+            speaker = null,
+            originalText = "अथ योगानुशासनम् ॥ १.१ ॥",
+            displayScriptText = "अथ योगानुशासनम् ॥ १.१ ॥",
+            wordTokens = emptyList(),
+            translations = emptyList(),
+        )
+        val prefs = LanguagePreferences(
+            originalDisplayScriptCode = ScriptOption.DEVANAGARI.code,
+            primaryTranslationLanguageCode = "hi",
+            explanationLanguageCode = "hi",
+            audioLanguageCode = "sa",
+        )
+        val entries = LanguageCoverageResolver.resolveForPassage(sanskritTextWithoutHi, yogaPassage, prefs)
+        val primaryHi = entries.first { it.languageCode == "hi" && it.roleLabel == "Primary Translation" }
+        assertThat(primaryHi.status).isEqualTo(LanguageCoverageStatus.TRANSLATION_NOT_VERIFIED)
+        assertThat(primaryHi.detail).contains("शब्दार्थ")
+
+        val resolver = ScriptureExplanationResolver(corpusDao = createStubCorpusDao())
+        val simpleHi = resolver.resolveSection(
+            kind = ExplanationSectionKind.SIMPLE_EXPLANATION,
+            scripture = sanskritTextWithoutHi,
+            section = sampleSection.copy(titleHi = "समाधिपादः"),
+            passage = yogaPassage,
+            preferredLanguageCode = "hi",
+            dbExplanations = emptyList(),
+        )
+        assertThat(simpleHi.isAvailable).isTrue()
+        assertThat(simpleHi.body).contains("मङ्गल आरम्भ")
+        assertThat(simpleHi.body).contains("योग")
+
+        val themesHi = resolver.resolveSection(
+            kind = ExplanationSectionKind.KEY_PHILOSOPHICAL_THEMES,
+            scripture = sanskritTextWithoutHi,
+            section = sampleSection,
+            passage = yogaPassage,
+            preferredLanguageCode = "hi",
+            dbExplanations = emptyList(),
+        )
+        assertThat(themesHi.isAvailable).isTrue()
+        assertThat(themesHi.body).contains("योग")
+
+        val matrixEntries = LanguageCoverageResolver.resolveGlobalLanguageMatrix(
+            prefs = prefs.copy(
+                primaryTranslationLanguageCode = "en",
+                secondaryTranslationLanguageCodes = listOf("hi"),
+            ),
+            installedScriptures = listOf(sampleScripture, sanskritTextWithoutHi),
+            installedTranslationLangs = setOf("en", "sa", "hi"),
+        )
+        val matrixHindi = matrixEntries.first { it.languageCode == "hi" && it.roleLabel == "Secondary Language" }
+        assertThat(matrixHindi.status).isEqualTo(LanguageCoverageStatus.AVAILABLE_OFFLINE)
+        assertThat(matrixHindi.detail).contains("Hindi")
+    }
+
     private fun createStubCorpusDao(): com.vedic.app.core.database.corpus.CorpusDao =
         java.lang.reflect.Proxy.newProxyInstance(
             com.vedic.app.core.database.corpus.CorpusDao::class.java.classLoader,

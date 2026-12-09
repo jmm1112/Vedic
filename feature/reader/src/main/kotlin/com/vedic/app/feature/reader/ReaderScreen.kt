@@ -1426,10 +1426,13 @@ private fun CompactContinuousPassageCard(
                     color = colors.mutedText,
                 )
             }
-            val cardWordTokens = remember(passage.passageUrn, passage.wordTokens, uiState.scripture?.id) {
-                passage.wordTokens.ifEmpty {
-                    OfflineWordMeaningResolver.extractForPassage(passage, uiState.scripture)
-                }
+            val primaryLang = uiState.languagePreferences.primaryTranslationLanguageCode.lowercase()
+            val cardWordTokens = remember(passage.passageUrn, passage.wordTokens, uiState.scripture?.id, primaryLang) {
+                OfflineWordMeaningResolver.extractForPassage(
+                    passage = passage,
+                    scripture = uiState.scripture,
+                    targetLanguageCode = primaryLang,
+                )
             }
             if (!isCompact && cardWordTokens.isNotEmpty()) {
                 FlowRow(
@@ -1532,7 +1535,7 @@ private fun WordStudyPreviewSheet(
                 }
             }
             Text(
-                text = "IAST: ${analysis.iast} · ଓଡ଼ିଆ: ${analysis.odiaScript}",
+                text = "देवनागरी: ${analysis.normalizedDeva} · IAST: ${analysis.iast} · ଓଡ଼ିଆ: ${analysis.odiaScript}",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -1540,6 +1543,20 @@ private fun WordStudyPreviewSheet(
                 text = token.meaning,
                 style = MaterialTheme.typography.bodyLarge,
             )
+            analysis.meaningHi?.takeIf { it.isNotBlank() && it !in token.meaning }?.let { hiGloss ->
+                Text(
+                    text = "हिन्दी: $hiGloss",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            analysis.meaningOr?.takeIf { it.isNotBlank() && it !in token.meaning }?.let { orGloss ->
+                Text(
+                    text = "ଓଡ଼ିଆ: $orGloss",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
             VedicSurfaceCard {
                 Text(
                     text = "${analysis.partOfSpeech} · Stem: ${analysis.rootOrStem}",

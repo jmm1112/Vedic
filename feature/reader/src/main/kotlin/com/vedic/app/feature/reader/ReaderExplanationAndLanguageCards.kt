@@ -98,8 +98,9 @@ internal fun LanguageAndScriptSupportCard(
         passage.translations.filter { it.languageCode.lowercase() in secondaryCodes }
     }
     val isDevanagariSource = (scripture?.primaryScriptCode ?: "Deva").equals("Deva", ignoreCase = true)
-    val transliterableSecondaryScripts = remember(secondaryCodes, secondaryTranslations, isDevanagariSource) {
-        if (!isDevanagariSource) {
+    val isOdiaSource = (scripture?.primaryScriptCode ?: "").equals("Orya", ignoreCase = true)
+    val transliterableSecondaryScripts = remember(secondaryCodes, secondaryTranslations, isDevanagariSource, isOdiaSource) {
+        if (!isDevanagariSource && !isOdiaSource) {
             emptyList()
         } else {
             val translatedLangs = secondaryTranslations.map { it.languageCode.lowercase() }.toSet()
@@ -107,7 +108,9 @@ internal fun LanguageAndScriptSupportCard(
                 .filterNot { it in translatedLangs }
                 .mapNotNull { code ->
                     val script = LanguageCoverageResolver.scriptForLanguageCode(code)
-                    if (script != null && script != ScriptOption.DEVANAGARI) code to script else null
+                    val sameSource = (isDevanagariSource && script == ScriptOption.DEVANAGARI) ||
+                        (isOdiaSource && script == ScriptOption.ODIA)
+                    if (script != null && !sameSource) code to script else null
                 }
         }
     }
@@ -202,10 +205,13 @@ internal fun LanguageAndScriptSupportCard(
                     (fontSizeSp + 1f) * (lineHeightMultiplier * 0.85f).coerceIn(1.20f, 1.44f)
                     ).sp
                 transliterableSecondaryScripts.forEach { (langCode, scriptOption) ->
-                    val transliterated = remember(passage.originalText, scriptOption) {
-                        normalizeVerseLinesForDisplay(
-                            IndicTransliterator.transliterateFromDevanagari(passage.originalText, scriptOption),
-                        )
+                    val transliterated = remember(passage.originalText, scriptOption, isOdiaSource) {
+                        val converted = if (isOdiaSource) {
+                            IndicTransliterator.transliterateFromOdia(passage.originalText, scriptOption)
+                        } else {
+                            IndicTransliterator.transliterateFromDevanagari(passage.originalText, scriptOption)
+                        }
+                        normalizeVerseLinesForDisplay(converted)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(

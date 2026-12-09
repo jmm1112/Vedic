@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "bhagavad-gita",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-08T13:54:38Z",
+  "builtAtUtc": "2026-12-09T01:25:26Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -25,11 +25,17 @@
       "repositoryUrl": "https://github.com/bhavykhatri/DharmicData.git",
       "commitHash": "5622969565532699f06094aec6625a6d6c456412",
       "licenseId": "unlicense"
+    },
+    {
+      "sourceId": "github-deepakrakshit-gita-mit",
+      "repositoryUrl": "https://github.com/deepakrakshit/bhagavad-gita-dataset",
+      "commitHash": "main",
+      "licenseId": "mit"
     }
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/bhagavad-gita.vpack",
-    "sqliteSha256": "0e7c1f26950384f19b0acbe8f1f38aa33bf24f6577774ef402f91911c433c8a0",
-    "sqliteBytes": 3632720
+    "sqliteSha256": "5b78e9433c349008024b3602787f27ccbbb28b78d46f3d175966c43d4eec7b47",
+    "sqliteBytes": 3824639
   }
 }

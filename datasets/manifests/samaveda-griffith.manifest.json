@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "samaveda-griffith",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-08T13:54:38Z",
+  "builtAtUtc": "2026-12-09T01:25:36Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/samaveda-griffith.vpack",
-    "sqliteSha256": "8a9c404fb87f7f6021e1b960e83da8f4845e205d509eb01c6ab71a3cd39f5a51",
-    "sqliteBytes": 286787
+    "sqliteSha256": "b2a7e9817eaefaecc967693d638e8c495385e74222420d4079e7a8d3105cac60",
+    "sqliteBytes": 278774
   }
 }

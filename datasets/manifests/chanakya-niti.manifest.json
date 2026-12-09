@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "chanakya-niti",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-08T13:55:02Z",
+  "builtAtUtc": "2026-12-09T01:25:28Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -29,7 +29,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/chanakya-niti.vpack",
-    "sqliteSha256": "ab4fcde4851031818fccf00511c3054624817852e24ac773f0adf4e054d0785e",
-    "sqliteBytes": 151663
+    "sqliteSha256": "9c2297fcba0f20c5116c730276638655f48361b26bb4c290c276cc1adedf5e88",
+    "sqliteBytes": 151335
   }
 }

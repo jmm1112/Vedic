@@ -82,4 +82,36 @@ class OfflineWordMeaningResolverTest {
         assertThat(tokens.any { it.meaning.contains("Om", ignoreCase = true) }).isTrue()
         assertThat(tokens.any { it.meaning.contains("yajna", ignoreCase = true) }).isTrue()
     }
+
+    @Test
+    fun hindiLexiconCoversEveryEnglishLexiconKeyAndResolvesHindiAcrossAllScriptures() {
+        assertThat(DEVA_LEXICON_HI.keys).containsAtLeastElementsIn(EXACT_LEXICON.keys)
+        assertThat(DEVA_LEXICON_HI.keys).containsAtLeastElementsIn(STEM_LEXICON.keys)
+        assertThat(ENGLISH_VEDIC_LEXICON_HI.keys).containsAtLeastElementsIn(ENGLISH_VEDIC_LEXICON.keys)
+
+        val yogaHi = OfflineWordMeaningResolver.extractFromText(
+            originalText = "अथ योगानुशासनम् ॥ १.१ ॥",
+            scriptCode = "Deva",
+            targetLanguageCode = "hi",
+        )
+        assertThat(yogaHi).hasSize(2)
+        assertThat(yogaHi[0].sanskritTerm).contains("अथ")
+        assertThat(yogaHi[0].meaning).contains("मङ्गल आरम्भ")
+        assertThat(yogaHi[1].meaning).contains("योग")
+        assertThat(yogaHi[1].meaning).contains("अनुशासन")
+
+        val samavedaHi = OfflineWordMeaningResolver.extractFromText(
+            originalText = "Come, Agni, praised with song, to feast and sacrificial offering!",
+            scriptCode = "Latn",
+            targetLanguageCode = "hi",
+        )
+        assertThat(samavedaHi.any { it.meaning.contains("अग्नि") }).isTrue()
+
+        val odiaHi = OfflineWordMeaningResolver.extractFromText(
+            originalText = "ବାଗୀଶା ଯସ୍ୟ ବଦନେ ଲକ୍ଷ୍ମୀର୍ଯସ୍ୟ ଚ ବକ୍ଷସି ।",
+            scriptCode = "Orya",
+            targetLanguageCode = "hi",
+        )
+        assertThat(odiaHi.any { it.meaning.contains("लक्ष्मी") }).isTrue()
+    }
 }

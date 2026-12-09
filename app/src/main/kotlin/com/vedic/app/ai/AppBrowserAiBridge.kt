@@ -45,6 +45,15 @@ class AppBrowserAiBridge @Inject constructor(
         }
     }.getOrDefault("Vedic AI")
 
+    override suspend fun resolveUiSummary(): Pair<String, Boolean> = runCatching {
+        aiRepository.ensureDefaultProvidersSeeded()
+        val providers = aiRepository.observeProviders().first()
+        val active = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
+        val label = active?.displayName ?: "Configure AI in Settings → Vedic AI"
+        val localOnly = settingsStore.localOnlyAiMode.first()
+        label to localOnly
+    }.getOrDefault("Vedic AI" to false)
+
     override fun isLocalOnlyMode(): Boolean = runCatching {
         runBlocking { settingsStore.localOnlyAiMode.first() }
     }.getOrDefault(false)

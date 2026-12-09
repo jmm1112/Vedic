@@ -69,10 +69,14 @@ class CorpusAssetIntegrationTest {
         assertThat(bg247!!.originalText).contains("कर्मण्येवाधिकारस्ते")
 
         val translations = dao.getTranslationsForVerse("vedic:bg:2.47")
-        assertThat(translations.map { it.translatorId }).containsExactly("purohit-swami", "sivananda")
+        assertThat(translations.map { it.translatorId })
+            .containsExactly("purohit-swami", "sivananda", "deepak-rakshit-mit-hi")
 
         val ftsHits = dao.searchVersesFts("inaction")
         assertThat(ftsHits.map { it.passageUrn }).contains("vedic:bg:2.47")
+
+        val hindiHits = dao.searchVersesFts("अधिकार")
+        assertThat(hindiHits.map { it.passageUrn }).contains("vedic:bg:2.47")
     }
 
     @Test
@@ -256,7 +260,13 @@ class CorpusAssetIntegrationTest {
             val bg247 = emptyCorpusDb.corpusDao().getVerseByUrn("vedic:bg:2.47")
             assertThat(bg247).isNotNull()
             assertThat(bg247!!.originalText).contains("कर्मण्येवाधिकारस्ते")
-            assertThat(emptyCorpusDb.corpusDao().getTranslationsForVerse("vedic:bg:2.47")).hasSize(2)
+            val bg247Tr = emptyCorpusDb.corpusDao().getTranslationsForVerse("vedic:bg:2.47")
+            assertThat(bg247Tr).hasSize(3)
+            assertThat(bg247Tr.map { it.translatorId })
+                .containsExactly("purohit-swami", "sivananda", "deepak-rakshit-mit-hi")
+            val bg132Hi = emptyCorpusDb.corpusDao().getTranslationsForVerse("vedic:bg:13.2")
+                .first { it.languageCode == "hi" }
+            assertThat(bg132Hi.text).contains("यह शरीर 'क्षेत्र'")
         } finally {
             emptyCorpusDb.close()
             userDb.close()

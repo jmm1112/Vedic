@@ -42,6 +42,15 @@
       "retrievedAt": "2026-12-03T10:30:00Z",
       "editor": "Bhavy Khatri",
       "notes": "Cross-validation and Devanagari OCR-defect reconciliation source for all 701 verses"
+    },
+    {
+      "sourceId": "github-deepakrakshit-gita-mit",
+      "name": "deepakrakshit/bhagavad-gita-dataset (MIT Hindi Translation)",
+      "repositoryUrl": "https://github.com/deepakrakshit/bhagavad-gita-dataset",
+      "commitHash": "main",
+      "retrievedAt": "2026-12-09T01:25:20.958668+00:00",
+      "editor": "Deepak Rakshit (MIT Open Edition)",
+      "notes": "Complete 700-shloka Hindi translations aligned cleanly across all 18 chapters (including 13.1/13.2 split)."
     }
   ],
   "licenses": [
@@ -102,6 +111,16 @@
       "url": "https://vedic.app/licenses/held-out",
       "is_public_domain": false,
       "allows_commercial": false,
+      "requires_attribution": true,
+      "requires_share_alike": false
+    },
+    {
+      "license_id": "mit",
+      "spdx_id": "MIT",
+      "name": "MIT License",
+      "url": "https://opensource.org/license/mit",
+      "is_public_domain": false,
+      "allows_commercial": true,
       "requires_attribution": true,
       "requires_share_alike": false
     }

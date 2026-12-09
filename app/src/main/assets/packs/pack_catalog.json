@@ -12,8 +12,8 @@
       "licenseId": "unlicense",
       "verseCount": 701,
       "assetPath": "packs/bhagavad-gita.vpack",
-      "sha256": "0e7c1f26950384f19b0acbe8f1f38aa33bf24f6577774ef402f91911c433c8a0",
-      "sizeBytes": 3632720
+      "sha256": "5b78e9433c349008024b3602787f27ccbbb28b78d46f3d175966c43d4eec7b47",
+      "sizeBytes": 3824639
     },
     {
       "packId": "samaveda-griffith",
@@ -26,8 +26,8 @@
       "licenseId": "pd-mark-1.0",
       "verseCount": 1794,
       "assetPath": "packs/samaveda-griffith.vpack",
-      "sha256": "8a9c404fb87f7f6021e1b960e83da8f4845e205d509eb01c6ab71a3cd39f5a51",
-      "sizeBytes": 286787
+      "sha256": "b2a7e9817eaefaecc967693d638e8c495385e74222420d4079e7a8d3105cac60",
+      "sizeBytes": 278774
     },
     {
       "packId": "odia-bhagabata",
@@ -40,8 +40,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 52899,
       "assetPath": "packs/odia-bhagabata.vpack",
-      "sha256": "03e12762f11426979f5df7814e928f8a2bb7f233829ed2a096029d10663718ca",
-      "sizeBytes": 5659229
+      "sha256": "21392e409449036383b007caee91419f52c4b64a4830e6bc638dba60d54cd768",
+      "sizeBytes": 5368335
     },
     {
       "packId": "ramcharitmanas",
@@ -96,8 +96,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 562,
       "assetPath": "packs/vivekachudamani.vpack",
-      "sha256": "5f39614161f453ef6cf30861c1a7f69260a27bcc89e47d2fc6bb36bb08573315",
-      "sizeBytes": 127528
+      "sha256": "9c347657fb7ce26b0e56e995eb7df975584beacd9a38405168a1895db1608de5",
+      "sizeBytes": 128535
     },
     {
       "packId": "mahabharata-bhishma",
@@ -544,8 +544,8 @@
       "licenseId": "cc-by-sa-4.0",
       "verseCount": 343,
       "assetPath": "packs/chanakya-niti.vpack",
-      "sha256": "ab4fcde4851031818fccf00511c3054624817852e24ac773f0adf4e054d0785e",
-      "sizeBytes": 151663
+      "sha256": "9c2297fcba0f20c5116c730276638655f48361b26bb4c290c276cc1adedf5e88",
+      "sizeBytes": 151335
     },
     {
       "packId": "yajnavalkya-smriti",

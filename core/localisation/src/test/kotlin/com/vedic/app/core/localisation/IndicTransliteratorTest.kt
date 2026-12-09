@@ -52,4 +52,17 @@ class IndicTransliteratorTest {
         assertThat(IndicTransliterator.transliterateFromDevanagari(short, ScriptOption.TAMIL)).isNotEmpty()
         assertThat(IndicTransliterator.transliterateFromDevanagari(short, ScriptOption.GURMUKHI)).contains("ਕਰ੍ਮਯੋਗਃ")
     }
+
+    @Test
+    fun odiaToDevanagariAndIastConvertsOdiaBhagabataCleanlyWhilePreservingNativeOdia() {
+        val odia = "ଓଁ ନମୋ ଭଗବତେ ବାସୁଦେବାୟ ।୧।"
+        assertThat(IndicTransliterator.transliterateFromOdia(odia, ScriptOption.ODIA)).isEqualTo(odia)
+
+        val deva = IndicTransliterator.transliterateFromOdia(odia, ScriptOption.DEVANAGARI)
+        assertThat(deva).contains("ॐ नमो भगबते बासुदेबाय")
+        assertThat(deva).contains("१")
+
+        val iast = IndicTransliterator.transliterateFromOdia(odia, ScriptOption.IAST)
+        assertThat(iast).contains("oṁ namo bhagabate")
+    }
 }

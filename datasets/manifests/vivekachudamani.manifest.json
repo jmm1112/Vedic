@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "vivekachudamani",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-08T13:54:46Z",
+  "builtAtUtc": "2026-12-09T01:25:37Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/vivekachudamani.vpack",
-    "sqliteSha256": "5f39614161f453ef6cf30861c1a7f69260a27bcc89e47d2fc6bb36bb08573315",
-    "sqliteBytes": 127528
+    "sqliteSha256": "9c347657fb7ce26b0e56e995eb7df975584beacd9a38405168a1895db1608de5",
+    "sqliteBytes": 128535
   }
 }

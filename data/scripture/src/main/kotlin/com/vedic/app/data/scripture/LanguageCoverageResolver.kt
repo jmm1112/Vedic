@@ -67,6 +67,7 @@ object LanguageCoverageResolver {
         val sourceLang = scripture?.primaryLanguageCode?.lowercase() ?: "sa"
         val sourceScript = scripture?.primaryScriptCode ?: "Deva"
         val isDevanagariSource = sourceScript.equals("Deva", ignoreCase = true)
+        val isOdiaSource = sourceScript.equals("Orya", ignoreCase = true)
 
         val entries = mutableListOf<LanguageCoverageEntry>()
 
@@ -99,6 +100,7 @@ object LanguageCoverageResolver {
             languageCode = primaryCode,
             sourceLang = sourceLang,
             isDevanagariSource = isDevanagariSource,
+            isOdiaSource = isOdiaSource,
             availableTranslationLangs = availableLangs,
         )
 
@@ -113,12 +115,14 @@ object LanguageCoverageResolver {
                     languageCode = secCode,
                     sourceLang = sourceLang,
                     isDevanagariSource = isDevanagariSource,
+                    isOdiaSource = isOdiaSource,
                     availableTranslationLangs = availableLangs,
                 )
             }
 
         // 4. Explanation Language
         val expCode = prefs.explanationLanguageCode.lowercase()
+        val hasHindiGlossaryOffline = expCode == "hi" && (isDevanagariSource || isOdiaSource)
         entries += LanguageCoverageEntry(
             roleLabel = "Explanation Language",
             languageCode = expCode,
@@ -127,10 +131,13 @@ object LanguageCoverageResolver {
                 expCode in availableLangs || expCode == sourceLang -> LanguageCoverageStatus.AVAILABLE_OFFLINE
                 else -> LanguageCoverageStatus.PARTIALLY_AVAILABLE
             },
-            detail = if (expCode in availableLangs || expCode == sourceLang) {
-                "Grounded offline study notes available using verified ${languageDisplayName(expCode)} text."
-            } else {
-                "No verified offline commentary in ${languageDisplayName(expCode)} yet; clearly labeled AI study assistance available when configured."
+            detail = when {
+                expCode in availableLangs || expCode == sourceLang ->
+                    "Grounded offline study notes available using verified ${languageDisplayName(expCode)} text."
+                hasHindiGlossaryOffline ->
+                    "Offline Hindi word-by-word glossary (शब्दार्थ) & Hindi study summary available across all 41 scriptures; optional AI insight available when configured."
+                else ->
+                    "No verified offline commentary in ${languageDisplayName(expCode)} yet; clearly labeled AI study assistance available when configured."
             },
         )
 
@@ -205,8 +212,15 @@ object LanguageCoverageResolver {
         }
         val primaryScriptureLangs = installedScriptures.map { it.primaryLanguageCode.lowercase() }.toSet()
         allLangs.forEach { (role, code) ->
+            val translatedScripturesCount = installedScriptures.count { sc ->
+                sc.availableTranslationLanguages.any { it.equals(code, ignoreCase = true) } ||
+                    sc.primaryLanguageCode.equals(code, ignoreCase = true)
+            }
             val hasDirect = code in installedTranslationLangs || code in primaryScriptureLangs
+            val hasOfflineHindiSupport = code == "hi" && !hasDirect &&
+                installedScriptures.any { it.primaryScriptCode.equals("Deva", ignoreCase = true) || it.primaryScriptCode.equals("Orya", ignoreCase = true) }
             val translitScript = scriptForLanguageCode(code)
+            val totalInstalled = installedScriptures.size
             entries += LanguageCoverageEntry(
                 roleLabel = role,
                 languageCode = code,
@@ -214,12 +228,18 @@ object LanguageCoverageResolver {
                 scriptCode = translitScript?.code,
                 status = when {
                     hasDirect -> LanguageCoverageStatus.AVAILABLE_OFFLINE
+                    hasOfflineHindiSupport -> LanguageCoverageStatus.PARTIALLY_AVAILABLE
                     translitScript != null && translitScript != ScriptOption.DEVANAGARI -> LanguageCoverageStatus.TRANSLATION_NOT_VERIFIED
                     else -> LanguageCoverageStatus.NOT_YET_AVAILABLE
                 },
-                isTransliterationOnly = !hasDirect && translitScript != null && translitScript != ScriptOption.DEVANAGARI,
+                isTransliterationOnly = !hasDirect && !hasOfflineHindiSupport && translitScript != null && translitScript != ScriptOption.DEVANAGARI,
                 detail = when {
-                    hasDirect -> "Verified offline corpus text installed across ${installedScriptures.size} scripture(s)."
+                    code == "hi" && hasDirect ->
+                        "Verified Hindi translations in $translatedScripturesCount scripture(s) (${totalInstalled} total with Devanagari script & offline Hindi word-by-word meanings)."
+                    hasOfflineHindiSupport ->
+                        "Devanagari scripture text and offline Hindi word-by-word meanings (शब्दार्थ) are installed offline across $totalInstalled scripture(s); full verse Hindi translations syncing."
+                    hasDirect ->
+                        "Verified offline text installed in $translatedScripturesCount of $totalInstalled bundled scripture(s)."
                     translitScript != null && translitScript != ScriptOption.DEVANAGARI ->
                         "Script transliteration in ${translitScript.displayName} is available offline; verified PD human translation is not yet bundled."
                     else -> "No verified offline translation pack installed yet."
@@ -244,13 +264,17 @@ object LanguageCoverageResolver {
         languageCode: String,
         sourceLang: String,
         isDevanagariSource: Boolean,
+        isOdiaSource: Boolean,
         availableTranslationLangs: Set<String>,
     ): LanguageCoverageEntry {
         val displayName = languageDisplayName(languageCode)
         val hasVerifiedTranslation = languageCode in availableTranslationLangs
         val isNativeSourceLanguage = languageCode == sourceLang
         val scriptOption = scriptForLanguageCode(languageCode)
-        val canTransliterate = isDevanagariSource && scriptOption != null && scriptOption != ScriptOption.DEVANAGARI
+        val canTransliterate = (isDevanagariSource && scriptOption != null && scriptOption != ScriptOption.DEVANAGARI) ||
+            (isOdiaSource && scriptOption != null && scriptOption != ScriptOption.ODIA)
+        val isHindiAwadhiDirectDeva = languageCode == "hi" && sourceLang == "awa" && isDevanagariSource
+        val isHindiSanskritWithGlossary = languageCode == "hi" && isDevanagariSource && !hasVerifiedTranslation
 
         return when {
             hasVerifiedTranslation -> LanguageCoverageEntry(
@@ -270,6 +294,24 @@ object LanguageCoverageResolver {
                 status = LanguageCoverageStatus.AVAILABLE_OFFLINE,
                 isTransliterationOnly = false,
                 detail = "Passage is natively authored in $displayName.",
+            )
+            isHindiAwadhiDirectDeva -> LanguageCoverageEntry(
+                roleLabel = roleLabel,
+                languageCode = languageCode,
+                languageName = displayName,
+                scriptCode = ScriptOption.DEVANAGARI.code,
+                status = LanguageCoverageStatus.PARTIALLY_AVAILABLE,
+                isTransliterationOnly = false,
+                detail = "Original Awadhi Devanagari text & offline Hindi word-by-word glossary are available offline; a separate Khari-Boli Hindi bhavarth is not bundled.",
+            )
+            isHindiSanskritWithGlossary -> LanguageCoverageEntry(
+                roleLabel = roleLabel,
+                languageCode = languageCode,
+                languageName = displayName,
+                scriptCode = ScriptOption.DEVANAGARI.code,
+                status = LanguageCoverageStatus.TRANSLATION_NOT_VERIFIED,
+                isTransliterationOnly = false,
+                detail = "No verified offline Hindi prose translation is bundled for this passage yet. Original Devanagari text and offline Hindi word-by-word meanings (शब्दार्थ) are available.",
             )
             canTransliterate -> LanguageCoverageEntry(
                 roleLabel = roleLabel,

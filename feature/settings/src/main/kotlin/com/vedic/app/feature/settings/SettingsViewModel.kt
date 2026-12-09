@@ -69,7 +69,15 @@ class SettingsViewModel @Inject constructor(
     ) { values ->
         val langPrefs = values[2] as LanguagePreferences
         val scriptures = values[6] as List<ScriptureDetailModel>
-        val installedTranslationLangs = setOf("en", "sa")
+        val installedTranslationLangs = buildSet {
+            add("en")
+            add("sa")
+            scriptures.forEach { detail ->
+                detail.availableTranslationLanguages.forEach { code ->
+                    add(code.lowercase())
+                }
+            }
+        }
         SettingsUiState(
             themeConfig = values[0] as UserThemeConfig,
             securityConfig = values[1] as UserSecurityConfig,

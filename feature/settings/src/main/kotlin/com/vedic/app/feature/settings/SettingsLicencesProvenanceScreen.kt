@@ -135,6 +135,15 @@ internal val VEDIC_DATA_CREDITS: List<DataAttributionCredit> = listOf(
         category = CreditCategory.SCRIPTURE_CORPORA,
     ),
     DataAttributionCredit(
+        id = "gita-hindi-mit",
+        title = "Bhagavad Gita Hindi Open Dataset",
+        contributor = "Deepak Rakshit (deepakrakshit/bhagavad-gita-dataset)",
+        licenseBadge = "MIT",
+        description = "Complete 18-chapter Devanagari Hindi Bhagavad Gita verse translations aligned across all 701 Vedic Gita passages (including Ch. 13.1/13.2 critical mapping).",
+        url = "https://github.com/deepakrakshit/bhagavad-gita-dataset",
+        category = CreditCategory.SCRIPTURE_CORPORA,
+    ),
+    DataAttributionCredit(
         id = "chanakya-niti-mit",
         title = "Chanakya Niti Bilingual Dataset",
         contributor = "cyberdragon55k/ChanakyaNiti Contributors",

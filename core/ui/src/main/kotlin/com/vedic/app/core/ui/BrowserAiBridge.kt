@@ -134,6 +134,7 @@ sealed interface BrowserAiStreamState {
 interface BrowserAiBridge {
     fun describeActiveProvider(): String
     fun isLocalOnlyMode(): Boolean
+    suspend fun resolveUiSummary(): Pair<String, Boolean> = describeActiveProvider() to isLocalOnlyMode()
     fun streamPageResearch(
         request: BrowserAiRequest,
         grantCloudConsentNow: Boolean = false,

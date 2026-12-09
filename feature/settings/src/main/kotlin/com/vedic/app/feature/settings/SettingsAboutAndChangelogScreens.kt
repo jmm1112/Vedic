@@ -676,10 +676,10 @@ private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
             VedicChangelogSection(
                 title = "Scripture Corpus & Multilingual Reading",
                 items = listOf(
-                    "First signed public release APK delivering 41 bundled offline scriptures (143,997 passages) alongside the pre-populated 701-verse Bhagavad Gita database with 1,402 public-domain translations and 13 classical commentators.",
-                    "13-mode Immersive Reader with customizable typography, 6 paper tones, full untruncated chapter names, unique bundled classical sacred artworks across every scripture, and instant 11-script Indic transliteration.",
-                    "Universal 3-tier Word Meaning across all 41 scriptures combining bundled glosses, offline Sanskrit/Vedic/Odia/Awadhi lexicon & sandhi decomposition, and locally cached user-AI word meanings.",
-                    "First-class Odia, Hindi, and English UI localisation plus dynamic Language & Script Coverage matrices.",
+                    "First signed public release APK delivering 41 bundled offline scriptures (143,997 passages) alongside the pre-populated 701-verse Bhagavad Gita database with 1,402 PD English translations, 701 MIT Hindi translations, and 13 classical commentators.",
+                    "13-mode Immersive Reader with customizable typography, 6 paper tones, full untruncated chapter names across all 41 scriptures (incl. Devanagari Hindi titles), unique bundled sacred artworks, and bidirectional 11-script Indic transliteration (including Odia ↔ Devanagari).",
+                    "Universal 3-tier Word Meaning across all 41 scriptures combining bundled glosses, bilingual English & 984-term Hindi offline Sanskrit/Vedic/Odia/Awadhi lexicon & sandhi decomposition, and locally cached user-AI word meanings.",
+                    "First-class Odia, Hindi, and English UI localisation, verified offline Hindi editions across Bhagavad Gita (701), Hanuman Chalisa (43), and Chanakya Niti (276), plus dynamic Language & Script Coverage matrices.",
                 ),
             ),
             VedicChangelogSection(

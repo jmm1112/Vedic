@@ -10,10 +10,14 @@ import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.model.AppearanceMode
+import com.vedic.app.core.model.AvailabilityStatus
 import com.vedic.app.core.model.DecorativeMandalaStyle
 import com.vedic.app.core.model.DesignStyle
+import com.vedic.app.core.model.HierarchyTemplate
+import com.vedic.app.core.model.LanguageCoverageStatus
 import com.vedic.app.core.model.NavigationBarStyle
 import com.vedic.app.core.model.ScriptOption
+import com.vedic.app.core.model.ScriptureCategory
 import com.vedic.app.core.model.ThemePreset
 import com.vedic.app.core.model.VedicAppIcon
 import com.vedic.app.data.scripture.CorpusSearchHit
@@ -125,6 +129,9 @@ class SettingsViewModelTest {
         val navHits = SettingsSearchIndex.filterEntries("floating pill")
         assertThat(navHits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
 
+        val browserHits = SettingsSearchIndex.filterEntries("browser")
+        assertThat(browserHits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
+
         val backupHits = SettingsSearchIndex.filterEntries("Encrypted Vault")
         assertThat(backupHits.map { it.category }).contains(SettingsCategory.BACKUP_RESTORE)
 
@@ -147,6 +154,7 @@ class SettingsViewModelTest {
             "or-wikisource",
             "dharmic-data",
             "gita-corpus",
+            "gita-hindi-mit",
             "chanakya-niti-mit",
             "hanuman-chalisa-apache",
             "noto-indic-fonts",
@@ -157,8 +165,58 @@ class SettingsViewModelTest {
         assertThat(VEDIC_DATA_CREDITS.all { it.url.startsWith("https://") && it.licenseBadge.isNotBlank() }).isTrue()
     }
 
-    private class FakeSettingsScriptureRepository : ScriptureRepository {
-        override fun observeBundledScriptures(): Flow<List<ScriptureDetailModel>> = flowOf(emptyList())
+    @Test
+    fun hindiSecondaryLanguageReportsAvailableOfflineWhenBundledInScriptures() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
+        val store = VedicSettingsStore(context)
+        val iconManager = AndroidAppIconManager(context)
+        val widgetCoordinator = WidgetAndReminderCoordinator(context)
+        val sampleGita = ScriptureDetailModel(
+            id = "bhagavad-gita",
+            category = ScriptureCategory.ITIHASA_EPICS,
+            originalTitle = "श्रीमद्भगवद्गीता",
+            romanTitle = "Bhagavad Gita",
+            subtitle = "Song of the Lord",
+            primaryLanguageCode = "sa",
+            primaryScriptCode = "Deva",
+            hierarchyTemplate = HierarchyTemplate.CHAPTER_VERSE,
+            totalVerses = 701,
+            availability = AvailabilityStatus.BUNDLED,
+            recensionNote = "",
+            isFavorite = false,
+            editionId = "bg-ed-1",
+            editionTitle = "Standard Edition",
+            editionRecension = "Vulgate",
+            sourceName = "Wikisource",
+            sourceRepositoryUrl = null,
+            sourceCommitHash = null,
+            licenseName = "MIT",
+            licenseSpdxId = "MIT",
+            availableTranslationLanguages = listOf("en", "hi"),
+        )
+        val vm = SettingsViewModel(
+            settingsStore = store,
+            appIconManager = iconManager,
+            widgetCoordinator = widgetCoordinator,
+            scriptureRepository = FakeSettingsScriptureRepository(listOf(sampleGita)),
+        )
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val readyState = withTimeout(5_000) {
+            vm.uiState.first { state ->
+                state.languagePreferences.secondaryTranslationLanguageCodes.contains("hi") &&
+                    state.languageCoverageMatrix.any { it.languageCode == "hi" }
+            }
+        }
+        val hindiEntry = readyState.languageCoverageMatrix.first { it.languageCode == "hi" }
+        assertThat(hindiEntry.status).isEqualTo(LanguageCoverageStatus.AVAILABLE_OFFLINE)
+        assertThat(hindiEntry.detail).contains("Hindi")
+    }
+
+    private class FakeSettingsScriptureRepository(
+        private val scriptures: List<ScriptureDetailModel> = emptyList(),
+    ) : ScriptureRepository {
+        override fun observeBundledScriptures(): Flow<List<ScriptureDetailModel>> = flowOf(scriptures)
         override fun observePlannedCatalog(): Flow<List<LibraryRoadmapCatalogItem>> = flowOf(emptyList())
         override fun observeScriptureDetails(scriptureId: String): Flow<ScriptureDetailModel?> = flowOf(null)
         override fun observeSections(editionId: String): Flow<List<SectionSummaryModel>> = flowOf(emptyList())

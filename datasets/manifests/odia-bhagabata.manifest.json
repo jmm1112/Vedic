@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "packId": "odia-bhagabata",
   "version": "1.0.0",
-  "builtAtUtc": "2026-12-08T13:54:46Z",
+  "builtAtUtc": "2026-12-09T01:25:29Z",
   "roomCorpusVersion": 1,
   "roomIdentityHash": "dcc21fcfb2aa560fded0e4c06f3f8398",
   "scriptures": [
@@ -23,7 +23,7 @@
   ],
   "artifacts": {
     "sqliteAssetPath": "packs/odia-bhagabata.vpack",
-    "sqliteSha256": "03e12762f11426979f5df7814e928f8a2bb7f233829ed2a096029d10663718ca",
-    "sqliteBytes": 5659229
+    "sqliteSha256": "21392e409449036383b007caee91419f52c4b64a4830e6bc638dba60d54cd768",
+    "sqliteBytes": 5368335
   }
 }

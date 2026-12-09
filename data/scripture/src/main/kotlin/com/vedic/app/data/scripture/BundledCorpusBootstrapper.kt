@@ -81,6 +81,7 @@ class BundledCorpusBootstrapper @Inject constructor(
             val refreshTargetIds = buildSet {
                 if (storedVersion != null && storedVersion < "5.0.0") addAll(V5_CLEANED_PACK_IDS)
                 if (storedVersion != null && storedVersion < "7.0.0") addAll(V7_REINDEXED_PACK_IDS)
+                if (storedVersion != null && storedVersion < "8.0.0") addAll(V8_HINDI_UPDATED_PACK_IDS)
             }
             val packsToRefresh = if (refreshTargetIds.isNotEmpty()) {
                 catalog
@@ -147,10 +148,18 @@ class BundledCorpusBootstrapper @Inject constructor(
     }
 
     companion object {
-        const val BOOTSTRAP_VERSION = "7.0.0"
+        const val BOOTSTRAP_VERSION = "8.0.0"
 
         private val V6_NEW_PACK_IDS = setOf(
             "hanuman-chalisa",
+        )
+
+        private val V8_HINDI_UPDATED_PACK_IDS = setOf(
+            "bhagavad-gita",
+            "chanakya-niti",
+            "odia-bhagabata",
+            "samaveda-griffith",
+            "vivekachudamani",
         )
 
         private val V7_REINDEXED_PACK_IDS = setOf(

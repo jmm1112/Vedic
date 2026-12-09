@@ -162,6 +162,7 @@ class ReaderViewModel @Inject constructor(
             } else {
                 val primaryLang = meta.langPrefs.primaryTranslationLanguageCode.lowercase()
                 val expLang = meta.langPrefs.explanationLanguageCode.lowercase()
+                val preferredWordLang = if (primaryLang == "hi" || expLang == "hi") "hi" else expLang
                 val resolved = explanationResolver.resolveAllForPassage(
                     scripture = meta.scripture,
                     section = section,
@@ -176,18 +177,35 @@ class ReaderViewModel @Inject constructor(
                 } else {
                     explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
                 }
-                val cachedAiWords = if (passage.wordTokens.isEmpty()) {
+                val cachedAiWords = if (passage.wordTokens.isEmpty() || preferredWordLang == "hi") {
                     explanationResolver.getCachedAiWordMeanings(passage.passageUrn, expLang)
                 } else {
                     emptyList()
                 }
                 val (resolvedWords, wordSource) = when {
+                    preferredWordLang == "hi" -> {
+                        val hindiOfflineWords = OfflineWordMeaningResolver.extractForPassage(
+                            passage = passage,
+                            scripture = meta.scripture,
+                            targetLanguageCode = "hi",
+                        )
+                        when {
+                            hindiOfflineWords.isNotEmpty() -> hindiOfflineWords to WordMeaningSource.OFFLINE_LEXICON
+                            cachedAiWords.isNotEmpty() -> cachedAiWords to WordMeaningSource.AI_CACHED
+                            passage.wordTokens.isNotEmpty() -> passage.wordTokens to WordMeaningSource.BUNDLED
+                            else -> emptyList<WordMeaningToken>() to WordMeaningSource.NONE
+                        }
+                    }
                     passage.wordTokens.isNotEmpty() ->
                         passage.wordTokens to WordMeaningSource.BUNDLED
                     cachedAiWords.isNotEmpty() ->
                         cachedAiWords to WordMeaningSource.AI_CACHED
                     else -> {
-                        val offlineWords = OfflineWordMeaningResolver.extractForPassage(passage, meta.scripture)
+                        val offlineWords = OfflineWordMeaningResolver.extractForPassage(
+                            passage = passage,
+                            scripture = meta.scripture,
+                            targetLanguageCode = preferredWordLang,
+                        )
                         if (offlineWords.isNotEmpty()) {
                             offlineWords to WordMeaningSource.OFFLINE_LEXICON
                         } else {
@@ -210,7 +228,7 @@ class ReaderViewModel @Inject constructor(
                     resolved = resolved,
                     hasOfflinePrimaryTranslation = hasOfflinePrimaryTranslation,
                     cachedPrimaryTranslation = cachedTr,
-                    hasBundledOrCachedWordMeanings = passage.wordTokens.isNotEmpty() || cachedAiWords.isNotEmpty(),
+                    hasBundledOrCachedWordMeanings = passage.wordTokens.isNotEmpty() || cachedAiWords.isNotEmpty() || (preferredWordLang == "hi" && resolvedWords.isNotEmpty()),
                     force = false,
                 )
             }

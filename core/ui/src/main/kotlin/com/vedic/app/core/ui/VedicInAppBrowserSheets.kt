@@ -35,18 +35,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
@@ -80,16 +85,81 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 
 /**
- * Firefox-style inline Search Engine Dropdown chip usable on both the Browser Home Screen
- * search bar and the editable top Omnibox.
+ * Distinctive icon emblem for built-in and custom search engines.
+ */
+@Composable
+internal fun BrowserSearchEngineGlyph(
+    engine: BrowserSearchEngine,
+    isIncognito: Boolean = false,
+    size: Dp = 20.dp,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val visual = when (engine.id) {
+        "duckduckgo" -> EngineVisualStyle(Color(0xFFDE5833), Color.White, vector = Icons.Outlined.Explore)
+        "google" -> EngineVisualStyle(Color(0xFF1A73E8), Color.White, label = "G")
+        "google_ai" -> EngineVisualStyle(cs.primary, cs.onPrimary, vector = Icons.Outlined.AutoAwesome)
+        "startpage" -> EngineVisualStyle(Color(0xFF4F5BD5), Color.White, vector = Icons.Outlined.Shield)
+        "brave" -> EngineVisualStyle(Color(0xFFFB542B), Color.White, vector = Icons.Outlined.Security)
+        "wikipedia" -> EngineVisualStyle(
+            bgColor = if (isIncognito) Color(0xFF3E3852) else cs.surfaceContainerHighest,
+            fgColor = if (isIncognito) Color(0xFFF3EFF7) else cs.onSurface,
+            label = "W",
+        )
+        "qwant" -> EngineVisualStyle(Color(0xFF5C97FF), Color.White, vector = Icons.Outlined.TravelExplore)
+        else -> EngineVisualStyle(cs.secondaryContainer, cs.onSecondaryContainer, label = engine.name.firstOrNull()?.uppercase())
+    }
+
+    Surface(
+        modifier = modifier.size(size),
+        shape = CircleShape,
+        color = visual.bgColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            val iconVector = visual.vector
+            if (iconVector != null) {
+                Icon(
+                    imageVector = iconVector,
+                    contentDescription = null,
+                    tint = visual.fgColor,
+                    modifier = Modifier.size(size * 0.62f),
+                )
+            } else {
+                Text(
+                    text = visual.label ?: "?",
+                    fontSize = (size.value * 0.52f).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = visual.fgColor,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private data class EngineVisualStyle(
+    val bgColor: Color,
+    val fgColor: Color,
+    val label: String? = null,
+    val vector: androidx.compose.ui.graphics.vector.ImageVector? = null,
+)
+
+/**
+ * Compact Firefox-style inline Search Engine Dropdown chip:
+ * - Collapsed pill shows ONLY the search engine icon (+ subtle dropdown arrow), no verbose engine name
+ * - Expanded menu shows BOTH each engine's distinctive icon and full engine name
  */
 @Composable
 internal fun BrowserSearchEngineDropdownChip(
@@ -108,26 +178,19 @@ internal fun BrowserSearchEngineDropdownChip(
             onClick = { expanded = true },
             shape = RoundedCornerShape(16.dp),
             color = if (isIncognito) Color(0xFF2D273B) else cs.primaryContainer.copy(alpha = 0.72f),
-            modifier = Modifier.testTag("browser_search_engine_dropdown"),
+            modifier = Modifier
+                .semantics { contentDescription = "Search engine: ${activeEngine.name}" }
+                .testTag("browser_search_engine_dropdown"),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Icon(
-                    imageVector = if (isIncognito) Icons.Outlined.VisibilityOff else Icons.Outlined.Search,
-                    contentDescription = null,
-                    tint = if (isIncognito) Color(0xFFD0BCFF) else cs.primary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = activeEngine.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isIncognito) Color(0xFFF3EFF7) else cs.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                BrowserSearchEngineGlyph(
+                    engine = activeEngine,
+                    isIncognito = isIncognito,
+                    size = 18.dp,
                 )
                 Icon(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
@@ -145,14 +208,30 @@ internal fun BrowserSearchEngineDropdownChip(
             allEngines.forEach { engine ->
                 val isSelected = engine.id == activeEngine.id
                 DropdownMenuItem(
-                    text = { Text(engine.name) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (isSelected) Icons.Filled.Check else Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = if (isSelected) cs.primary else cs.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                    text = {
+                        Text(
+                            text = engine.name,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         )
+                    },
+                    leadingIcon = {
+                        BrowserSearchEngineGlyph(
+                            engine = engine,
+                            isIncognito = isIncognito,
+                            size = 20.dp,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Selected",
+                                tint = cs.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        null
                     },
                     onClick = {
                         expanded = false

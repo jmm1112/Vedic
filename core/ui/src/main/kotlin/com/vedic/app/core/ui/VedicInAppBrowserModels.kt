@@ -8,8 +8,10 @@ import android.os.Build
 import android.os.Message
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -65,6 +67,12 @@ val VEDIC_BUILTIN_SEARCH_ENGINES: List<BrowserSearchEngine> = listOf(
         name = "Google",
         searchUrlTemplate = "https://www.google.com/search?q=%s",
         homeUrl = "https://www.google.com",
+    ),
+    BrowserSearchEngine(
+        id = "google_ai",
+        name = "Google AI Mode",
+        searchUrlTemplate = "https://www.google.com/search?udm=50&aep=11&q=%s",
+        homeUrl = "https://www.google.com/search?udm=50&aep=11",
     ),
     BrowserSearchEngine(
         id = "startpage",
@@ -467,11 +475,13 @@ internal fun applyWebViewDesktopMode(
     defaultUserAgent: String,
     reloadIfLoaded: Boolean = true,
 ) {
-    webView.settings.userAgentString = if (desktopMode) DESKTOP_USER_AGENT else defaultUserAgent
-    webView.settings.useWideViewPort = true
-    webView.settings.loadWithOverviewMode = true
-    if (reloadIfLoaded && !webView.url.isNullOrBlank()) {
-        webView.reload()
+    runCatching {
+        webView.settings.userAgentString = if (desktopMode) DESKTOP_USER_AGENT else defaultUserAgent.ifBlank { null }
+        webView.settings.useWideViewPort = true
+        webView.settings.loadWithOverviewMode = true
+        if (reloadIfLoaded && !webView.url.isNullOrBlank()) {
+            webView.reload()
+        }
     }
 }
 
@@ -501,6 +511,46 @@ internal fun scrubIncognitoSessionData(webViews: Collection<WebView>) {
     }
 }
 
+internal fun createConfiguredBrowserWebViewOrNull(
+    context: Context,
+    tabId: String,
+    initialUrl: String,
+    isIncognito: Boolean,
+    initialDesktopMode: Boolean,
+    initialTextZoom: Int,
+    backgroundColorArgb: Int,
+    shouldForceDark: (url: String) -> Boolean,
+    isAmoledNow: () -> Boolean,
+    currentShieldConfig: () -> VedicShieldConfig = { VedicShieldConfig() },
+    onShieldBlocked: (VedicShieldBlockKind, String) -> Unit = { _, _ -> },
+    onTabStateChange: (tabId: String, (BrowserTabState) -> BrowserTabState) -> Unit,
+    onRecordHistory: (title: String, url: String) -> Unit,
+    onOpenUrlInNewTab: (url: String, incognito: Boolean) -> Unit,
+    onStartDownload: (url: String, userAgent: String, contentDisposition: String, mimeType: String, contentLength: Long) -> Unit,
+    onFindMatchesChanged: (tabId: String, activeOrdinal: Int, totalMatches: Int) -> Unit,
+    onWebRendererCrashed: (tabId: String) -> Unit = {},
+): WebView? = runCatching {
+    createConfiguredBrowserWebView(
+        context = context,
+        tabId = tabId,
+        initialUrl = initialUrl,
+        isIncognito = isIncognito,
+        initialDesktopMode = initialDesktopMode,
+        initialTextZoom = initialTextZoom,
+        backgroundColorArgb = backgroundColorArgb,
+        shouldForceDark = shouldForceDark,
+        isAmoledNow = isAmoledNow,
+        currentShieldConfig = currentShieldConfig,
+        onShieldBlocked = onShieldBlocked,
+        onTabStateChange = onTabStateChange,
+        onRecordHistory = onRecordHistory,
+        onOpenUrlInNewTab = onOpenUrlInNewTab,
+        onStartDownload = onStartDownload,
+        onFindMatchesChanged = onFindMatchesChanged,
+        onWebRendererCrashed = onWebRendererCrashed,
+    )
+}.getOrNull()
+
 @SuppressLint("SetJavaScriptEnabled")
 internal fun createConfiguredBrowserWebView(
     context: Context,
@@ -510,26 +560,24 @@ internal fun createConfiguredBrowserWebView(
     initialDesktopMode: Boolean,
     initialTextZoom: Int,
     backgroundColorArgb: Int,
-    shouldForceDark: () -> Boolean,
+    shouldForceDark: (url: String) -> Boolean,
     isAmoledNow: () -> Boolean,
+    currentShieldConfig: () -> VedicShieldConfig = { VedicShieldConfig() },
+    onShieldBlocked: (VedicShieldBlockKind, String) -> Unit = { _, _ -> },
     onTabStateChange: (tabId: String, (BrowserTabState) -> BrowserTabState) -> Unit,
     onRecordHistory: (title: String, url: String) -> Unit,
     onOpenUrlInNewTab: (url: String, incognito: Boolean) -> Unit,
     onStartDownload: (url: String, userAgent: String, contentDisposition: String, mimeType: String, contentLength: Long) -> Unit,
     onFindMatchesChanged: (tabId: String, activeOrdinal: Int, totalMatches: Int) -> Unit,
+    onWebRendererCrashed: (tabId: String) -> Unit = {},
 ): WebView {
-    val defaultUa = WebSettings.getDefaultUserAgent(context)
+    val defaultUa = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrDefault("")
     return WebView(context).apply {
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         )
         setBackgroundColor(backgroundColorArgb)
-        if (isIncognito) {
-            runCatching {
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-            }
-        }
         settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -548,14 +596,24 @@ internal fun createConfiguredBrowserWebView(
                 saveFormData = false
             }
             textZoom = initialTextZoom.coerceIn(70, 180)
-            userAgentString = if (initialDesktopMode) DESKTOP_USER_AGENT else defaultUa
+            if (initialDesktopMode) {
+                userAgentString = DESKTOP_USER_AGENT
+            } else if (defaultUa.isNotBlank()) {
+                userAgentString = defaultUa
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 safeBrowsingEnabled = true
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                isAlgorithmicDarkeningAllowed = shouldForceDark()
+                isAlgorithmicDarkeningAllowed = shouldForceDark(initialUrl)
             }
         }
+        VedicShieldEngine.applyWebViewPrivacySettings(
+            webView = this,
+            pageUrl = initialUrl,
+            config = currentShieldConfig(),
+            isIncognito = isIncognito,
+        )
         setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
             onFindMatchesChanged(tabId, activeMatchOrdinal, numberOfMatches)
         }
@@ -573,11 +631,56 @@ internal fun createConfiguredBrowserWebView(
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val target = request?.url?.toString().orEmpty()
-                return !isAllowedWebScheme(target)
+                if (!isAllowedWebScheme(target)) return true
+                if (request?.isForMainFrame == true) {
+                    val shieldCfg = currentShieldConfig()
+                    val host = VedicShieldEngine.normalizeHost(target)
+                    if (shieldCfg.malwareProtection &&
+                        VedicShieldEngine.isMaliciousDomain(host) &&
+                        !shieldCfg.isTemporarilyPaused(host) &&
+                        !shieldCfg.isSiteAllowlisted(host)
+                    ) {
+                        onShieldBlocked(VedicShieldBlockKind.MALWARE, target)
+                        val warnHtml = VedicShieldEngine.buildMalwareWarningHtml(target, host)
+                        view?.post { view.loadDataWithBaseURL("about:blank", warnHtml, "text/html", "UTF-8", target) }
+                        return true
+                    }
+                    val (cleaned, upgradeKind) = VedicShieldEngine.cleanNavigationUrl(target, shieldCfg)
+                    if (upgradeKind != null) {
+                        onShieldBlocked(upgradeKind, cleaned)
+                    }
+                    if (cleaned != target) {
+                        view?.post { view.loadUrl(cleaned) }
+                        return true
+                    }
+                }
+                return false
+            }
+
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                val reqUrl = request?.url?.toString().orEmpty()
+                if (reqUrl.isEmpty()) return null
+                val shieldCfg = currentShieldConfig()
+                val docUrl = view?.let { wv -> runCatching { wv.url }.getOrNull() }
+                val resType = VedicShieldEngine.inferResourceType(request, reqUrl)
+                val blockKind = VedicShieldEngine.evaluateSubresource(
+                    url = reqUrl,
+                    docUrl = docUrl,
+                    resourceType = resType,
+                    isMainFrame = request?.isForMainFrame == true,
+                    config = shieldCfg,
+                ) ?: return null
+                onShieldBlocked(blockKind, docUrl ?: reqUrl)
+                return VedicShieldEngine.createSyntheticBlockedResponse(reqUrl, resType)
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 val safeUrl = url?.takeIf { isAllowedWebScheme(it) }
+                val shieldCfg = currentShieldConfig()
+                if (view != null) {
+                    VedicShieldEngine.applyWebViewPrivacySettings(view, safeUrl, shieldCfg, isIncognito)
+                    view.evaluateJavascript(VedicShieldEngine.buildEarlyShieldScript(shieldCfg, safeUrl), null)
+                }
                 onTabStateChange(tabId) { current ->
                     current.copy(
                         url = safeUrl ?: current.url,
@@ -590,8 +693,12 @@ internal fun createConfiguredBrowserWebView(
             }
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
-                if (view != null && shouldForceDark()) {
-                    view.evaluateJavascript(buildForceDarkInjectionScript(isAmoled = isAmoledNow()), null)
+                if (view != null) {
+                    val shieldCfg = currentShieldConfig()
+                    view.evaluateJavascript(VedicShieldEngine.buildEarlyShieldScript(shieldCfg, url), null)
+                    if (shouldForceDark(url.orEmpty())) {
+                        view.evaluateJavascript(buildForceDarkInjectionScript(isAmoled = isAmoledNow()), null)
+                    }
                 }
             }
 
@@ -614,7 +721,9 @@ internal fun createConfiguredBrowserWebView(
                     onRecordHistory(resolvedTitle ?: extractBrowserHost(safeUrl), safeUrl)
                 }
                 if (view != null) {
-                    val script = if (shouldForceDark()) {
+                    val shieldCfg = currentShieldConfig()
+                    view.evaluateJavascript(VedicShieldEngine.buildEarlyShieldScript(shieldCfg, safeUrl), null)
+                    val script = if (shouldForceDark(safeUrl.orEmpty())) {
                         buildForceDarkInjectionScript(isAmoled = isAmoledNow())
                     } else {
                         buildRemoveForceDarkScript()
@@ -632,6 +741,11 @@ internal fun createConfiguredBrowserWebView(
                         canGoForward = view?.canGoForward() == true,
                     )
                 }
+            }
+
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                onWebRendererCrashed(tabId)
+                return true
             }
         }
         webChromeClient = object : WebChromeClient() {
@@ -656,33 +770,45 @@ internal fun createConfiguredBrowserWebView(
                 isUserGesture: Boolean,
                 resultMsg: Message?,
             ): Boolean {
+                val shieldCfg = currentShieldConfig()
+                val parentUrl = view?.url
+                if (!VedicShieldEngine.shouldAllowPopupWindow(parentUrl, isUserGesture, shieldCfg)) {
+                    onShieldBlocked(VedicShieldBlockKind.POPUP, parentUrl.orEmpty())
+                    return false
+                }
                 val hitUrl = view?.hitTestResult?.extra?.takeIf { isAllowedWebScheme(it) }
                 if (hitUrl != null) {
                     onOpenUrlInNewTab(hitUrl, isIncognito)
                     return false
                 }
                 val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                val probe = WebView(context).apply {
-                    settings.allowFileAccess = false
-                    settings.allowContentAccess = false
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
-                            val target = request?.url?.toString().orEmpty()
-                            if (isAllowedWebScheme(target)) {
-                                onOpenUrlInNewTab(target, isIncognito)
+                val probe = runCatching {
+                    WebView(context).apply {
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
+                                val target = request?.url?.toString().orEmpty()
+                                if (isAllowedWebScheme(target)) {
+                                    onOpenUrlInNewTab(target, isIncognito)
+                                }
+                                v?.destroy()
+                                return true
                             }
-                            v?.destroy()
-                            return true
                         }
                     }
-                }
+                }.getOrNull() ?: return false
                 transport.webView = probe
                 resultMsg.sendToTarget()
                 return true
             }
         }
         if (initialUrl.isNotBlank() && isAllowedWebScheme(initialUrl)) {
-            loadUrl(initialUrl)
+            val (cleanedInitial, upgradeKind) = VedicShieldEngine.cleanNavigationUrl(initialUrl, currentShieldConfig())
+            if (upgradeKind != null) {
+                onShieldBlocked(upgradeKind, cleanedInitial)
+            }
+            loadUrl(cleanedInitial)
         }
     }
 }

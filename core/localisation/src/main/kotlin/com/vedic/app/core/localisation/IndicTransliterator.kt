@@ -94,6 +94,49 @@ object IndicTransliterator {
         }
     }
 
+    /**
+     * Converts Odia script (`U+0B00..U+0B7F`, e.g. Odia Bhagabata) cleanly to Devanagari
+     * or any of the 11 supported target scripts. Preserves native text when [target] is [ScriptOption.ODIA].
+     */
+    fun transliterateFromOdia(raw: String, target: ScriptOption): String {
+        val text = canonicalNfc(raw)
+        if (text.isEmpty() || target == ScriptOption.ODIA) return text
+        val deva = odiaToDevanagari(text)
+        return if (target == ScriptOption.DEVANAGARI) {
+            deva
+        } else {
+            transliterateFromDevanagari(deva, target)
+        }
+    }
+
+    private fun odiaToDevanagari(text: String): String {
+        val normalizedOm = text.replace("ଓଁ", "ॐ")
+        val sb = StringBuilder(normalizedOm.length)
+        for (ch in normalizedOm) {
+            when (ch) {
+                in '\u0B01'..'\u0B03',
+                in '\u0B05'..'\u0B0C',
+                in '\u0B0F'..'\u0B10',
+                in '\u0B13'..'\u0B28',
+                in '\u0B2A'..'\u0B30',
+                in '\u0B32'..'\u0B33',
+                in '\u0B35'..'\u0B39',
+                in '\u0B3C'..'\u0B44',
+                in '\u0B47'..'\u0B48',
+                in '\u0B4B'..'\u0B4D',
+                in '\u0B66'..'\u0B6F',
+                -> sb.append((ch.code - 0x0200).toChar())
+                '\u0B5F' -> sb.append('य')
+                '\u0B5C' -> sb.append('\u095C')
+                '\u0B5D' -> sb.append('\u095D')
+                '\u0B71' -> sb.append('व')
+                '\u0B56', '\u0B57' -> Unit
+                else -> sb.append(ch)
+            }
+        }
+        return canonicalNfc(sb.toString())
+    }
+
     private fun toRoman(text: String, isoMode: Boolean): String {
         val vowels = if (isoMode) independentVowelsIso else independentVowelsIast
         val matras = if (isoMode) matrasIso else matrasIast

@@ -208,11 +208,14 @@ fun VedicAppShell(
     val openGlobalSearch: () -> Unit = { navigator.navigateTo(SearchRoute()) }
     val openSettingsDashboard: () -> Unit = { navigator.navigateTo(SettingsRoute) }
 
+    val isBrowserTab = navigator.currentTab == VedicTopLevelRoute.Browser
     val needsChromeBackdrop = showTopLevelChrome &&
+        !isBrowserTab &&
         !isRobolectricHost &&
         effectiveStyle == DesignStyle.LIQUID_GLASS &&
         capabilities.supportsLiquidGlass
     val needsChromeHaze = showTopLevelChrome &&
+        !isBrowserTab &&
         !isRobolectricHost &&
         effectiveStyle == DesignStyle.FROSTED_GLASS &&
         capabilities.supportsFrostedGlass

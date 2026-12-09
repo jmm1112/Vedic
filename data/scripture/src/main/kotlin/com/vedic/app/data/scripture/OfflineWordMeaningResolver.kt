@@ -35,19 +35,33 @@ object OfflineWordMeaningResolver {
     fun extractForPassage(
         passage: PassageStudyModel,
         scripture: ScriptureDetailModel? = null,
+        targetLanguageCode: String = "en",
     ): List<WordMeaningToken> {
-        if (passage.wordTokens.isNotEmpty()) return passage.wordTokens
+        val isHindi = targetLanguageCode.equals("hi", ignoreCase = true)
+        if (!isHindi && passage.wordTokens.isNotEmpty()) return passage.wordTokens
+        if (isHindi) {
+            val hindiTokens = extractFromText(
+                originalText = passage.originalText,
+                scriptCode = scripture?.primaryScriptCode ?: passage.displayScriptCode,
+                targetLanguageCode = "hi",
+            )
+            if (hindiTokens.isNotEmpty()) return hindiTokens
+            if (passage.wordTokens.isNotEmpty()) return passage.wordTokens
+        }
         return extractFromText(
             originalText = passage.originalText,
             scriptCode = scripture?.primaryScriptCode ?: passage.displayScriptCode,
+            targetLanguageCode = targetLanguageCode,
         )
     }
 
     fun extractFromText(
         originalText: String,
         scriptCode: String = "Deva",
+        targetLanguageCode: String = "en",
     ): List<WordMeaningToken> {
         if (originalText.isBlank()) return emptyList()
+        val isHindi = targetLanguageCode.equals("hi", ignoreCase = true)
 
         val cleanedLines = originalText
             .lineSequence()
@@ -67,16 +81,17 @@ object OfflineWordMeaningResolver {
         val hasDevanagari = cleanedLines.any { it in '\u0904'..'\u0950' }
 
         return when {
-            hasOdia && !hasDevanagari -> extractIndicTokens(cleanedLines, isOdia = true)
-            hasDevanagari -> extractIndicTokens(cleanedLines, isOdia = false)
-            scriptCode.equals("Orya", ignoreCase = true) -> extractIndicTokens(cleanedLines, isOdia = true)
-            else -> extractEnglishVedicTokens(cleanedLines)
+            hasOdia && !hasDevanagari -> extractIndicTokens(cleanedLines, isOdia = true, isHindi = isHindi)
+            hasDevanagari -> extractIndicTokens(cleanedLines, isOdia = false, isHindi = isHindi)
+            scriptCode.equals("Orya", ignoreCase = true) -> extractIndicTokens(cleanedLines, isOdia = true, isHindi = isHindi)
+            else -> extractEnglishVedicTokens(cleanedLines, isHindi = isHindi)
         }
     }
 
     private fun extractIndicTokens(
         text: String,
         isOdia: Boolean,
+        isHindi: Boolean,
     ): List<WordMeaningToken> {
         val rawWords = text
             .split(PUNCTUATION_SPLIT_REGEX)
@@ -99,12 +114,16 @@ object OfflineWordMeaningResolver {
             val normalizedKey = normalizeDeva(devaWord)
             if (normalizedKey.isEmpty() || !seenKeys.add(normalizedKey)) continue
 
-            val meaning = lookupDevanagariWord(devaWord, allowBaVaFallback = isOdia) ?: continue
+            val meaning = lookupDevanagariWord(
+                word = devaWord,
+                allowBaVaFallback = isOdia,
+                isHindi = isHindi,
+            ) ?: continue
             val iast = IndicTransliterator.transliterateFromDevanagari(devaWord, ScriptOption.IAST)
                 .trim()
                 .ifBlank { cleanDisplayOriginal }
 
-            val termLabel = if (isOdia) {
+            val termLabel = if (isOdia || isHindi) {
                 "$cleanDisplayOriginal ($iast)"
             } else {
                 iast
@@ -119,7 +138,10 @@ object OfflineWordMeaningResolver {
         return results
     }
 
-    private fun extractEnglishVedicTokens(text: String): List<WordMeaningToken> {
+    private fun extractEnglishVedicTokens(
+        text: String,
+        isHindi: Boolean,
+    ): List<WordMeaningToken> {
         val words = text
             .split(Regex("[^A-Za-zĀāĪīŪūṚṛṜṝḶḷṂṃḤḥṄṅÑñṬṭḌḍṆṇŚśṢṣ'-]+"))
             .asSequence()
@@ -128,13 +150,14 @@ object OfflineWordMeaningResolver {
 
         val seen = LinkedHashSet<String>()
         val results = mutableListOf<WordMeaningToken>()
+        val lex = if (isHindi) ENGLISH_VEDIC_LEXICON_HI else ENGLISH_VEDIC_LEXICON
 
         for (word in words) {
             if (results.size >= MAX_TOKENS_PER_PASSAGE) break
             val lower = word.lowercase()
             val base = lower.removeSuffix("'s").removeSuffix("s")
-            val meaning = ENGLISH_VEDIC_LEXICON[lower] ?: ENGLISH_VEDIC_LEXICON[base] ?: continue
-            val dedupKey = ENGLISH_VEDIC_LEXICON[lower]?.let { lower } ?: base
+            val meaning = lex[lower] ?: lex[base] ?: continue
+            val dedupKey = lex[lower]?.let { lower } ?: base
             if (!seen.add(dedupKey)) continue
             results += WordMeaningToken(
                 index = results.size,
@@ -148,23 +171,24 @@ object OfflineWordMeaningResolver {
     internal fun lookupDevanagariWord(
         word: String,
         allowBaVaFallback: Boolean = false,
+        isHindi: Boolean = false,
     ): String? {
         val normalized = normalizeDeva(word)
         if (normalized.isEmpty()) return null
 
-        lookupNormalizedDeva(normalized)?.let { return it }
+        lookupNormalizedDeva(normalized, isHindi)?.let { return it }
 
         // In Odia (and eastern Indic scripts), Sanskrit 'व' (va) is written as 'ब' (ba).
         if (allowBaVaFallback && 'ब' in normalized) {
             val vaVariant = normalized.replace('ब', 'व')
-            lookupNormalizedDeva(vaVariant)?.let { return it }
+            lookupNormalizedDeva(vaVariant, isHindi)?.let { return it }
         }
         return null
     }
 
-    private fun lookupNormalizedDeva(normalized: String): String? {
+    private fun lookupNormalizedDeva(normalized: String, isHindi: Boolean): String? {
         // 1. Direct exact dictionary lookup
-        EXACT_LEXICON[normalized]?.let { return it }
+        exactMeaning(normalized, isHindi)?.let { return it }
 
         // 2. Avagraha split (e.g. प्रणतोऽस्म्यहम् -> प्रणतः + अस्मि + अहम्, कथ्यतेऽष्टमः -> कथ्यते + अष्टमः)
         if ('ऽ' in normalized) {
@@ -172,7 +196,7 @@ object OfflineWordMeaningResolver {
             if (parts.size >= 2) {
                 val resolved = parts.mapIndexedNotNull { idx, part ->
                     val candidate = if (idx > 0) "अ$part" else part
-                    lookupSingleStem(candidate) ?: lookupSingleStem(part) ?: decomposeCompound(candidate)
+                    lookupSingleStem(candidate, isHindi) ?: lookupSingleStem(part, isHindi) ?: decomposeCompound(candidate, isHindi)
                 }
                 if (resolved.isNotEmpty()) {
                     return resolved.distinct().joinToString(" + ")
@@ -181,18 +205,24 @@ object OfflineWordMeaningResolver {
         }
 
         // 3. Inflected stem lookup
-        lookupSingleStem(normalized)?.let { return it }
+        lookupSingleStem(normalized, isHindi)?.let { return it }
 
         // 4. Compound (samasa / sandhi) decomposition
         if (normalized.length >= 4) {
-            decomposeCompound(normalized)?.let { return it }
+            decomposeCompound(normalized, isHindi)?.let { return it }
         }
 
         return null
     }
 
-    private fun lookupSingleStem(word: String): String? {
-        EXACT_LEXICON[word]?.let { return it }
+    private fun exactMeaning(key: String, isHindi: Boolean): String? =
+        if (isHindi) DEVA_LEXICON_HI[key] ?: EXACT_LEXICON[key] else EXACT_LEXICON[key]
+
+    private fun stemMeaning(key: String, isHindi: Boolean): String? =
+        if (isHindi) DEVA_LEXICON_HI[key] ?: STEM_LEXICON[key] else STEM_LEXICON[key]
+
+    private fun lookupSingleStem(word: String, isHindi: Boolean): String? {
+        exactMeaning(word, isHindi)?.let { return it }
 
         // Handle anusvara / final nasal / visarga normalization
         val strippedEnding = word
@@ -203,23 +233,23 @@ object OfflineWordMeaningResolver {
             .removeSuffix("त्")
             .removeSuffix("द्")
         if (strippedEnding.length >= 2) {
-            EXACT_LEXICON[strippedEnding]?.let { return it }
-            STEM_LEXICON[strippedEnding]?.let { return it }
+            exactMeaning(strippedEnding, isHindi)?.let { return it }
+            stemMeaning(strippedEnding, isHindi)?.let { return it }
         }
-        STEM_LEXICON[word]?.let { return it }
+        stemMeaning(word, isHindi)?.let { return it }
 
         // Common Sanskrit, Awadhi, and Odia inflectional suffixes
         for (suffix in INFLECTION_SUFFIXES) {
             if (word.length > suffix.length + 1 && word.endsWith(suffix)) {
                 val stem = word.dropLast(suffix.length)
-                EXACT_LEXICON[stem]?.let { return it }
-                STEM_LEXICON[stem]?.let { return it }
+                exactMeaning(stem, isHindi)?.let { return it }
+                stemMeaning(stem, isHindi)?.let { return it }
                 // Try restoring final vowel 'आ' or 'इ' or 'ई' for feminine/i-stem nouns
                 if (stem.length >= 2) {
-                    STEM_LEXICON["${stem}ा"]?.let { return it }
-                    STEM_LEXICON["${stem}ि"]?.let { return it }
-                    STEM_LEXICON["${stem}ी"]?.let { return it }
-                    STEM_LEXICON["${stem}ु"]?.let { return it }
+                    stemMeaning("${stem}ा", isHindi)?.let { return it }
+                    stemMeaning("${stem}ि", isHindi)?.let { return it }
+                    stemMeaning("${stem}ी", isHindi)?.let { return it }
+                    stemMeaning("${stem}ु", isHindi)?.let { return it }
                 }
             }
         }
@@ -231,7 +261,7 @@ object OfflineWordMeaningResolver {
      * dictionary stems in left-to-right order, restoring savarna-dirgha and guna
      * sandhi vowels (`ा` -> `अ/आ`, `ो` -> `उ/ऊ`, `े`/`ी` -> `इ/ई`).
      */
-    private fun decomposeCompound(word: String): String? {
+    private fun decomposeCompound(word: String, isHindi: Boolean): String? {
         val parts = mutableListOf<Pair<String, String>>()
         var pos = 0
         var matchedChars = 0
@@ -249,7 +279,7 @@ object OfflineWordMeaningResolver {
                 for (len in maxLen downTo 2) {
                     val rawSub = word.substring(pos, pos + len)
                     val candidate = if (prefix.isEmpty()) rawSub else prefix + rawSub
-                    val hit = matchCompoundSegment(candidate)
+                    val hit = matchCompoundSegment(candidate, isHindi)
                     if (hit != null) {
                         bestMatchLen = len
                         bestStem = hit.first
@@ -301,23 +331,27 @@ object OfflineWordMeaningResolver {
         } else {
             parts.joinToString(" + ") { (stem, meaning) ->
                 val shortMeaning = meaning.substringBefore(';').substringBefore(',').trim()
-                val stemIast = IndicTransliterator.transliterateFromDevanagari(stem, ScriptOption.IAST)
-                "$shortMeaning ($stemIast)"
+                if (isHindi) {
+                    if (shortMeaning.startsWith(stem)) shortMeaning else "$shortMeaning ($stem)"
+                } else {
+                    val stemIast = IndicTransliterator.transliterateFromDevanagari(stem, ScriptOption.IAST)
+                    "$shortMeaning ($stemIast)"
+                }
             }
         }
     }
 
-    private fun matchCompoundSegment(sub: String): Pair<String, String>? {
-        STEM_LEXICON[sub]?.let { return sub to it }
-        EXACT_LEXICON[sub]?.let { return sub to it }
+    private fun matchCompoundSegment(sub: String, isHindi: Boolean): Pair<String, String>? {
+        stemMeaning(sub, isHindi)?.let { return sub to it }
+        exactMeaning(sub, isHindi)?.let { return sub to it }
 
         if (sub.length >= 3) {
             val last = sub.last()
             val base = sub.dropLast(1)
             when (last) {
                 'ा', 'ो', 'े', 'ी' -> {
-                    STEM_LEXICON[base]?.let { return base to it }
-                    EXACT_LEXICON[base]?.let { return base to it }
+                    stemMeaning(base, isHindi)?.let { return base to it }
+                    exactMeaning(base, isHindi)?.let { return base to it }
                 }
             }
         }

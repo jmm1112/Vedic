@@ -12,6 +12,7 @@
      - **Classical Sanskrit Commentaries**: Adi Shankaracharya, Anandagiri, Ramanujacharya, Venkatanatha (Vedanta Desika), Madhvacharya, Jayatirtha, Sridhara Swami, Madhusudana Saraswati, Neelakantha, Dhanpati, Vallabhacharya, Purushottamji, Abhinavagupta (pre-19th-century classical works in public domain)
      - **Shri Purohit Swami English Translation** (published 1935; author d. 1941 -> public domain)
      - **Swami Sivananda English Translation & Commentary** (author d. July 1963 -> >60 years post-mortem under Indian law; verify global territory status before commercial store release)
+     - **Deepak Rakshit Hindi Bhagavad Gita Translation** (`deepakrakshit/bhagavad-gita-dataset`, **`MIT` License** — aligned cleanly across all 701 Gita verses without using held-out Gita Press / Chinmaya texts)
      - **Ralph T. H. Griffith Samaveda English Translation** (1895 -> public domain)
    - **Held Out / Require Publisher Clearance Before Bundling:**
      - Modern institutional translations/commentaries such as *Swami Ramsukhdas* (d. 2005, Gita Press), *Swami Chinmayananda* (d. 1993, Central Chinmaya Mission Trust), *Swami Tejomayananda* (living), *Swami Gambirananda* (pub. 1984 / d. 1988, Advaita Ashrama), *Swami Adidevananda* (Ramakrishna Math), *Dr. S. Sankaranarayan*, *Sri Harikrishnadas Goenka* (Gita Press). These are **excluded from automatic redistribution** unless explicit license grants are recorded.

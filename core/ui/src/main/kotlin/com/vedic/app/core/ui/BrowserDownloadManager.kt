@@ -161,18 +161,30 @@ internal class BrowserDownloadController(
     private val scope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences("vedic_browser_downloads", Context.MODE_PRIVATE)
-    private val downloadsDir = File(appContext.filesDir, "browser_downloads").apply { mkdirs() }
+    private val prefs by lazy {
+        appContext.getSharedPreferences("vedic_browser_downloads", Context.MODE_PRIVATE)
+    }
+    private val downloadsDir by lazy {
+        File(appContext.filesDir, "browser_downloads").apply { mkdirs() }
+    }
     private val activeJobs = mutableMapOf<String, Job>()
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(25, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
-        .build()
+    private val client by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
-    val items = mutableStateListOf<BrowserDownloadItem>().apply {
-        addAll(loadPersistedItems())
+    val items = mutableStateListOf<BrowserDownloadItem>()
+
+    suspend fun initializeFromDisk() {
+        if (items.isNotEmpty()) return
+        val loaded = withContext(Dispatchers.IO) { loadPersistedItems() }
+        if (items.isEmpty() && loaded.isNotEmpty()) {
+            items.addAll(loaded)
+        }
     }
 
     fun startDownload(

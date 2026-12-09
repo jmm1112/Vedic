@@ -931,8 +931,15 @@ fun NotesHomeRouteScreen(
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
+                                                word.meaningHi?.takeIf { it.isNotBlank() }?.let { hi ->
+                                                    Text(
+                                                        text = "हिन्दी: $hi",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.secondary,
+                                                    )
+                                                }
                                                 Text(
-                                                    text = "ଓଡ଼ିଆ: ${word.odiaScript} · Reviews: ${word.repetitions}",
+                                                    text = "ଓଡ଼ିଆ: ${word.odiaScript}${word.meaningOr?.let { " · $it" }.orEmpty()} · Reviews: ${word.repetitions}",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.primary,
                                                 )

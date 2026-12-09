@@ -30,7 +30,7 @@ enum class SettingsCategory(
         title = "Design & Navigation",
         description = "Design engine, modern pill bar & physics",
         group = SettingsGroupSection.PERSONALISATION,
-        keywords = listOf("vedic silk", "aether prism", "himalayan mist", "material 3 expressive", "liquid glass", "frosted glass", "navigation bar", "classic", "modern", "pill", "floating", "scroll", "label", "scrub"),
+        keywords = listOf("vedic silk", "aether prism", "himalayan mist", "material 3 expressive", "liquid glass", "frosted glass", "navigation bar", "classic", "modern", "pill", "floating", "scroll", "label", "scrub", "browser", "research", "incognito"),
     ),
     READING_PREFERENCES(
         title = "Reading Preferences",
@@ -119,6 +119,7 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Modern Navigation Bar", "Use a floating pill-shaped navigation bar with fluid animations.", SettingsCategory.DESIGN_NAVIGATION, listOf("classic", "modern", "pill", "floating", "navigation")),
         SettingsSearchEntry("Hide Navigation Bar on Scroll", "Glides the bottom navigation bar away while scrolling down", SettingsCategory.DESIGN_NAVIGATION, listOf("hide", "scroll", "floating", "classic", "modern")),
         SettingsSearchEntry("Selected Tab Label Beside Icon", "Expand selected pill tab to display icon and label side-by-side", SettingsCategory.DESIGN_NAVIGATION, listOf("label", "beside", "pill")),
+        SettingsSearchEntry("Vedic Research Browser Tab", "Show or hide the Vedic Research Browser tab in the bottom navigation bar", SettingsCategory.DESIGN_NAVIGATION, listOf("browser", "research", "web", "incognito", "tab", "navbar")),
         SettingsSearchEntry("Reading Paper Theme", "Paper White, Warm Parchment, Sepia, Slate, AMOLED Ink", SettingsCategory.READING_PREFERENCES, listOf("paper", "parchment", "sepia", "slate")),
         SettingsSearchEntry("Sanskrit & Translation Font Size", "Global reader text scale & line spacing", SettingsCategory.READING_PREFERENCES, listOf("font", "size", "typography", "spacing", "serif")),
         SettingsSearchEntry("Language & Script Support", "7-way language controls, 11-script preview & offline coverage status", SettingsCategory.LANGUAGE_SCRIPT, ScriptOption.entries.map { it.displayName } + listOf("odia", "hindi", "english", "coverage")),

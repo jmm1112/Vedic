@@ -15,10 +15,10 @@ object PlannedCatalogRegistry {
             category = ScriptureCategory.ITIHASA_EPICS,
             originalTitle = "श्रीमद्भगवद्गीता",
             romanTitle = "Srimad Bhagavad Gita",
-            subtitle = "18 Chapters · 701 Shlokas with English translations & 13 classical commentaries",
-            languageBadge = "SA + EN · Public Domain · Ready Offline Pack",
+            subtitle = "18 Chapters · 701 Shlokas with Hindi & English translations & 13 classical commentaries",
+            languageBadge = "SA + HI + EN · PD / MIT · Ready Offline Pack",
             availability = AvailabilityStatus.BUNDLED,
-            attributionSummary = "Public Domain & cleared classical commentaries",
+            attributionSummary = "Public Domain, MIT Open Hindi & cleared classical commentaries",
         ),
         LibraryRoadmapCatalogItem(
             id = "samaveda-griffith",

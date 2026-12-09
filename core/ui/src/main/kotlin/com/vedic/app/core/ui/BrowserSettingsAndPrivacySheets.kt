@@ -257,8 +257,11 @@ internal fun BrowserSettingsSheet(
     preferences: BrowserPreferences,
     effectiveForceDark: Boolean,
     effectiveAmoledWeb: Boolean,
+    shieldConfig: VedicShieldConfig = VedicShieldConfig(),
+    shieldBlockedTotal: Long = 0L,
     initialFocusCustomEngine: Boolean = false,
     onUpdatePreferences: (BrowserPreferences) -> Unit,
+    onOpenShieldPrivacy: () -> Unit = {},
     onClearAllCacheAndCookies: () -> Unit,
     onOpenBookmarksAndHistory: () -> Unit,
     onDismiss: () -> Unit,
@@ -294,6 +297,51 @@ internal fun BrowserSettingsSheet(
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                     )
+                }
+            }
+
+            // Section 0: Vedic Shield & Privacy Quick Entry
+            BrowserSettingsSectionCard(title = "Vedic Shield & Privacy") {
+                val modeSummary = when (shieldConfig.effectiveGlobalMode()) {
+                    VedicShieldMode.STANDARD -> "Balanced ad & tracker shield active"
+                    VedicShieldMode.AGGRESSIVE -> "Aggressive shield active"
+                    VedicShieldMode.DISABLED -> "Shields turned off globally"
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            onDismiss()
+                            onOpenShieldPrivacy()
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = cs.primary, modifier = Modifier.size(22.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Open Vedic Shield & Privacy",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "$modeSummary · $shieldBlockedTotal blocked",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenShieldPrivacy()
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.testTag("browser_settings_open_shield_button"),
+                    ) {
+                        Text("Configure")
+                    }
                 }
             }
 
@@ -404,6 +452,11 @@ internal fun BrowserSettingsSheet(
                                 onUpdatePreferences(preferences.copy(selectedSearchEngineId = engine.id))
                             },
                         )
+                        BrowserSearchEngineGlyph(
+                            engine = engine,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = engine.name,

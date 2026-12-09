@@ -58,9 +58,13 @@ def test_build_sqlite_from_normalized_gita_and_room_schema(tmp_path: Path) -> No
         ).fetchone()[0]
         assert restricted_tr == 0
 
-        # Verify PD translators ARE present for every verse (701 * 2 = 1402)
+        # Verify PD + MIT translators ARE present for every verse (701 * 2 EN + 701 HI = 2103)
         tr_count = conn.execute("SELECT COUNT(*) FROM translations").fetchone()[0]
-        assert tr_count == 1402
+        assert tr_count == 2103
+        hi_count = conn.execute(
+            "SELECT COUNT(*) FROM translations WHERE language_code = 'hi' AND translator_id = 'deepak-rakshit-mit-hi'"
+        ).fetchone()[0]
+        assert hi_count == 701
 
         # Verify placeholder commentaries were excluded (Shankaracharya started at Ch 2 -> 645 < 701)
         shankara_count = conn.execute(
@@ -88,6 +92,11 @@ def test_build_sqlite_from_normalized_gita_and_room_schema(tmp_path: Path) -> No
             "SELECT v.passage_urn FROM verses v JOIN verses_fts f ON v.rowid = f.rowid WHERE verses_fts MATCH 'inaction'"
         ).fetchall()
         assert ("vedic:bg:2.47",) in fts_english
+
+        fts_hindi = conn.execute(
+            "SELECT v.passage_urn FROM verses v JOIN verses_fts f ON v.rowid = f.rowid WHERE verses_fts MATCH 'अधिकार'"
+        ).fetchall()
+        assert ("vedic:bg:2.47",) in fts_hindi
 
         # Verify room_master_table identity hash matches exported Room schema JSON
         room_schema = json.loads(room_schema_path.read_text(encoding="utf-8"))

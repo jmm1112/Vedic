@@ -64,9 +64,11 @@ import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -75,6 +77,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -168,13 +171,41 @@ fun VedicInAppBrowserScreen(
     val isDarkAppTheme = themeConfig.isDarkEffective(systemDark)
     val isAmoledAppTheme = themeConfig.isAmoledEffective(systemDark)
     val cs = MaterialTheme.colorScheme
-    val defaultUserAgent = remember(context) { WebSettings.getDefaultUserAgent(context) }
+    var defaultUserAgent by remember { mutableStateOf("") }
+    LaunchedEffect(context) {
+        defaultUserAgent = withContext(Dispatchers.IO) {
+            runCatching { WebSettings.getDefaultUserAgent(context) }.getOrDefault("")
+        }
+    }
 
     val persistenceStore = remember(context) { BrowserPersistenceStore(context) }
-    var browserPrefs by remember { mutableStateOf(persistenceStore.loadPreferences()) }
+    val shieldStore = remember(context) { VedicShieldPersistenceStore(context) }
+    var browserPrefs by remember { mutableStateOf(BrowserPreferences()) }
+    var shieldConfig by remember { mutableStateOf(VedicShieldConfig()) }
+    var shieldStats by remember { mutableStateOf(VedicShieldStats()) }
+    val sessionBlockedByHost = remember { mutableStateMapOf<String, Int>() }
+    val latestShieldConfig by rememberUpdatedState(shieldConfig)
+
     fun updateBrowserPrefs(next: BrowserPreferences) {
         browserPrefs = next
-        persistenceStore.savePreferences(next)
+        coroutineScope.launch(Dispatchers.IO) { persistenceStore.savePreferences(next) }
+    }
+
+    fun updateShieldConfig(next: VedicShieldConfig) {
+        shieldConfig = next
+        coroutineScope.launch(Dispatchers.IO) { shieldStore.saveConfig(next) }
+    }
+
+    fun recordShieldBlockedEvent(kind: VedicShieldBlockKind, pageUrl: String) {
+        val host = VedicShieldEngine.normalizeHost(pageUrl)
+        coroutineScope.launch(Dispatchers.Main.immediate) {
+            val nextStats = shieldStats.increment(kind)
+            shieldStats = nextStats
+            if (host.isNotEmpty()) {
+                sessionBlockedByHost[host] = (sessionBlockedByHost[host] ?: 0) + 1
+            }
+            withContext(Dispatchers.IO) { shieldStore.saveStats(nextStats) }
+        }
     }
 
     val effectiveForceDark = browserPrefs.forceDarkWebsites ?: isDarkAppTheme
@@ -231,18 +262,39 @@ fun VedicInAppBrowserScreen(
     var pendingClosedTab by remember { mutableStateOf<PendingClosedBrowserTab?>(null) }
     var undoExpiryJob by remember { mutableStateOf<Job?>(null) }
 
-    // Persisted Bookmarks, Browsing History & Search History
+    // Persisted Bookmarks, Browsing History & Search History (loaded cleanly off Main thread)
     val bookmarks = remember {
         mutableStateListOf<BrowserBookmark>().apply {
-            addAll(persistenceStore.loadUserBookmarks())
             addAll(VEDIC_QUICK_LINKS)
         }
     }
-    val history = remember {
-        mutableStateListOf<BrowserHistoryEntry>().apply { addAll(persistenceStore.loadBrowsingHistory()) }
-    }
-    val searchHistory = remember {
-        mutableStateListOf<BrowserSearchHistoryEntry>().apply { addAll(persistenceStore.loadSearchHistory()) }
+    val history = remember { mutableStateListOf<BrowserHistoryEntry>() }
+    val searchHistory = remember { mutableStateListOf<BrowserSearchHistoryEntry>() }
+    var webViewInitRetryCounter by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(persistenceStore, shieldStore, downloadController) {
+        val loaded = withContext(Dispatchers.IO) {
+            Triple(
+                persistenceStore.loadPreferences(),
+                Triple(
+                    persistenceStore.loadUserBookmarks(),
+                    persistenceStore.loadBrowsingHistory(),
+                    persistenceStore.loadSearchHistory(),
+                ),
+                shieldStore.loadConfig() to shieldStore.loadStats(),
+            )
+        }
+        browserPrefs = loaded.first
+        bookmarks.clear()
+        bookmarks.addAll(loaded.second.first)
+        bookmarks.addAll(VEDIC_QUICK_LINKS)
+        history.clear()
+        history.addAll(loaded.second.second)
+        searchHistory.clear()
+        searchHistory.addAll(loaded.second.third)
+        shieldConfig = loaded.third.first
+        shieldStats = loaded.third.second
+        downloadController.initializeFromDisk()
     }
 
     // Incognito biometric lock state
@@ -255,12 +307,15 @@ fun VedicInAppBrowserScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showBookmarksHistorySheet by remember { mutableStateOf(false) }
     var showBrowserSettingsSheet by remember { mutableStateOf(false) }
+    var showShieldSheet by remember { mutableStateOf(false) }
     var focusCustomSearchEngineInSettings by remember { mutableStateOf(false) }
     var showDownloadsSheet by remember { mutableStateOf(false) }
     var activeViewerItem by remember { mutableStateOf<BrowserDownloadItem?>(null) }
 
     // Inline Vedic AI sheet state
     var showAiSheet by remember { mutableStateOf(false) }
+    var aiProviderLabel by remember { mutableStateOf("Vedic AI") }
+    var aiIsLocalOnly by remember { mutableStateOf(false) }
     var aiPageExcerpt by remember { mutableStateOf("") }
     var aiSelectedAction by remember { mutableStateOf(BrowserAiResearchAction.SUMMARIZE_PAGE) }
     var aiLastQuestion by remember { mutableStateOf("") }
@@ -489,9 +544,9 @@ fun VedicInAppBrowserScreen(
         transientMessage = "Incognito tabs closed and session scrubbed"
     }
 
-    fun getOrCreateWebView(tab: BrowserTabState): WebView {
+    fun getOrCreateWebView(tab: BrowserTabState): WebView? {
         webViews[tab.id]?.let { return it }
-        val created = createConfiguredBrowserWebView(
+        val created = createConfiguredBrowserWebViewOrNull(
             context = context,
             tabId = tab.id,
             initialUrl = if (tab.isNewTabPage) "" else tab.url,
@@ -499,8 +554,12 @@ fun VedicInAppBrowserScreen(
             initialDesktopMode = tab.isDesktopMode,
             initialTextZoom = tab.textZoomPercent,
             backgroundColorArgb = webViewBgArgb,
-            shouldForceDark = { latestForceDark },
+            shouldForceDark = { url ->
+                latestShieldConfig.isForceDarkForSite(url.ifBlank { activeTab.url }, latestForceDark)
+            },
             isAmoledNow = { latestAmoledWeb },
+            currentShieldConfig = { latestShieldConfig },
+            onShieldBlocked = ::recordShieldBlockedEvent,
             onTabStateChange = { id, transform -> updateTab(id, transform) },
             onRecordHistory = ::recordHistory,
             onOpenUrlInNewTab = { url, inc -> openUrlInNewTab(url, incognito = inc, switchToTab = true) },
@@ -518,7 +577,15 @@ fun VedicInAppBrowserScreen(
                     findTotalMatches = totalMatches
                 }
             },
-        )
+            onWebRendererCrashed = { crashedTabId ->
+                coroutineScope.launch {
+                    val dead = webViews.remove(crashedTabId)
+                    (dead?.parent as? ViewGroup)?.removeView(dead)
+                    updateTab(crashedTabId) { it.copy(isLoading = false) }
+                    transientMessage = "Web renderer recovered cleanly"
+                }
+            },
+        ) ?: return null
         webViews[tab.id] = created
         return created
     }
@@ -529,7 +596,11 @@ fun VedicInAppBrowserScreen(
         if (!activeTab.isIncognito && isLikelySearchQuery(trimmed)) {
             recordSearchQuery(trimmed, engine.id)
         }
-        val targetUrl = normalizeUserAddressOrSearch(trimmed, engine)
+        val normalized = normalizeUserAddressOrSearch(trimmed, engine)
+        val (targetUrl, upgradeKind) = VedicShieldEngine.cleanNavigationUrl(normalized, shieldConfig)
+        if (upgradeKind != null) {
+            recordShieldBlockedEvent(upgradeKind, targetUrl)
+        }
         val tab = tabs.firstOrNull { it.id == activeTabId } ?: return
         isEditingUrl = false
         focusManager.clearFocus()
@@ -545,7 +616,7 @@ fun VedicInAppBrowserScreen(
             )
         }
         val wv = getOrCreateWebView(tab.copy(url = targetUrl, isNewTabPage = false))
-        if (wv.url != targetUrl) {
+        if (wv != null && wv.url != targetUrl) {
             wv.loadUrl(targetUrl)
         }
     }
@@ -615,14 +686,29 @@ fun VedicInAppBrowserScreen(
         }
     }
 
-    LaunchedEffect(effectiveForceDark, effectiveAmoledWeb, webViewBgArgb) {
+    LaunchedEffect(effectiveForceDark, effectiveAmoledWeb, webViewBgArgb, shieldConfig) {
         webViews.values.forEach { wv ->
+            val url = runCatching { wv.url.orEmpty() }.getOrDefault("")
+            VedicShieldEngine.applyWebViewPrivacySettings(
+                webView = wv,
+                pageUrl = url,
+                config = shieldConfig,
+                isIncognito = activeTab.isIncognito,
+            )
             applyWebViewThemeAndDarkMode(
                 webView = wv,
-                forceDarkWebsites = effectiveForceDark,
+                forceDarkWebsites = shieldConfig.isForceDarkForSite(url, effectiveForceDark),
                 isAmoled = effectiveAmoledWeb,
                 backgroundColorArgb = webViewBgArgb,
             )
+        }
+    }
+
+    LaunchedEffect(showAiSheet, aiBridge) {
+        if (showAiSheet) {
+            val (label, localOnly) = withContext(Dispatchers.IO) { aiBridge.resolveUiSummary() }
+            aiProviderLabel = label
+            aiIsLocalOnly = localOnly
         }
     }
 
@@ -659,6 +745,7 @@ fun VedicInAppBrowserScreen(
                 aiStreamJob?.cancel()
                 showAiSheet = false
             }
+            showShieldSheet -> showShieldSheet = false
             showBrowserSettingsSheet -> showBrowserSettingsSheet = false
             showDownloadsSheet -> showDownloadsSheet = false
             showBookmarksHistorySheet -> showBookmarksHistorySheet = false
@@ -870,6 +957,25 @@ fun VedicInAppBrowserScreen(
                                 }
                             }
 
+                            // Live Vedic Shield & Privacy Quick Badge
+                            val activeHostKey = VedicShieldEngine.normalizeHost(activeTab.url)
+                            val siteBlockedCount = if (activeHostKey.isNotEmpty()) {
+                                sessionBlockedByHost[activeHostKey] ?: 0
+                            } else {
+                                0
+                            }
+                            VedicShieldToolbarBadge(
+                                config = shieldConfig,
+                                currentUrl = activeTab.url,
+                                siteBlockedCount = siteBlockedCount,
+                                isIncognito = isIncognitoMode,
+                                onClick = {
+                                    isEditingUrl = false
+                                    focusManager.clearFocus()
+                                    showShieldSheet = true
+                                },
+                            )
+
                             // Tab Count Badge Button [N]
                             IconButton(
                                 onClick = {
@@ -950,6 +1056,14 @@ fun VedicInAppBrowserScreen(
                                         onClick = {
                                             showOverflowMenu = false
                                             showBookmarksHistorySheet = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Vedic Shield & Privacy") },
+                                        leadingIcon = { Icon(Icons.Outlined.Shield, contentDescription = null, tint = cs.primary) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showShieldSheet = true
                                         },
                                     )
                                     DropdownMenuItem(
@@ -1276,33 +1390,76 @@ fun VedicInAppBrowserScreen(
                         onNavigate = { target -> navigateActiveTab(target) },
                     )
                 } else {
-                    val currentTabWebView = getOrCreateWebView(activeTab)
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            FrameLayout(ctx).apply {
-                                layoutParams = ViewGroup.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                )
-                                setBackgroundColor(webViewBgArgb)
-                            }
-                        },
-                        update = { container ->
-                            container.setBackgroundColor(webViewBgArgb)
-                            if (container.childCount != 1 || container.getChildAt(0) !== currentTabWebView) {
-                                container.removeAllViews()
-                                (currentTabWebView.parent as? ViewGroup)?.removeView(currentTabWebView)
-                                container.addView(
-                                    currentTabWebView,
-                                    FrameLayout.LayoutParams(
+                    val currentTabWebView = remember(activeTab.id, webViewInitRetryCounter) {
+                        getOrCreateWebView(activeTab)
+                    }
+                    if (currentTabWebView != null) {
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                FrameLayout(ctx).apply {
+                                    layoutParams = ViewGroup.LayoutParams(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                         ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ),
+                                    )
+                                    setBackgroundColor(webViewBgArgb)
+                                }
+                            },
+                            update = { container ->
+                                container.setBackgroundColor(webViewBgArgb)
+                                if (container.childCount != 1 || container.getChildAt(0) !== currentTabWebView) {
+                                    container.removeAllViews()
+                                    (currentTabWebView.parent as? ViewGroup)?.removeView(currentTabWebView)
+                                    container.addView(
+                                        currentTabWebView,
+                                        FrameLayout.LayoutParams(
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = "Android WebView is initializing or unavailable.",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
+                                Text(
+                                    text = "Retry opening this page or launch it in your default browser.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedButton(onClick = { webViewInitRetryCounter++ }) {
+                                        Text("Retry")
+                                    }
+                                    if (isAllowedWebScheme(activeTab.url)) {
+                                        Button(
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(activeTab.url)))
+                                                }
+                                            },
+                                        ) {
+                                            Text("Open Externally")
+                                        }
+                                    }
+                                }
                             }
-                        },
-                    )
+                        }
+                    }
                 }
 
                 // Chrome-authentic Incognito Biometric Lock Screen Overlay
@@ -1499,16 +1656,19 @@ fun VedicInAppBrowserScreen(
             )
         }
 
-        // Browser Settings Panel (Force Dark AMOLED, Home Style, Custom Search Engines, Incognito Lock)
+        // Browser Settings Panel (Vedic Shield, Force Dark AMOLED, Home Style, Custom Search Engines, Incognito Lock)
         if (showBrowserSettingsSheet) {
             BrowserSettingsSheet(
                 preferences = browserPrefs,
                 effectiveForceDark = effectiveForceDark,
                 effectiveAmoledWeb = effectiveAmoledWeb,
+                shieldConfig = shieldConfig,
+                shieldBlockedTotal = shieldStats.totalAllBlocked,
                 initialFocusCustomEngine = focusCustomSearchEngineInSettings,
                 onUpdatePreferences = { next ->
                     updateBrowserPrefs(next)
                 },
+                onOpenShieldPrivacy = { showShieldSheet = true },
                 onClearAllCacheAndCookies = {
                     clearAllBrowserData(webViews.values)
                     transientMessage = "Web cache & cookies cleared"
@@ -1518,6 +1678,38 @@ fun VedicInAppBrowserScreen(
                     focusCustomSearchEngineInSettings = false
                     showBrowserSettingsSheet = false
                 },
+            )
+        }
+
+        // Vedic Shield & Privacy Sheet
+        if (showShieldSheet) {
+            val hostKey = VedicShieldEngine.normalizeHost(activeTab.url)
+            VedicShieldAndPrivacySheet(
+                config = shieldConfig,
+                stats = shieldStats,
+                currentSiteUrl = if (activeTab.isNewTabPage) "" else activeTab.url,
+                siteSessionBlockedCount = if (hostKey.isNotEmpty()) sessionBlockedByHost[hostKey] ?: 0 else 0,
+                globalForceDark = effectiveForceDark,
+                onUpdateConfig = ::updateShieldConfig,
+                onResetStats = {
+                    shieldStats = VedicShieldStats()
+                    sessionBlockedByHost.clear()
+                    coroutineScope.launch(Dispatchers.IO) { shieldStore.saveStats(VedicShieldStats()) }
+                },
+                onApplyAndReloadSite = {
+                    activeWebView?.let { wv ->
+                        VedicShieldEngine.applyWebViewPrivacySettings(wv, activeTab.url, shieldConfig, activeTab.isIncognito)
+                        applyWebViewThemeAndDarkMode(
+                            webView = wv,
+                            forceDarkWebsites = shieldConfig.isForceDarkForSite(activeTab.url, effectiveForceDark),
+                            isAmoled = effectiveAmoledWeb,
+                            backgroundColorArgb = webViewBgArgb,
+                        )
+                        wv.reload()
+                    }
+                    transientMessage = "Shield settings applied"
+                },
+                onDismiss = { showShieldSheet = false },
             )
         }
 
@@ -1559,8 +1751,8 @@ fun VedicInAppBrowserScreen(
                 pageTitle = activeTab.title,
                 pageUrl = activeTab.url,
                 pageExcerpt = aiPageExcerpt,
-                providerLabel = aiBridge.describeActiveProvider(),
-                isLocalOnly = aiBridge.isLocalOnlyMode(),
+                providerLabel = aiProviderLabel,
+                isLocalOnly = aiIsLocalOnly,
                 selectedAction = aiSelectedAction,
                 isStreaming = aiStreaming,
                 responseMarkdown = aiResponseMarkdown,
