@@ -56,6 +56,8 @@ class BrowserModelsAndViewersTest {
         assertThat(amoledJs).contains("MutationObserver")
         assertThat(amoledJs).contains("prefers-color-scheme")
         assertThat(amoledJs).contains("window.__vedicAmoled = true")
+        assertThat(amoledJs).contains("[role=\"searchbox\"]")
+        assertThat(amoledJs).contains("requestAnimationFrame")
     }
 
     @Test

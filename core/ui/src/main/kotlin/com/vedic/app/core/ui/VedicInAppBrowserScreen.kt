@@ -69,6 +69,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -76,6 +77,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -83,6 +85,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -345,21 +348,52 @@ fun VedicInAppBrowserScreen(
         it.status == BrowserDownloadStatus.DOWNLOADING || it.status == BrowserDownloadStatus.QUEUED
     }
 
+    val isBrowserDarkUi = effectiveForceDark || isIncognitoMode || isDarkAppTheme
+    val isBrowserAmoledUi = isBrowserDarkUi && (effectiveAmoledWeb || isAmoledAppTheme)
+
     val surfaceBgColor = when {
-        isIncognitoMode && (effectiveAmoledWeb || isAmoledAppTheme) -> Color.Black
+        isIncognitoMode && isBrowserAmoledUi -> Color.Black
         isIncognitoMode -> Color(0xFF14131A)
-        isAmoledAppTheme -> Color.Black
+        isBrowserAmoledUi -> Color.Black
+        isBrowserDarkUi -> Color(0xFF111114)
         else -> cs.background
     }
     val chromeBgColor = when {
-        isIncognitoMode && (effectiveAmoledWeb || isAmoledAppTheme) -> Color.Black
+        isIncognitoMode && isBrowserAmoledUi -> Color.Black
         isIncognitoMode -> Color(0xFF1D1A28)
-        isAmoledAppTheme -> Color.Black
+        isBrowserAmoledUi -> Color.Black
+        isBrowserDarkUi -> Color(0xFF151419)
         else -> cs.surfaceContainerLow
     }
-    val webViewBgArgb = remember(effectiveForceDark, effectiveAmoledWeb, isIncognitoMode, surfaceBgColor) {
+    val browserInk = when {
+        isIncognitoMode -> Color(0xFFF3EFF7)
+        isBrowserDarkUi -> Color(0xFFF3EDE6)
+        else -> cs.onSurface
+    }
+    val browserMutedInk = when {
+        isIncognitoMode -> Color(0xFFCBC4D6)
+        isBrowserDarkUi -> Color(0xFFB7AFA5)
+        else -> cs.onSurfaceVariant
+    }
+    val browserAccentInk = when {
+        isIncognitoMode -> Color(0xFFD0BCFF)
+        isBrowserDarkUi && !isDarkAppTheme -> Color(0xFFFFB68B)
+        else -> cs.primary
+    }
+    val omniboxBgColor = when {
+        isIncognitoMode -> Color(0xFF282238)
+        isBrowserAmoledUi -> Color(0xFF121216)
+        isBrowserDarkUi -> Color(0xFF201F26)
+        else -> cs.surfaceContainerHigh
+    }
+    val dividerColor = if (isBrowserDarkUi) {
+        Color(0xFF2B2B34)
+    } else {
+        cs.outlineVariant.copy(alpha = 0.4f)
+    }
+    val webViewBgArgb = remember(effectiveForceDark, isBrowserAmoledUi, isIncognitoMode, surfaceBgColor) {
         when {
-            effectiveForceDark && effectiveAmoledWeb -> Color.Black.toArgb()
+            effectiveForceDark && isBrowserAmoledUi -> Color.Black.toArgb()
             effectiveForceDark -> Color(0xFF121212).toArgb()
             isIncognitoMode -> Color(0xFF14131A).toArgb()
             else -> surfaceBgColor.toArgb()
@@ -809,218 +843,218 @@ fun VedicInAppBrowserScreen(
             topBar = {
                 Surface(
                     color = chromeBgColor,
-                    tonalElevation = if (isAmoledAppTheme || isIncognitoMode) 0.dp else 2.dp,
+                    contentColor = browserInk,
+                    tonalElevation = if (isBrowserAmoledUi || isIncognitoMode) 0.dp else 2.dp,
                 ) {
-                    Column(modifier = Modifier.statusBarsPadding()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (!isEmbeddedTopLevelTab) {
-                                IconButton(
-                                    onClick = onBack,
-                                    modifier = Modifier
-                                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                                        .testTag("browser_close_button"),
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Close,
-                                        contentDescription = "Close browser",
-                                        tint = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
-                                    )
-                                }
-                            }
-
-                            // Interactive Omnibox Pill with inline Search Engine Dropdown when editing
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = when {
-                                    isIncognitoMode -> Color(0xFF282238)
-                                    isAmoledAppTheme -> Color(0xFF141414)
-                                    else -> cs.surfaceContainerHigh
-                                },
-                                border = BorderStroke(
-                                    width = if (isEditingUrl) 1.5.dp else 0.8.dp,
-                                    color = when {
-                                        isEditingUrl -> if (isIncognitoMode) Color(0xFFD0BCFF) else cs.primary
-                                        isIncognitoMode -> Color(0xFF473E5C)
-                                        else -> cs.outlineVariant.copy(alpha = 0.45f)
-                                    },
-                                ),
+                    CompositionLocalProvider(LocalContentColor provides browserInk) {
+                        Column(modifier = Modifier.statusBarsPadding()) {
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .clickable {
-                                        addressInput = activeTab.url
-                                        isEditingUrl = true
-                                    }
-                                    .testTag("browser_address_bar"),
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = if (isEditingUrl) 6.dp else 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    if (isEditingUrl) {
-                                        BrowserSearchEngineDropdownChip(
-                                            activeEngine = browserPrefs.activeSearchEngine(),
-                                            allEngines = browserPrefs.allSearchEngines(),
-                                            isIncognito = isIncognitoMode,
-                                            onSelectEngine = { engine ->
-                                                updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
-                                            },
-                                            onAddCustomEngine = {
-                                                isEditingUrl = false
-                                                focusManager.clearFocus()
-                                                focusCustomSearchEngineInSettings = true
-                                                showBrowserSettingsSheet = true
-                                            },
-                                        )
-                                        BasicTextField(
-                                            value = addressInput,
-                                            onValueChange = { addressInput = it },
-                                            singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                color = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
-                                            ),
-                                            cursorBrush = SolidColor(if (isIncognitoMode) Color(0xFFD0BCFF) else cs.primary),
-                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                                            keyboardActions = KeyboardActions(
-                                                onGo = { navigateActiveTab(addressInput) },
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("browser_address_input"),
-                                        )
-                                        if (addressInput.isNotEmpty()) {
-                                            IconButton(
-                                                onClick = { addressInput = "" },
-                                                modifier = Modifier.size(28.dp),
-                                            ) {
-                                                Icon(
-                                                    Icons.Outlined.Close,
-                                                    contentDescription = "Clear address",
-                                                    tint = if (isIncognitoMode) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
-                                        }
-                                    } else {
+                                if (!isEmbeddedTopLevelTab) {
+                                    IconButton(
+                                        onClick = onBack,
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                            .testTag("browser_close_button"),
+                                    ) {
                                         Icon(
-                                            imageVector = when {
-                                                isIncognitoMode -> Icons.Outlined.VisibilityOff
-                                                activeTab.isNewTabPage -> Icons.Outlined.Search
-                                                activeTab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
-                                                else -> Icons.Outlined.Public
-                                            },
-                                            contentDescription = null,
-                                            tint = when {
-                                                isIncognitoMode -> Color(0xFFD0BCFF)
-                                                !activeTab.isNewTabPage && activeTab.url.startsWith("https://", ignoreCase = true) -> cs.primary
-                                                else -> cs.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(16.dp),
+                                            Icons.Outlined.Close,
+                                            contentDescription = "Close browser",
+                                            tint = browserInk,
                                         )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = if (activeTab.isNewTabPage) {
-                                                    "Search ${browserPrefs.activeSearchEngine().name} or URL"
-                                                } else {
-                                                    activeTab.title
+                                    }
+                                }
+
+                                // Interactive Omnibox Pill with inline Search Engine Dropdown when editing
+                                Surface(
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = omniboxBgColor,
+                                    border = BorderStroke(
+                                        width = if (isEditingUrl) 1.5.dp else 0.8.dp,
+                                        color = when {
+                                            isEditingUrl -> browserAccentInk
+                                            isIncognitoMode -> Color(0xFF473E5C)
+                                            isBrowserDarkUi -> Color(0xFF33333E)
+                                            else -> cs.outlineVariant.copy(alpha = 0.45f)
+                                        },
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .clickable {
+                                            addressInput = activeTab.url
+                                            isEditingUrl = true
+                                        }
+                                        .testTag("browser_address_bar"),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = if (isEditingUrl) 6.dp else 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (isEditingUrl) {
+                                            BrowserSearchEngineDropdownChip(
+                                                activeEngine = browserPrefs.activeSearchEngine(),
+                                                allEngines = browserPrefs.allSearchEngines(),
+                                                isIncognito = isIncognitoMode,
+                                                isDarkSurface = isBrowserDarkUi,
+                                                onSelectEngine = { engine ->
+                                                    updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
                                                 },
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                color = when {
-                                                    isIncognitoMode -> Color(0xFFF3EFF7)
-                                                    activeTab.isNewTabPage -> cs.onSurfaceVariant
-                                                    else -> cs.onSurface
+                                                onAddCustomEngine = {
+                                                    isEditingUrl = false
+                                                    focusManager.clearFocus()
+                                                    focusCustomSearchEngineInSettings = true
+                                                    showBrowserSettingsSheet = true
                                                 },
                                             )
-                                            if (!activeTab.isNewTabPage) {
+                                            BasicTextField(
+                                                value = addressInput,
+                                                onValueChange = { addressInput = it },
+                                                singleLine = true,
+                                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                    color = browserInk,
+                                                ),
+                                                cursorBrush = SolidColor(browserAccentInk),
+                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                                                keyboardActions = KeyboardActions(
+                                                    onGo = { navigateActiveTab(addressInput) },
+                                                ),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("browser_address_input"),
+                                            )
+                                            if (addressInput.isNotEmpty()) {
+                                                IconButton(
+                                                    onClick = { addressInput = "" },
+                                                    modifier = Modifier.size(28.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.Close,
+                                                        contentDescription = "Clear address",
+                                                        tint = browserMutedInk,
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            Icon(
+                                                imageVector = when {
+                                                    isIncognitoMode -> Icons.Outlined.VisibilityOff
+                                                    activeTab.isNewTabPage -> Icons.Outlined.Search
+                                                    activeTab.url.startsWith("https://", ignoreCase = true) -> Icons.Outlined.Lock
+                                                    else -> Icons.Outlined.Public
+                                                },
+                                                contentDescription = null,
+                                                tint = when {
+                                                    !activeTab.isNewTabPage && activeTab.url.startsWith("https://", ignoreCase = true) -> browserAccentInk
+                                                    else -> browserMutedInk
+                                                },
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = extractBrowserHost(activeTab.url),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = if (isIncognitoMode) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                                    text = if (activeTab.isNewTabPage) {
+                                                        "Search ${browserPrefs.activeSearchEngine().name} or URL"
+                                                    } else {
+                                                        activeTab.title
+                                                    },
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
+                                                    color = if (activeTab.isNewTabPage) browserMutedInk else browserInk,
                                                 )
+                                                if (!activeTab.isNewTabPage) {
+                                                    Text(
+                                                        text = extractBrowserHost(activeTab.url),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = browserMutedInk,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
 
-                            // Live Vedic Shield & Privacy Quick Badge
-                            val activeHostKey = VedicShieldEngine.normalizeHost(activeTab.url)
-                            val siteBlockedCount = if (activeHostKey.isNotEmpty()) {
-                                sessionBlockedByHost[activeHostKey] ?: 0
-                            } else {
-                                0
-                            }
-                            VedicShieldToolbarBadge(
-                                config = shieldConfig,
-                                currentUrl = activeTab.url,
-                                siteBlockedCount = siteBlockedCount,
-                                isIncognito = isIncognitoMode,
-                                onClick = {
-                                    isEditingUrl = false
-                                    focusManager.clearFocus()
-                                    showShieldSheet = true
-                                },
-                            )
-
-                            // Tab Count Badge Button [N]
-                            IconButton(
-                                onClick = {
-                                    isEditingUrl = false
-                                    focusManager.clearFocus()
-                                    showTabSwitcher = true
-                                },
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                                    .testTag("browser_tab_counter_button"),
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(7.dp),
-                                    color = if (isIncognitoMode) Color(0xFF282238) else Color.Transparent,
-                                    border = BorderStroke(
-                                        1.8.dp,
-                                        if (isIncognitoMode) Color(0xFFD0BCFF) else cs.onSurfaceVariant,
-                                    ),
-                                    modifier = Modifier.size(24.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = if (tabs.size > 99) "∞" else "${tabs.size}",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
-                                        )
-                                    }
+                                // Live Vedic Shield & Privacy Quick Badge
+                                val activeHostKey = VedicShieldEngine.normalizeHost(activeTab.url)
+                                val siteBlockedCount = if (activeHostKey.isNotEmpty()) {
+                                    sessionBlockedByHost[activeHostKey] ?: 0
+                                } else {
+                                    0
                                 }
-                            }
+                                VedicShieldToolbarBadge(
+                                    config = shieldConfig,
+                                    currentUrl = activeTab.url,
+                                    siteBlockedCount = siteBlockedCount,
+                                    isIncognito = isIncognitoMode,
+                                    isDarkSurface = isBrowserDarkUi,
+                                    onClick = {
+                                        isEditingUrl = false
+                                        focusManager.clearFocus()
+                                        showShieldSheet = true
+                                    },
+                                )
 
-                            // Overflow Menu
-                            Box {
+                                // Tab Count Badge Button [N]
                                 IconButton(
-                                    onClick = { showOverflowMenu = true },
+                                    onClick = {
+                                        isEditingUrl = false
+                                        focusManager.clearFocus()
+                                        showTabSwitcher = true
+                                    },
                                     modifier = Modifier
                                         .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                                        .testTag("browser_menu_button"),
+                                        .testTag("browser_tab_counter_button"),
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.MoreVert,
-                                        contentDescription = "Browser menu",
-                                        tint = if (isIncognitoMode) Color(0xFFF3EFF7) else cs.onSurface,
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(7.dp),
+                                        color = when {
+                                            isIncognitoMode -> Color(0xFF282238)
+                                            isBrowserDarkUi -> Color(0xFF1A1A22)
+                                            else -> Color.Transparent
+                                        },
+                                        border = BorderStroke(
+                                            1.8.dp,
+                                            if (isIncognitoMode) Color(0xFFD0BCFF) else browserMutedInk,
+                                        ),
+                                        modifier = Modifier.size(24.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = if (tabs.size > 99) "∞" else "${tabs.size}",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = browserInk,
+                                            )
+                                        }
+                                    }
                                 }
+
+                                // Overflow Menu
+                                Box {
+                                    IconButton(
+                                        onClick = { showOverflowMenu = true },
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                            .testTag("browser_menu_button"),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.MoreVert,
+                                            contentDescription = "Browser menu",
+                                            tint = browserInk,
+                                        )
+                                    }
 
                                 DropdownMenu(
                                     expanded = showOverflowMenu,
@@ -1255,113 +1289,125 @@ fun VedicInAppBrowserScreen(
                                     .height(2.5.dp),
                             )
                         } else {
-                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
+                            HorizontalDivider(color = dividerColor)
                         }
+                    }
                     }
                 }
             },
             bottomBar = {
                 Surface(
                     color = chromeBgColor,
-                    tonalElevation = if (isAmoledAppTheme || isIncognitoMode) 0.dp else 3.dp,
+                    contentColor = browserInk,
+                    tonalElevation = if (isBrowserAmoledUi || isIncognitoMode) 0.dp else 3.dp,
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .then(if (isEmbeddedTopLevelTab) Modifier.padding(bottom = embeddedBottomPadding) else Modifier.navigationBarsPadding()),
-                    ) {
-                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
-                        Row(
+                    CompositionLocalProvider(LocalContentColor provides browserInk) {
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .then(if (isEmbeddedTopLevelTab) Modifier.padding(bottom = embeddedBottomPadding) else Modifier.navigationBarsPadding()),
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = { activeWebView?.goBack() },
-                                    enabled = !activeTab.isNewTabPage && activeTab.canGoBack,
-                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                                }
-                                IconButton(
-                                    onClick = { activeWebView?.goForward() },
-                                    enabled = !activeTab.isNewTabPage && activeTab.canGoForward,
-                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Forward")
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (activeTab.isLoading) {
-                                            activeWebView?.stopLoading()
-                                            updateTab(activeTab.id) { it.copy(isLoading = false) }
-                                        } else {
-                                            activeWebView?.reload()
-                                        }
-                                    },
-                                    enabled = !activeTab.isNewTabPage,
-                                    modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = if (activeTab.isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
-                                        contentDescription = if (activeTab.isLoading) "Stop" else "Reload",
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { showDownloadsSheet = true },
-                                    modifier = Modifier
-                                        .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
-                                        .testTag("browser_bottom_downloads_button"),
-                                ) {
-                                    BadgedBox(
-                                        badge = {
-                                            if (activeDownloadsCount > 0) {
-                                                Badge { Text("$activeDownloadsCount") }
+                            HorizontalDivider(color = dividerColor)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { activeWebView?.goBack() },
+                                        enabled = !activeTab.isNewTabPage && activeTab.canGoBack,
+                                        modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                                    }
+                                    IconButton(
+                                        onClick = { activeWebView?.goForward() },
+                                        enabled = !activeTab.isNewTabPage && activeTab.canGoForward,
+                                        modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Forward")
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            if (activeTab.isLoading) {
+                                                activeWebView?.stopLoading()
+                                                updateTab(activeTab.id) { it.copy(isLoading = false) }
+                                            } else {
+                                                activeWebView?.reload()
                                             }
                                         },
+                                        enabled = !activeTab.isNewTabPage,
+                                        modifier = Modifier.sizeIn(minWidth = 42.dp, minHeight = 42.dp),
                                     ) {
-                                        Icon(Icons.Outlined.Download, contentDescription = "Downloads")
+                                        Icon(
+                                            imageVector = if (activeTab.isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
+                                            contentDescription = if (activeTab.isLoading) "Stop" else "Reload",
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { showDownloadsSheet = true },
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
+                                            .testTag("browser_bottom_downloads_button"),
+                                    ) {
+                                        BadgedBox(
+                                            badge = {
+                                                if (activeDownloadsCount > 0) {
+                                                    Badge { Text("$activeDownloadsCount") }
+                                                }
+                                            },
+                                        ) {
+                                            Icon(Icons.Outlined.Download, contentDescription = "Downloads")
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = { triggerSaveToNote() },
+                                        enabled = !isSavingNote && !activeTab.isNewTabPage,
+                                        modifier = Modifier
+                                            .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
+                                            .testTag("browser_save_to_note_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (savedNoteId != null) Icons.Outlined.CheckCircle else Icons.Outlined.BookmarkAdd,
+                                            contentDescription = "Save to Note",
+                                            tint = if (savedNoteId != null) browserAccentInk else browserInk,
+                                        )
                                     }
                                 }
-                                IconButton(
-                                    onClick = { triggerSaveToNote() },
-                                    enabled = !isSavingNote && !activeTab.isNewTabPage,
-                                    modifier = Modifier
-                                        .sizeIn(minWidth = 42.dp, minHeight = 42.dp)
-                                        .testTag("browser_save_to_note_button"),
+
+                                FilledTonalButton(
+                                    onClick = {
+                                        if (activeTab.isNewTabPage) {
+                                            onOpenAiWorkspace()
+                                        } else {
+                                            openInlineAiForCurrentPage()
+                                        }
+                                    },
+                                    colors = if (isBrowserDarkUi && !isDarkAppTheme) {
+                                        ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = Color(0xFF282430),
+                                            contentColor = Color(0xFFF3EDE6),
+                                        )
+                                    } else {
+                                        ButtonDefaults.filledTonalButtonColors()
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.testTag("browser_inline_ai_button"),
                                 ) {
                                     Icon(
-                                        imageVector = if (savedNoteId != null) Icons.Outlined.CheckCircle else Icons.Outlined.BookmarkAdd,
-                                        contentDescription = "Save to Note",
-                                        tint = if (savedNoteId != null) cs.primary else LocalVedicThemeConfig.current.let { cs.onSurface },
+                                        imageVector = Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = if (activeTab.isNewTabPage) "Vedic AI" else "Summarize / AI",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
                                     )
                                 }
-                            }
-
-                            FilledTonalButton(
-                                onClick = {
-                                    if (activeTab.isNewTabPage) {
-                                        onOpenAiWorkspace()
-                                    } else {
-                                        openInlineAiForCurrentPage()
-                                    }
-                                },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                modifier = Modifier.testTag("browser_inline_ai_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = if (activeTab.isNewTabPage) "Vedic AI" else "Summarize / AI",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                )
                             }
                         }
                     }
@@ -1379,7 +1425,8 @@ fun VedicInAppBrowserScreen(
                         preferences = browserPrefs,
                         bookmarks = bookmarks,
                         recentSearchHistory = searchHistory,
-                        isAmoled = effectiveAmoledWeb || isAmoledAppTheme,
+                        isDarkSurface = isBrowserDarkUi,
+                        isAmoled = isBrowserAmoledUi,
                         onSelectEngine = { engine ->
                             updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
                         },
@@ -1580,7 +1627,8 @@ fun VedicInAppBrowserScreen(
                 tabs = tabs,
                 activeTabId = activeTabId,
                 isIncognitoLocked = isIncognitoLocked,
-                isAmoled = isAmoledAppTheme || effectiveAmoledWeb,
+                isDarkSurface = isBrowserDarkUi,
+                isAmoled = isBrowserAmoledUi,
                 recentlyClosedTabTitle = pendingClosedTab?.tab?.title,
                 onSelectTab = { id ->
                     val chosen = tabs.firstOrNull { it.id == id }

@@ -423,7 +423,7 @@ class LearningViewModel @Inject constructor(
                     id = "a-${UUID.randomUUID().toString().take(8)}",
                     isUser = false,
                     text = finalAnswer,
-                    tagLabel = "${provider.displayName} · ${provider.defaultModel}",
+                    tagLabel = provider.headerStatusLabel(localModel?.displayName),
                 )
             }
             isAiTutorStreaming.value = false

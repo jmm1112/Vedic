@@ -22,16 +22,10 @@
         <img alt="F-Droid FOSS APK" src="docs/assets/brand/pill-fdroid-light.svg" height="58">
       </picture>
     </a>
-    <a href="#download">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-playstore-dark.svg">
-        <img alt="Play Store Bundle" src="docs/assets/brand/pill-playstore-light.svg" height="58">
-      </picture>
-    </a>
-    <a href="https://vedic.netlify.app">
+    <a href="https://vedicc.netlify.app/">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-website-dark.svg">
-        <img alt="Official Website vedic.netlify.app" src="docs/assets/brand/pill-website-light.svg" height="58">
+        <img alt="Official Website vedicc.netlify.app" src="docs/assets/brand/pill-website-light.svg" height="58">
       </picture>
     </a>
   </p>
@@ -131,17 +125,16 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 <a id="download"></a>
 ## Download
 
-### 1st Public Release (`v0.0.1` · Build `1`)
+### 1st Public F-Droid Release (`v0.0.1` · Build `1`)
 
-| Distribution | Artifact | Ideal For | Notes |
+| Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK** | `vedic-fdroid-release.apk` | Direct sideloading & F-Droid | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, GitHub Releases update checker |
-| **Google Play Bundle** | `vedic-playstore-release.aab` | Play Console submission | 16 KB page-aligned native libraries (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) |
-| **Play Store Standalone APK** | `vedic-playstore-release.apk` | Standalone release testing | R8-minified & resource-shrunk release build |
-| **Debug Builds** | `vedic-fdroid-debug.apk` / `vedic-playstore-debug.apk` | Local development | Side-by-side installable (`com.vedic.app.debug`) |
+| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `118.41 MB` (`124,162,700` B)<br>`DD75EDDCB774F4BDCAFCDD7B8FC9156862001BB41D9B2E971CEA3CD3F877CC05` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, GitHub Releases update checker |
+| **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
-- **Unsigned CI / F-Droid Buildserver:** Building without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk` and `vedic-playstore-release-unsigned.apk`.
+- **Distribution Focus:** Current `v0.0.1` release packaging focuses exclusively on the open-source **`vedic-fdroid-release.apk`** build (Google Play Store `.aab`/`.apk` distribution will follow separately).
+- **Unsigned CI / F-Droid Buildserver:** Building `:app:assembleFdroidRelease` without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk`.
 
 <a id="verifying-authenticity"></a>
 ### Verifying Authenticity
@@ -156,15 +149,15 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
-### `v0.0.1` — 1st Release APK (`2026-12-09`)
+### `v0.0.1` — 1st F-Droid Release APK (`2026-12-09`)
 
-> This marks Vedic's **1st signed public release** (`vedic-fdroid-release.apk`, `vedic-playstore-release.apk`, and `vedic-playstore-release.aab`).
+> This marks Vedic's **1st signed F-Droid FOSS public release** (`vedic-fdroid-release.apk`).
 
-- **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD translations + `13` classical commentators) paired with memory-safe streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v7.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
-- **13-Mode Immersive Reader & Universal 3-Tier Word Meaning:** Bundled glosses, `OfflineWordMeaningResolver` (classical Sanskrit, Vedic, Odia, and Awadhi stems + sandhi decomposition), and cached user-AI word meanings, with 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
+- **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD English + `701` MIT Hindi translations + `13` classical commentators) paired with streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v8.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
+- **13-Mode Immersive Reader, Compact Today's Verse & Bilingual Glosses:** Tightened Today's Verse Devanagari & transliteration typography on Home, 3-tier `OfflineWordMeaningResolver` (`984` bilingual EN/HI terms across classical Sanskrit, Vedic, Odia, and Awadhi + sandhi breakdown), 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
 - **Sanskrit Academy & Google Keep-Style Notes Vault:** 2-column Sanskrit Learning Academy (`6` lessons, `48`-letter Varṇamālā, `12` Sandhi rules, Vibhakti/Lakāra tables, SM-2 flashcards, quizzes, inline AI Guru) and 13-section Vedic Notes (`10` adaptive colours, photo attachments, `[[WikiLinks]]`, knowledge graph, inline AI Formatter, AES-256-GCM `.vedicbackup`).
-- **100% User-Configured Privacy-First AI & Full Vedic Research Browser:** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing & regeneration, and a full optional Navigation Bar **Vedic Research Browser** (inline AI page research, Firefox-style Search Engine dropdown + custom engines, Clean/Minimal/Research Hub home layouts, `+` tab button with swipe-to-close + 5s Undo, Chrome-exact Incognito biometric lock, OkHttp Download Manager with live speed/ETA/pause/resume + built-in Photo, Video, PDF, Word, Excel & Text viewers, granular history clear, and upgraded AMOLED Force Dark web rendering).
-- **Aether Prism UI, Adaptive Icon, Licence Registry & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, 12 WCAG-AA palettes, AMOLED Dark, redesigned About/Licences/Changelog screens linked directly to [`LICENCE.md`](LICENCE.md), Glance widgets, and Play-compliant GitHub Releases update checker.
+- **Verified-Key Privacy-First AI & Optimized Vedic Research Browser:** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`, defaulting cleanly to `nvidia/nemotron-3-ultra-550b-a55b` after API key verification — model names stay hidden across AI screens until API keys are entered and verified), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing, plus the optional Navigation Bar **Vedic Research Browser** (**Vedic Shield & Privacy**, custom vector brand icons for DuckDuckGo, Google, Google AI Mode, Startpage, Brave, Wikipedia & Qwant, Clean/Minimal/Research Hub home layouts, `+` tab button with swipe-to-close + 5s Undo, Chrome-exact Incognito biometric lock, OkHttp Download Manager + Media/PDF/Office viewers, and contrast-verified Force-Dark AMOLED browser & web rendering).
+- **Aether Prism UI, Minimal Vedic Palette, Licence Registry & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, **13 WCAG-AA palettes** (including the dedicated **`Minimal Vedic`** `#AC4A12` theme matched to the default launcher icon), AMOLED Dark, redesigned About/Licences/Changelog screens linked to [`LICENCE.md`](LICENCE.md) & [`vedicc.netlify.app`](https://vedicc.netlify.app/), Glance widgets, and GitHub Releases update checker.
 
 See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under **Settings → About Vedic → Changelog**.
 
@@ -206,7 +199,7 @@ See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under *
       <ul>
         <li><strong>Zero built-in telemetry or API keys</strong> — connect your own Tink-encrypted cloud keys, local Ollama/llama.cpp server, or offline <code>.litertlm</code> bundles.</li>
         <li>Biometric lock, <code>FLAG_SECURE</code> screen protection, zip-slip protection, Local-Only AI transport interceptor, and Glance home widgets.</li>
-        <li><strong>3 decoupled design engines</strong> (Aether Prism, Vedic Silk, Himalayan Mist), Classic/Modern nav chrome, 12 WCAG-AA palettes, AMOLED Dark, 6 Odia sacred motifs, and 10 adaptive icons.</li>
+        <li><strong>3 decoupled design engines</strong> (Aether Prism, Vedic Silk, Himalayan Mist), Classic/Modern nav chrome, 13 WCAG-AA palettes (incl. dedicated Minimal Vedic), AMOLED Dark, 6 Odia sacred motifs, and 10 adaptive icons.</li>
       </ul>
     </td>
   </tr>
@@ -323,22 +316,22 @@ Requires JDK `17` or `21` and Android SDK (`minSdk = 26`, `targetSdk = 36`, `com
 git clone https://github.com/jmm1112/Vedic.git
 cd Vedic
 
-# Assemble Debug APKs (vedic-fdroid-debug.apk / vedic-playstore-debug.apk)
-./gradlew :app:assembleFdroidDebug :app:assemblePlaystoreDebug
+# Assemble F-Droid Debug APK (vedic-fdroid-debug.apk)
+./gradlew :app:assembleFdroidDebug
 
-# Run all JVM & Robolectric unit tests across modules & both app flavors
-./gradlew testDebugUnitTest :app:testFdroidDebugUnitTest :app:testPlaystoreDebugUnitTest :core:model:test :core:localisation:test
+# Run all JVM & Robolectric unit tests across modules & F-Droid flavor
+./gradlew testDebugUnitTest :app:testFdroidDebugUnitTest :core:model:test :core:localisation:test :core:navigation:test
 
 # Verify visual regression snapshots (Roborazzi)
 ./gradlew :app:verifyRoborazziPlaystoreDebug
 
-# Static analysis, Release Lint, Corpus Pipeline tests & Security Scan
-./gradlew detekt :app:lintFdroidRelease :app:lintPlaystoreRelease
+# Static analysis, F-Droid Release Lint, Corpus Pipeline tests & Security Scan
+./gradlew detekt :app:lintFdroidRelease
 pytest tools/data-pipeline/tests
 python3 tools/security_scan.py
 
-# Build F-Droid & Play Store Release APKs and App Bundle (vedic-*-release.apk / .aab)
-./gradlew :app:assembleFdroidRelease :app:assemblePlaystoreRelease :app:bundlePlaystoreRelease
+# Build F-Droid Release APK (vedic-fdroid-release.apk)
+./gradlew :app:assembleFdroidRelease
 ```
 
 ---
@@ -378,5 +371,5 @@ See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`
 
 <div align="center">
   <strong>Crafted with devotion &amp; engineering precision by <a href="https://github.com/jmm1112">Jagamohan Mahapatra</a></strong><br>
-  <sub><a href="https://vedic.netlify.app">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">1st Release APK</a></sub>
+  <sub><a href="https://vedicc.netlify.app/">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">1st F-Droid Release APK</a></sub>
 </div>

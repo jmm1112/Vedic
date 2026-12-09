@@ -331,7 +331,8 @@ fun AiRouteScreen(
                 },
                 title = {
                     val active = uiState.activeProvider
-                    val providerLabel = active?.let { "${it.displayName} · ${it.defaultModel}" } ?: "Select AI Provider"
+                    val readyLocalName = uiState.localModels.firstOrNull { it.isReady }?.displayName
+                    val providerLabel = active?.headerStatusLabel(readyLocalName) ?: "Select AI Provider"
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -1233,7 +1234,9 @@ fun AiRouteScreen(
                     kind = provider.kind,
                     displayName = provider.displayName,
                     baseUrl = provider.baseUrl,
-                    defaultModel = modelId.ifBlank { provider.defaultModel },
+                    defaultModel = modelId.ifBlank {
+                        provider.visibleActiveModelOrNull().orEmpty()
+                    },
                     apiKey = apiKey.takeIf { it.isNotBlank() },
                     activate = true,
                 )

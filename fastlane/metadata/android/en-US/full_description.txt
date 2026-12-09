@@ -18,7 +18,7 @@ WHAT IS INCLUDED
 • Sanskrit Learning Academy: 6 guided lessons, 48-letter Varnamala, 12 Sandhi rules, grammar tables, thematic vocabulary, quiz, SM-2 spaced-repetition flashcards & reading plans
 • Google Keep-style Vedic Notes vault: 10 adaptive note colours, staggered grid/list view, image attachments, passage-anchored highlights, nested notebooks, [[WikiLinks]], #tags, knowledge graph, inline AI Formatter & PBKDF2 + AES-256-GCM encrypted backup export
 • 100% User-Configured Privacy-First AI: runs on-device via LiteRT-LM or LAN Ollama in Local-Only AI Mode, or optional BYOK cloud providers (NVIDIA NIM, Gemini, OpenAI, Anthropic, Groq, OpenRouter) with Hardware Keystore + Google Tink AEAD encryption, citation validation, live web search & theme-synced multi-tab in-app browser
-• Three decoupled design themes (Vedic Silk, Aether Prism, Himalayan Mist), Classic & Modern scroll-hidden navigation bars, 12 WCAG-AA palettes, AMOLED true black mode & 10 adaptive launcher icons
+• Three decoupled design themes (Vedic Silk, Aether Prism, Himalayan Mist), Classic & Modern scroll-hidden navigation bars, 13 WCAG-AA palettes (including Minimal Vedic), AMOLED true black mode & 10 adaptive launcher icons
 
 PRIVACY GUARANTEES
 • Zero ads, zero analytics SDKs, zero Firebase/Play Services tracking, zero mandatory accounts.

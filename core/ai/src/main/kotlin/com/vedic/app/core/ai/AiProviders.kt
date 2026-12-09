@@ -41,12 +41,12 @@ class RemoteAndOllamaProviderClient @Inject constructor(
         apiKey: String?,
     ): ProviderConnectionCheckResult = withContext(Dispatchers.IO) {
         runCatching {
-            val base = profile.baseUrl.trimEnd('/')
-            if (profile.kind.requiresApiKey && apiKey.isNullOrBlank()) {
+            val base = normalizeProviderBaseUrl(profile.kind, profile.baseUrl)
+            if (profile.requiresAuthKey && apiKey.isNullOrBlank()) {
                 return@withContext ProviderConnectionCheckResult(
                     success = false,
                     discoveredModels = emptyList(),
-                    message = "Enter an API key for ${profile.displayName} to fetch active models.",
+                    message = "Enter an API key for ${profile.displayName} to verify and load active models.",
                 )
             }
             val requestBuilder = when (profile.kind) {
@@ -167,14 +167,18 @@ class RemoteAndOllamaProviderClient @Inject constructor(
         apiKey: String?,
         payload: AiPromptPayload,
     ): Request {
-        val base = profile.baseUrl.trimEnd('/')
+        val base = normalizeProviderBaseUrl(profile.kind, profile.baseUrl)
         return when (profile.kind) {
             AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
                 val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/chat/completions")
+                val omitTemperature = profile.kind == AiProviderKind.OPENAI_COMPATIBLE &&
+                    (modelId.startsWith("o1") || modelId.startsWith("o3") || modelId.startsWith("o4"))
                 val jsonBody = buildJsonObject {
                     put("model", modelId)
                     put("stream", true)
-                    put("temperature", payload.temperature)
+                    if (!omitTemperature) {
+                        put("temperature", payload.temperature)
+                    }
                     put(
                         "messages",
                         buildJsonArray {
@@ -322,7 +326,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v1/messages")
                 val jsonBody = buildJsonObject {
                     put("model", modelId)
-                    put("max_tokens", 1024)
+                    put("max_tokens", 4096)
                     put("stream", true)
                     put("temperature", payload.temperature)
                     put("system", payload.systemPrompt)
@@ -439,5 +443,73 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 "This provider does not use direct OkHttp REST requests.",
             )
         }
+    }
+}
+
+/**
+ * Normalizes user-entered or preset base URLs so endpoint suffixes like `/v1`, `/v1beta`,
+ * `/models`, `/chat/completions`, or legacy NVIDIA hosts never produce malformed double paths.
+ */
+fun normalizeProviderBaseUrl(kind: AiProviderKind, rawBaseUrl: String): String {
+    val trimmed = rawBaseUrl.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return kind.defaultBaseUrl.trimEnd('/')
+    return when (kind) {
+        AiProviderKind.NVIDIA -> {
+            var updated = trimmed
+            if (updated.contains("integrate.nvidia.com", ignoreCase = true)) {
+                updated = updated.replace("integrate.nvidia.com", "integrate.api.nvidia.com", ignoreCase = true)
+            }
+            updated = updated
+                .removeSuffix("/chat/completions")
+                .removeSuffix("/models")
+                .trimEnd('/')
+            if (updated.equals("https://integrate.api.nvidia.com", ignoreCase = true)) {
+                "$updated/v1"
+            } else {
+                updated
+            }
+        }
+        AiProviderKind.GEMINI -> {
+            trimmed
+                .replace(Regex("/v1beta/models/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1/models/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1beta/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1/?$", RegexOption.IGNORE_CASE), "")
+                .trimEnd('/')
+                .ifBlank { AiProviderKind.GEMINI.defaultBaseUrl }
+        }
+        AiProviderKind.ANTHROPIC -> {
+            trimmed
+                .replace(Regex("/v1/messages/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1/models/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1/?$", RegexOption.IGNORE_CASE), "")
+                .trimEnd('/')
+                .ifBlank { AiProviderKind.ANTHROPIC.defaultBaseUrl }
+        }
+        AiProviderKind.OPENAI_COMPATIBLE -> {
+            val cleaned = trimmed
+                .removeSuffix("/chat/completions")
+                .removeSuffix("/models")
+                .trimEnd('/')
+            when {
+                cleaned.equals("https://api.openai.com", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://api.groq.com/openai", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://openrouter.ai/api", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://api.deepseek.com", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://api.mistral.ai", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://api.x.ai", ignoreCase = true) -> "$cleaned/v1"
+                else -> cleaned
+            }
+        }
+        AiProviderKind.OLLAMA -> {
+            trimmed
+                .replace(Regex("/api/tags/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/api/chat/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/api/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v1/?$", RegexOption.IGNORE_CASE), "")
+                .trimEnd('/')
+                .ifBlank { AiProviderKind.OLLAMA.defaultBaseUrl }
+        }
+        AiProviderKind.LITERT_LM -> AiProviderKind.LITERT_LM.defaultBaseUrl
     }
 }

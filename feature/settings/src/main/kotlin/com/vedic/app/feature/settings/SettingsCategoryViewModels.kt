@@ -438,7 +438,7 @@ class SettingsAiViewModel @Inject constructor(
             val selected = uiState.value.providers.firstOrNull { it.id == providerId }
             if (selected != null && selected.kind != AiProviderKind.LITERT_LM) {
                 val canAutoFetch = (selected.isLocal || !uiState.value.localOnlyAiMode) &&
-                    (!selected.kind.requiresApiKey || selected.hasApiKeyConfigured)
+                    (!selected.requiresAuthKey || selected.hasApiKeyConfigured)
                 if (canAutoFetch) {
                     fetchModelsInternal(
                         kind = selected.kind,

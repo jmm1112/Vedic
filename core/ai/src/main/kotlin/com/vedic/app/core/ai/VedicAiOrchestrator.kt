@@ -137,7 +137,7 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val apiKey = if (request.provider.kind.requiresApiKey) {
+                val apiKey = if (request.provider.requiresAuthKey) {
                     credentialStore.getApiKey(request.provider.id)
                         ?: throw AiClientException.AuthenticationFailed(401, request.provider.displayName)
                 } else {
@@ -362,7 +362,7 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val key = if (provider.kind.requiresApiKey) {
+                val key = if (provider.requiresAuthKey) {
                     credentialStore.getApiKey(provider.id)
                         ?: throw AiClientException.AuthenticationFailed(401, provider.displayName)
                 } else {
@@ -406,7 +406,7 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val key = if (provider.kind.requiresApiKey) {
+                val key = if (provider.requiresAuthKey) {
                     credentialStore.getApiKey(provider.id)
                         ?: throw AiClientException.AuthenticationFailed(401, provider.displayName)
                 } else {

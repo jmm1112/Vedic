@@ -368,117 +368,28 @@ class ReaderViewModel @Inject constructor(
                 // Small debounce so rapid swiping through verses does not trigger redundant network calls.
                 delay(450L)
             }
-            val localOnly = settingsStore.localOnlyAiMode.first()
-            val providers = aiRepository.observeProviders().first()
-            val localModels = aiRepository.observeLocalModels().first()
-            val readyLocalModel = localModels.firstOrNull { it.isReady }
-            val activeProvider = providers.firstOrNull { it.isActive }
-            val usableProvider = activeProvider?.takeIf { p ->
-                if (localOnly && !p.isLocal) return@takeIf false
-                when (p.kind) {
-                    com.vedic.app.core.ai.AiProviderKind.LITERT_LM -> readyLocalModel != null
-                    com.vedic.app.core.ai.AiProviderKind.OLLAMA -> p.baseUrl.isNotBlank()
-                    else -> p.hasApiKeyConfigured
-                }
-            }
-            if (usableProvider == null) {
-                isAutoEnrichingFlow.value = false
-                autoEnrichmentErrorFlow.value = if (force) {
-                    "Configure your AI API key (NVIDIA, Gemini, OpenAI, Anthropic) or Local AI in Settings → Vedic AI to generate study explanations."
-                } else {
-                    null
-                }
-                return@launch
-            }
-
-            isAutoEnrichingFlow.value = true
-            autoEnrichmentErrorFlow.value = null
-            try {
-                val targetLangName = LanguageCoverageResolver.languageDisplayName(expLang)
-                val primaryLangName = LanguageCoverageResolver.languageDisplayName(primaryLang)
-                val englishRef = passage.translations.firstOrNull {
-                    it.languageCode.equals("en", ignoreCase = true)
-                }?.text
-                val modelLabel = "${usableProvider.displayName} (${usableProvider.defaultModel})"
-
-                if (missingExplanations || missingWordMeanings || force) {
-                    val includeTranslationInStructured = missingTranslation && expLang == primaryLang
-                    val includeWordMeaningsInStructured = missingWordMeanings || (force && passage.wordTokens.isEmpty())
-                    val structured = aiOrchestrator.generateReaderPassageInsights(
-                        provider = usableProvider,
-                        localModel = readyLocalModel,
-                        scriptureTitle = meta.scripture?.romanTitle ?: passage.scriptureId,
-                        canonicalRef = passage.canonicalRef,
-                        sectionTitle = section?.titleEn,
-                        originalText = passage.originalText,
-                        existingTranslation = englishRef,
-                        targetLanguageName = targetLangName,
-                        includeTranslation = includeTranslationInStructured,
-                        includeWordMeanings = includeWordMeaningsInStructured,
-                    )
-
-                    val toCache = buildMap {
-                        if (structured.simpleExplanation.isNotBlank()) {
-                            put(ExplanationSectionKind.SIMPLE_EXPLANATION, structured.simpleExplanation)
-                        }
-                        if (structured.realLifeApplication.isNotBlank()) {
-                            put(ExplanationSectionKind.REAL_LIFE_APPLICATION, structured.realLifeApplication)
-                        }
-                        if (structured.keyPhilosophicalThemes.isNotBlank()) {
-                            put(ExplanationSectionKind.KEY_PHILOSOPHICAL_THEMES, structured.keyPhilosophicalThemes)
-                        }
-                        if (structured.sectionNarrativeContext.isNotBlank()) {
-                            put(ExplanationSectionKind.CHAPTER_CONTEXT, structured.sectionNarrativeContext)
-                        }
-                        if (structured.historicalTextualContext.isNotBlank()) {
-                            put(ExplanationSectionKind.HISTORICAL_TEXTUAL_CONTEXT, structured.historicalTextualContext)
-                        }
-                    }
-
-                    explanationResolver.cacheStructuredInsights(
-                        passageUrn = passage.passageUrn,
-                        languageCode = expLang,
-                        sections = toCache,
-                        translationLanguageCode = if (includeTranslationInStructured) primaryLang else null,
-                        translatedText = structured.translatedText,
-                        modelId = modelLabel,
-                        wordMeaningsRaw = if (includeWordMeaningsInStructured) structured.wordMeanings else null,
-                    )
-                }
-
-                // If primary reading language differs from explanation language and still has no offline translation:
-                if (missingTranslation && (expLang != primaryLang || (!missingExplanations && !missingWordMeanings))) {
-                    val alreadyCached = explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
-                    if (alreadyCached.isNullOrBlank()) {
-                        val translated = aiOrchestrator.translatePassageForReader(
-                            provider = usableProvider,
-                            localModel = readyLocalModel,
-                            scriptureTitle = meta.scripture?.romanTitle ?: passage.scriptureId,
-                            canonicalRef = passage.canonicalRef,
-                            originalText = passage.originalText,
-                            referenceEnglish = englishRef,
-                            targetLanguageName = primaryLangName,
-                        )
-                        explanationResolver.cacheAiTranslation(
-                            passageUrn = passage.passageUrn,
-                            languageCode = primaryLang,
-                            translatedText = translated,
-                            modelId = modelLabel,
-                        )
-                    }
-                }
-
-                isAutoEnrichingFlow.value = false
-                autoEnrichmentErrorFlow.value = null
-                refreshExplanationsTick.value = refreshExplanationsTick.value + 1
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("ReaderViewModel", "User AI auto-enrichment failed for ${passage.passageUrn}", e)
-                isAutoEnrichingFlow.value = false
-                autoEnrichmentErrorFlow.value = e.localizedMessage
-                    ?: "Could not fetch study insights from ${usableProvider.displayName}. Check your API key or local server and tap retry."
-            }
+            executeReaderAutoEnrichment(
+                settingsStore = settingsStore,
+                aiRepository = aiRepository,
+                aiOrchestrator = aiOrchestrator,
+                explanationResolver = explanationResolver,
+                scriptureTitle = meta.scripture?.romanTitle ?: passage.scriptureId,
+                sectionTitle = section?.titleEn,
+                passage = passage,
+                primaryLang = primaryLang,
+                expLang = expLang,
+                missingExplanations = missingExplanations,
+                missingTranslation = missingTranslation,
+                missingWordMeanings = missingWordMeanings,
+                force = force,
+                onStateChange = { busy, error ->
+                    isAutoEnrichingFlow.value = busy
+                    autoEnrichmentErrorFlow.value = error
+                },
+                onRefreshed = {
+                    refreshExplanationsTick.value = refreshExplanationsTick.value + 1
+                },
+            )
         }
     }
 
@@ -773,5 +684,136 @@ class ReaderViewModel @Inject constructor(
                 else -> ordered
             }
         }
+    }
+}
+
+private suspend fun executeReaderAutoEnrichment(
+    settingsStore: VedicSettingsStore,
+    aiRepository: AiRepository,
+    aiOrchestrator: VedicAiOrchestrator,
+    explanationResolver: ScriptureExplanationResolver,
+    scriptureTitle: String,
+    sectionTitle: String?,
+    passage: PassageStudyModel,
+    primaryLang: String,
+    expLang: String,
+    missingExplanations: Boolean,
+    missingTranslation: Boolean,
+    missingWordMeanings: Boolean,
+    force: Boolean,
+    onStateChange: (busy: Boolean, error: String?) -> Unit,
+    onRefreshed: () -> Unit,
+) {
+    val localOnly = settingsStore.localOnlyAiMode.first()
+    val providers = aiRepository.observeProviders().first()
+    val readyLocalModel = aiRepository.observeLocalModels().first().firstOrNull { it.isReady }
+    val usableProvider = providers.firstOrNull { it.isActive }?.takeIf { p ->
+        if (localOnly && !p.isLocal) return@takeIf false
+        when (p.kind) {
+            com.vedic.app.core.ai.AiProviderKind.LITERT_LM -> readyLocalModel != null
+            com.vedic.app.core.ai.AiProviderKind.OLLAMA -> p.baseUrl.isNotBlank()
+            else -> p.hasApiKeyConfigured
+        }
+    }
+    if (usableProvider == null) {
+        onStateChange(
+            false,
+            if (force) {
+                "Configure your AI API key (NVIDIA, Gemini, OpenAI, Anthropic) or Local AI in Settings → Vedic AI to generate study explanations."
+            } else {
+                null
+            },
+        )
+        return
+    }
+
+    onStateChange(true, null)
+    try {
+        val targetLangName = LanguageCoverageResolver.languageDisplayName(expLang)
+        val primaryLangName = LanguageCoverageResolver.languageDisplayName(primaryLang)
+        val englishRef = passage.translations.firstOrNull {
+            it.languageCode.equals("en", ignoreCase = true)
+        }?.text
+        val modelLabel = usableProvider.visibleActiveModelOrNull()
+            ?.let { "${usableProvider.displayName} ($it)" }
+            ?: usableProvider.displayName
+
+        if (missingExplanations || missingWordMeanings || force) {
+            val includeTranslationInStructured = missingTranslation && expLang == primaryLang
+            val includeWordMeaningsInStructured = missingWordMeanings || (force && passage.wordTokens.isEmpty())
+            val structured = aiOrchestrator.generateReaderPassageInsights(
+                provider = usableProvider,
+                localModel = readyLocalModel,
+                scriptureTitle = scriptureTitle,
+                canonicalRef = passage.canonicalRef,
+                sectionTitle = sectionTitle,
+                originalText = passage.originalText,
+                existingTranslation = englishRef,
+                targetLanguageName = targetLangName,
+                includeTranslation = includeTranslationInStructured,
+                includeWordMeanings = includeWordMeaningsInStructured,
+            )
+
+            val toCache = buildMap {
+                if (structured.simpleExplanation.isNotBlank()) {
+                    put(ExplanationSectionKind.SIMPLE_EXPLANATION, structured.simpleExplanation)
+                }
+                if (structured.realLifeApplication.isNotBlank()) {
+                    put(ExplanationSectionKind.REAL_LIFE_APPLICATION, structured.realLifeApplication)
+                }
+                if (structured.keyPhilosophicalThemes.isNotBlank()) {
+                    put(ExplanationSectionKind.KEY_PHILOSOPHICAL_THEMES, structured.keyPhilosophicalThemes)
+                }
+                if (structured.sectionNarrativeContext.isNotBlank()) {
+                    put(ExplanationSectionKind.CHAPTER_CONTEXT, structured.sectionNarrativeContext)
+                }
+                if (structured.historicalTextualContext.isNotBlank()) {
+                    put(ExplanationSectionKind.HISTORICAL_TEXTUAL_CONTEXT, structured.historicalTextualContext)
+                }
+            }
+
+            explanationResolver.cacheStructuredInsights(
+                passageUrn = passage.passageUrn,
+                languageCode = expLang,
+                sections = toCache,
+                translationLanguageCode = if (includeTranslationInStructured) primaryLang else null,
+                translatedText = structured.translatedText,
+                modelId = modelLabel,
+                wordMeaningsRaw = if (includeWordMeaningsInStructured) structured.wordMeanings else null,
+            )
+        }
+
+        if (missingTranslation && (expLang != primaryLang || (!missingExplanations && !missingWordMeanings))) {
+            val alreadyCached = explanationResolver.getCachedAiTranslation(passage.passageUrn, primaryLang)
+            if (alreadyCached.isNullOrBlank()) {
+                val translated = aiOrchestrator.translatePassageForReader(
+                    provider = usableProvider,
+                    localModel = readyLocalModel,
+                    scriptureTitle = scriptureTitle,
+                    canonicalRef = passage.canonicalRef,
+                    originalText = passage.originalText,
+                    referenceEnglish = englishRef,
+                    targetLanguageName = primaryLangName,
+                )
+                explanationResolver.cacheAiTranslation(
+                    passageUrn = passage.passageUrn,
+                    languageCode = primaryLang,
+                    translatedText = translated,
+                    modelId = modelLabel,
+                )
+            }
+        }
+
+        onStateChange(false, null)
+        onRefreshed()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("ReaderViewModel", "User AI auto-enrichment failed for ${passage.passageUrn}", e)
+        onStateChange(
+            false,
+            e.localizedMessage
+                ?: "Could not fetch study insights from ${usableProvider.displayName}. Check your API key or local server and tap retry.",
+        )
     }
 }

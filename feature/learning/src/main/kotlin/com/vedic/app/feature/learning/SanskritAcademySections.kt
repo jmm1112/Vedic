@@ -797,7 +797,7 @@ internal fun InlineSanskritAiTutorSection(
                         )
                         Text(
                             text = uiState.activeAiProvider?.let {
-                                "Using ${it.displayName} · ${it.defaultModel}"
+                                "Using ${it.headerStatusLabel()}"
                             } ?: "Configure your AI provider in Settings → Vedic AI",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,

@@ -135,15 +135,23 @@ fun SettingsAiRouteScreen(
     var editBaseUrl by remember(active?.id, creatingCustomProvider) {
         mutableStateOf(if (creatingCustomProvider) AiProviderKind.OPENAI_COMPATIBLE.defaultBaseUrl else active?.baseUrl.orEmpty())
     }
-    var editModel by remember(active?.id, active?.defaultModel, creatingCustomProvider) {
-        mutableStateOf(if (creatingCustomProvider) AiProviderKind.OPENAI_COMPATIBLE.defaultModel else active?.defaultModel.orEmpty())
+    var editModel by remember(active?.id, active?.defaultModel, active?.isApiKeyVerified, creatingCustomProvider) {
+        mutableStateOf(
+            if (creatingCustomProvider) "" else active?.visibleActiveModelOrNull().orEmpty(),
+        )
     }
     var apiKeyInput by remember(active?.id, creatingCustomProvider) { mutableStateOf("") }
     var importBackend by remember { mutableStateOf(LiteRtBackendPreference.CPU) }
     var showClearChatsConfirm by remember { mutableStateOf(false) }
 
+    LaunchedEffect(uiState.connectionCheckResult) {
+        if (!creatingCustomProvider && uiState.connectionCheckResult?.success == true && apiKeyInput.isNotBlank()) {
+            apiKeyInput = ""
+        }
+    }
+
     // Auto-load active models for an already-configured provider when opening Settings -> Vedic AI
-    LaunchedEffect(active?.id, active?.hasApiKeyConfigured, uiState.localOnlyAiMode) {
+    LaunchedEffect(active?.id, active?.hasApiKeyConfigured, active?.isApiKeyVerified, uiState.localOnlyAiMode) {
         val current = active ?: return@LaunchedEffect
         if (!creatingCustomProvider && shouldAutoDiscoverSettingsModels(current, uiState)) {
             viewModel.fetchModelsForDraft(
@@ -182,12 +190,13 @@ fun SettingsAiRouteScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
+            val readyLocalName = uiState.localModels.firstOrNull { it.isReady }?.displayName
             VedicSettingsTopAppBar(
                 title = "Vedic AI",
                 subtitle = if (uiState.localOnlyAiMode) {
                     "Local-Only offline mode"
                 } else {
-                    active?.let { "${it.displayName} · ${it.defaultModel}" } ?: "Not configured"
+                    active?.headerStatusLabel(readyLocalName) ?: "Not configured"
                 },
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
@@ -312,8 +321,13 @@ fun SettingsAiRouteScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = active?.let {
-                                                "${it.kind.displayName} · ${it.defaultModel}"
+                                            text = active?.let { provider ->
+                                                val model = provider.visibleActiveModelOrNull()
+                                                when {
+                                                    model != null -> "${provider.kind.displayName} · $model"
+                                                    provider.hasApiKeyConfigured -> "${provider.kind.displayName} · Tap Verify Key to load model"
+                                                    else -> "${provider.kind.displayName} · Enter & verify API key"
+                                                }
                                             } ?: "Tap to choose NVIDIA AI, Gemini, OpenAI, Claude, or Local AI",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -387,7 +401,7 @@ fun SettingsAiRouteScreen(
                                             onClick = {
                                                 editKind = kind
                                                 editBaseUrl = kind.defaultBaseUrl
-                                                editModel = kind.defaultModel
+                                                editModel = if (kind.requiresApiKey) "" else kind.defaultModel
                                                 if (editName.isBlank()) editName = kind.displayName
                                             },
                                             label = { Text(kind.displayName) },
@@ -404,16 +418,30 @@ fun SettingsAiRouteScreen(
                                 )
                             }
 
-                            if (editKind.requiresApiKey) {
+                            val effectiveRequiresAuth = if (creatingCustomProvider) {
+                                editKind.requiresApiKey
+                            } else {
+                                active?.requiresAuthKey ?: editKind.requiresApiKey
+                            }
+                            val modelUnlocked = !effectiveRequiresAuth || (
+                                !creatingCustomProvider &&
+                                    active?.isModelReadyForDisplay == true &&
+                                    apiKeyInput.isBlank()
+                                )
+
+                            if (effectiveRequiresAuth) {
                                 OutlinedTextField(
                                     value = apiKeyInput,
                                     onValueChange = { apiKeyInput = it },
                                     label = {
                                         Text(
-                                            if (!creatingCustomProvider && active?.hasApiKeyConfigured == true) {
-                                                "API Key saved (enter new key to replace)"
-                                            } else {
-                                                "Enter ${editKind.displayName} API Key"
+                                            when {
+                                                !creatingCustomProvider && active?.isApiKeyVerified == true ->
+                                                    "API Key verified (enter new key to replace)"
+                                                !creatingCustomProvider && active?.hasApiKeyConfigured == true ->
+                                                    "API Key saved · Verify key to unlock active model"
+                                                else ->
+                                                    "Enter ${editKind.displayName} API Key"
                                             },
                                         )
                                     },
@@ -501,7 +529,7 @@ fun SettingsAiRouteScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    if (uiState.discoveredModels.isNotEmpty()) {
+                                    if (modelUnlocked && uiState.discoveredModels.isNotEmpty()) {
                                         Surface(
                                             shape = CircleShape,
                                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
@@ -525,7 +553,7 @@ fun SettingsAiRouteScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(14.dp))
-                                            .clickable {
+                                            .clickable(enabled = modelUnlocked) {
                                                 if (uiState.discoveredModels.size > 6) {
                                                     modelSearchQuery = ""
                                                     showModelPickerSheet = true
@@ -547,17 +575,27 @@ fun SettingsAiRouteScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = editModel.ifBlank { editKind.defaultModel },
+                                                    text = if (modelUnlocked) {
+                                                        editModel.ifBlank { active?.defaultModel ?: editKind.defaultModel }
+                                                    } else {
+                                                        "Enter & verify API key first"
+                                                    },
                                                     style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = FontWeight.Medium,
+                                                    fontWeight = if (modelUnlocked) FontWeight.Medium else FontWeight.Normal,
+                                                    color = if (modelUnlocked) {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Text(
-                                                    text = if (uiState.discoveredModels.isNotEmpty()) {
-                                                        "Tap to choose from ${uiState.discoveredModels.size} active model(s)"
-                                                    } else {
-                                                        "Verify API key to load live models, or tap to edit manually"
+                                                    text = when {
+                                                        !modelUnlocked -> "Active model appears automatically after key verification"
+                                                        uiState.discoveredModels.isNotEmpty() ->
+                                                            "Tap to choose from ${uiState.discoveredModels.size} active model(s)"
+                                                        else -> "Verified · Tap to change or enter a custom model ID"
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -574,7 +612,7 @@ fun SettingsAiRouteScreen(
                                     }
 
                                     DropdownMenu(
-                                        expanded = showModelDropdownMenu,
+                                        expanded = modelUnlocked && showModelDropdownMenu,
                                         onDismissRequest = { showModelDropdownMenu = false },
                                     ) {
                                         uiState.discoveredModels.forEach { modelId ->
@@ -661,7 +699,7 @@ fun SettingsAiRouteScreen(
                                             kind = editKind,
                                             displayName = editName.ifBlank { active?.displayName ?: editKind.displayName },
                                             baseUrl = editBaseUrl,
-                                            defaultModel = editModel,
+                                            defaultModel = if (modelUnlocked) editModel else "",
                                             apiKey = apiKeyInput.takeIf { it.isNotBlank() },
                                             activate = true,
                                         )
@@ -675,7 +713,7 @@ fun SettingsAiRouteScreen(
                                     Text(if (creatingCustomProvider) "Add & Activate" else "Save & Activate")
                                 }
 
-                                if (!creatingCustomProvider && active != null && active.kind.requiresApiKey && active.hasApiKeyConfigured) {
+                                if (!creatingCustomProvider && active != null && active.requiresAuthKey && active.hasApiKeyConfigured) {
                                     OutlinedButton(
                                         onClick = { viewModel.removeApiKey(active.id) },
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -1354,7 +1392,12 @@ private fun ProviderPickerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = profile.defaultModel,
+                    text = profile.visibleActiveModelOrNull()
+                        ?: if (profile.hasApiKeyConfigured) {
+                            "Verify API key to view active model"
+                        } else {
+                            "Enter & verify API key to load active model"
+                        },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1382,7 +1425,8 @@ private fun ProviderStatusPill(
         provider == null -> Triple("None", MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant)
         provider.kind == AiProviderKind.LITERT_LM && hasLoadedLiteRt -> Triple("Loaded", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         provider.isLocal -> Triple("Local", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-        provider.hasApiKeyConfigured -> Triple("Key saved", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        provider.isApiKeyVerified -> Triple("Verified ✓", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        provider.hasApiKeyConfigured -> Triple("Needs verify", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
         else -> Triple("Needs key", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
     }
     Surface(
@@ -1406,7 +1450,7 @@ private fun shouldAutoDiscoverSettingsModels(
     if (provider.kind == AiProviderKind.LITERT_LM) return false
     if (uiState.discoveredModels.isNotEmpty() || uiState.isFetchingModels) return false
     val networkAllowed = provider.isLocal || !uiState.localOnlyAiMode
-    val authReady = !provider.kind.requiresApiKey || provider.hasApiKeyConfigured
+    val authReady = !provider.requiresAuthKey || provider.hasApiKeyConfigured
     return networkAllowed && authReady
 }
 

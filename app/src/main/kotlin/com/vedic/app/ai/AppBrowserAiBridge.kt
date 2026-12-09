@@ -91,9 +91,10 @@ class AppBrowserAiBridge @Inject constructor(
         }
         val hasConsent = provider.isLocal || permanentConsent || provider.id in sessionConsentedProviders
         if (!provider.isLocal && !hasConsent) {
+            val modelSuffix = provider.visibleActiveModelOrNull()?.let { " ($it)" }.orEmpty()
             emit(
                 BrowserAiStreamState.Error(
-                    message = "Confirm sharing this page excerpt with ${provider.displayName} (${provider.defaultModel}) to generate an analysis.",
+                    message = "Confirm sharing this page excerpt with ${provider.displayName}$modelSuffix to generate an analysis.",
                     requiresCloudConsent = true,
                 ),
             )
@@ -114,7 +115,7 @@ class AppBrowserAiBridge @Inject constructor(
             )
             return@flow
         }
-        if (provider.kind.requiresApiKey && !provider.hasApiKeyConfigured) {
+        if (provider.requiresAuthKey && !provider.hasApiKeyConfigured) {
             emit(
                 BrowserAiStreamState.Error(
                     message = "API key missing for ${provider.displayName}. Add your key in Settings → Vedic AI.",

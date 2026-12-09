@@ -662,7 +662,7 @@ class AiChatViewModel @Inject constructor(
             val selected = uiState.value.providers.firstOrNull { it.id == providerId } ?: return@launch
             val canAutoFetch = selected.kind != AiProviderKind.LITERT_LM &&
                 (selected.isLocal || !uiState.value.localOnlyAiMode) &&
-                (!selected.kind.requiresApiKey || selected.hasApiKeyConfigured)
+                (!selected.requiresAuthKey || selected.hasApiKeyConfigured)
             if (canAutoFetch) {
                 fetchModelsForDraft(selected.kind, selected.displayName, selected.baseUrl, null, selected.id)
             }

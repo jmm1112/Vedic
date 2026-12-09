@@ -76,7 +76,7 @@ import com.vedic.app.core.ui.VedicSettingsSectionHeader
 import com.vedic.app.core.ui.VedicSettingsTopAppBar
 import com.vedic.app.core.ui.VedicSurfaceCard
 
-private const val VEDIC_WEBSITE_URL = "https://vedic.netlify.app"
+private const val VEDIC_WEBSITE_URL = "https://vedicc.netlify.app/"
 private const val VEDIC_GITHUB_URL = "https://github.com/jmm1112/Vedic"
 private const val VEDIC_RELEASES_URL = "https://github.com/jmm1112/Vedic/releases"
 private const val VEDIC_CREATOR_URL = "https://github.com/jmm1112"

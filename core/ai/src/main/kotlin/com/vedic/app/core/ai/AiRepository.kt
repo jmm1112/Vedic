@@ -166,13 +166,21 @@ class OfflineAiRepository @Inject constructor(
             legacyBuiltIn.forEach { userKnowledgeDao.deleteAiProvider(it.id) }
 
             val remaining = existing.filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }.toMutableList()
-            val legacyNvidiaHost = "integrate.nvidia.com"
+            val verifiedUrls = credentialStore.observeVerifiedBaseUrlsByProviderId().first()
             remaining.indices.forEach { index ->
                 val row = remaining[index]
-                if (row.kind == AiProviderKind.NVIDIA.name &&
-                    row.baseUrl.trim().contains(legacyNvidiaHost, ignoreCase = true)
-                ) {
-                    val migrated = row.copy(baseUrl = AiProviderKind.NVIDIA.defaultBaseUrl)
+                val rowKind = runCatching { AiProviderKind.valueOf(row.kind) }
+                    .getOrDefault(AiProviderKind.OPENAI_COMPATIBLE)
+                val normalizedUrl = normalizeProviderBaseUrl(rowKind, row.baseUrl)
+                val shouldUpgradeNvidiaDefault = rowKind == AiProviderKind.NVIDIA &&
+                    row.id !in verifiedUrls &&
+                    row.defaultModel == "meta/llama-3.3-70b-instruct"
+                val nextModel = if (shouldUpgradeNvidiaDefault) AiProviderKind.NVIDIA.defaultModel else row.defaultModel
+                if (normalizedUrl != row.baseUrl || nextModel != row.defaultModel) {
+                    val migrated = row.copy(
+                        baseUrl = normalizedUrl,
+                        defaultModel = nextModel,
+                    )
                     userKnowledgeDao.upsertAiProvider(migrated)
                     remaining[index] = migrated
                 }
@@ -255,21 +263,28 @@ class OfflineAiRepository @Inject constructor(
     override fun observeProviders(): Flow<List<AiProviderProfile>> = combine(
         userKnowledgeDao.observeAiProviders(),
         credentialStore.observeConfiguredProviderIds(),
-    ) { entities, keyedIds ->
+        credentialStore.observeVerifiedBaseUrlsByProviderId(),
+    ) { entities, keyedIds, verifiedUrls ->
         entities
             .filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }
             .map { entity ->
                 val kind = runCatching { AiProviderKind.valueOf(entity.kind) }
                     .getOrDefault(AiProviderKind.OPENAI_COMPATIBLE)
+                val normalizedUrl = normalizeProviderBaseUrl(kind, entity.baseUrl)
+                val requiresAuth = kind.requiresApiKey && !entity.isLocal
+                val hasKey = entity.id in keyedIds || !requiresAuth
+                val verified = !requiresAuth ||
+                    (entity.id in keyedIds && verifiedUrls[entity.id]?.equals(normalizedUrl, ignoreCase = true) == true)
                 AiProviderProfile(
                     id = entity.id,
                     kind = kind,
                     displayName = entity.displayName,
-                    baseUrl = entity.baseUrl,
+                    baseUrl = normalizedUrl,
                     defaultModel = entity.defaultModel,
                     isLocal = entity.isLocal,
                     isActive = entity.isActive,
-                    hasApiKeyConfigured = entity.id in keyedIds || !kind.requiresApiKey,
+                    hasApiKeyConfigured = hasKey,
+                    isApiKeyVerified = verified,
                 )
             }
     }
@@ -329,18 +344,27 @@ class OfflineAiRepository @Inject constructor(
         activate: Boolean,
     ): String {
         val id = providerId ?: "custom-${UUID.randomUUID().toString().take(8)}"
+        val existingRow = userKnowledgeDao.getAllAiProviders().firstOrNull { it.id == id }
+        val normalizedUrl = normalizeProviderBaseUrl(kind, baseUrl)
+        val preservedOrNewModel = defaultModel.trim()
+            .ifBlank { existingRow?.defaultModel?.takeIf { it.isNotBlank() } ?: kind.defaultModel }
+        val isLocalProvider = existingRow?.isLocal ?: (kind.isLocal || id == "llamacpp-local")
         val entity = AiProviderEntity(
             id = id,
             kind = kind.name,
             displayName = displayName.trim().ifBlank { kind.displayName },
-            baseUrl = baseUrl.trim().ifBlank { kind.defaultBaseUrl },
-            defaultModel = defaultModel.trim().ifBlank { kind.defaultModel },
-            isLocal = kind.isLocal,
+            baseUrl = normalizedUrl,
+            defaultModel = preservedOrNewModel,
+            isLocal = isLocalProvider,
             isActive = activate,
         )
         userKnowledgeDao.upsertAiProvider(entity)
         if (!apiKey.isNullOrBlank()) {
             credentialStore.putApiKey(id, apiKey)
+        } else if (existingRow != null &&
+            !normalizeProviderBaseUrl(kind, existingRow.baseUrl).equals(normalizedUrl, ignoreCase = true)
+        ) {
+            credentialStore.invalidateVerification(id)
         }
         if (activate) {
             userKnowledgeDao.setActiveAiProvider(id)
@@ -353,8 +377,14 @@ class OfflineAiRepository @Inject constructor(
     }
 
     override suspend fun testProviderConnection(provider: AiProviderProfile): ProviderConnectionCheckResult {
-        val key = if (provider.kind.requiresApiKey) credentialStore.getApiKey(provider.id) else null
-        return remoteClient.checkConnection(provider, key)
+        val key = if (provider.requiresAuthKey) credentialStore.getApiKey(provider.id) else null
+        return discoverModelsWithKey(
+            kind = provider.kind,
+            displayName = provider.displayName,
+            baseUrl = provider.baseUrl,
+            apiKey = key,
+            existingProviderId = provider.id,
+        )
     }
 
     override suspend fun discoverModelsWithKey(
@@ -364,8 +394,14 @@ class OfflineAiRepository @Inject constructor(
         apiKey: String?,
         existingProviderId: String?,
     ): ProviderConnectionCheckResult {
+        val existingRow = existingProviderId?.let { id ->
+            userKnowledgeDao.getAllAiProviders().firstOrNull { it.id == id }
+        }
+        val normalizedUrl = normalizeProviderBaseUrl(kind, baseUrl)
+        val isLocalProvider = existingRow?.isLocal ?: (kind.isLocal || existingProviderId == "llamacpp-local")
+        val requiresAuth = kind.requiresApiKey && !isLocalProvider
         val resolvedKey = when {
-            !kind.requiresApiKey -> null
+            !requiresAuth -> null
             !apiKey.isNullOrBlank() -> apiKey.trim()
             !existingProviderId.isNullOrBlank() -> credentialStore.getApiKey(existingProviderId)
             else -> null
@@ -374,13 +410,48 @@ class OfflineAiRepository @Inject constructor(
             id = existingProviderId ?: "probe-${kind.name.lowercase()}",
             kind = kind,
             displayName = displayName.ifBlank { kind.displayName },
-            baseUrl = baseUrl.trim().ifBlank { kind.defaultBaseUrl },
+            baseUrl = normalizedUrl,
             defaultModel = kind.defaultModel,
-            isLocal = kind.isLocal,
+            isLocal = isLocalProvider,
             isActive = false,
-            hasApiKeyConfigured = !resolvedKey.isNullOrBlank() || !kind.requiresApiKey,
+            hasApiKeyConfigured = !resolvedKey.isNullOrBlank() || !requiresAuth,
+            isApiKeyVerified = false,
         )
-        return remoteClient.checkConnection(probeProfile, resolvedKey)
+        val result = remoteClient.checkConnection(probeProfile, resolvedKey)
+        if (result.success && !existingProviderId.isNullOrBlank()) {
+            val wasVerifiedBefore = !requiresAuth ||
+                credentialStore.observeVerifiedBaseUrlsByProviderId()
+                    .first()[existingProviderId]
+                    ?.equals(normalizedUrl, ignoreCase = true) == true
+            if (requiresAuth && !resolvedKey.isNullOrBlank()) {
+                credentialStore.markProviderVerified(existingProviderId, normalizedUrl, resolvedKey)
+            }
+            if (existingRow != null) {
+                val updatedModel = when {
+                    kind == AiProviderKind.NVIDIA &&
+                        (!wasVerifiedBefore || existingRow.defaultModel.isBlank() || existingRow.defaultModel == "meta/llama-3.3-70b-instruct") ->
+                        AiProviderKind.NVIDIA.defaultModel
+                    result.discoveredModels.isNotEmpty() && existingRow.defaultModel.isBlank() ->
+                        result.discoveredModels.first()
+                    result.discoveredModels.isNotEmpty() &&
+                        !wasVerifiedBefore &&
+                        kind == AiProviderKind.OPENAI_COMPATIBLE &&
+                        existingRow.defaultModel == kind.defaultModel &&
+                        existingRow.defaultModel !in result.discoveredModels ->
+                        result.discoveredModels.first()
+                    else -> existingRow.defaultModel
+                }
+                if (updatedModel != existingRow.defaultModel || existingRow.baseUrl != normalizedUrl) {
+                    userKnowledgeDao.upsertAiProvider(
+                        existingRow.copy(
+                            baseUrl = normalizedUrl,
+                            defaultModel = updatedModel,
+                        ),
+                    )
+                }
+            }
+        }
+        return result
     }
 
     override suspend fun importLiteRtModel(

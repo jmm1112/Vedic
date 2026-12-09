@@ -83,6 +83,7 @@ internal fun VedicShieldToolbarBadge(
     currentUrl: String,
     siteBlockedCount: Int,
     isIncognito: Boolean,
+    isDarkSurface: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,12 +95,14 @@ internal fun VedicShieldToolbarBadge(
     val badgeContainer = when {
         !isActive -> cs.errorContainer.copy(alpha = 0.72f)
         isIncognito -> Color(0xFF2D273B)
+        isDarkSurface -> Color(0xFF22212A)
         effMode == VedicShieldMode.AGGRESSIVE -> cs.primaryContainer
         else -> cs.secondaryContainer.copy(alpha = 0.8f)
     }
     val iconTint = when {
         !isActive -> cs.error
         isIncognito -> Color(0xFFD0BCFF)
+        isDarkSurface -> Color(0xFFFFB68B)
         effMode == VedicShieldMode.AGGRESSIVE -> cs.primary
         else -> cs.onSecondaryContainer
     }

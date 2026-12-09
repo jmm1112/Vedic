@@ -59,8 +59,8 @@ class VedicUpdaterTest {
         ).isFalse()
 
         // Inline release note link guard
-        assertThat(VedicUpdateUrlPolicy.isSafeReleaseNoteLink("https://vedic.netlify.app")).isTrue()
-        assertThat(VedicUpdateUrlPolicy.isSafeReleaseNoteLink("http://vedic.netlify.app")).isFalse()
+        assertThat(VedicUpdateUrlPolicy.isSafeReleaseNoteLink("https://vedicc.netlify.app/")).isTrue()
+        assertThat(VedicUpdateUrlPolicy.isSafeReleaseNoteLink("http://vedicc.netlify.app/")).isFalse()
         assertThat(VedicUpdateUrlPolicy.isSafeReleaseNoteLink("https://user:secret@github.com/jmm1112")).isFalse()
     }
 
@@ -70,7 +70,7 @@ class VedicUpdaterTest {
             # Vedic v0.3.0
             ## Added
             - **In-app updater** with GitHub Releases support by @jmm1112
-            - View docs at [Vedic Site](https://vedic.netlify.app)
+            - View docs at [Vedic Site](https://vedicc.netlify.app/)
             ## Improved
             - Faster scripture search indexing (#12)
             ## Fixed
@@ -85,7 +85,7 @@ class VedicUpdaterTest {
         assertThat(firstSpans).contains(NoteSpan.Link("@jmm1112", "https://github.com/jmm1112"))
 
         val secondSpans = parsed.sections[0].items[1].spans
-        assertThat(secondSpans).contains(NoteSpan.Link("Vedic Site", "https://vedic.netlify.app"))
+        assertThat(secondSpans).contains(NoteSpan.Link("Vedic Site", "https://vedicc.netlify.app/"))
 
         val improvedSpans = parsed.sections[1].items[0].spans
         assertThat(improvedSpans).contains(NoteSpan.Link("#12", "https://github.com/jmm1112/Vedic/issues/12"))

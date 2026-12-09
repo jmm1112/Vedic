@@ -110,4 +110,40 @@ class VedicBrowserAndShieldUiTest {
         store.saveConfig(cfg)
         assertThat(store.loadConfig()).isEqualTo(cfg)
     }
+
+    @Test
+    fun enablingForceDarkAmoledOnLightAppThemeRendersStartPageAndSearchCardCleanly() {
+        composeRule.setContent {
+            VedicTheme(
+                themeConfig = UserThemeConfig(
+                    designStyle = DesignStyle.MATERIAL_EXPRESSIVE,
+                    navigationBarStyle = NavigationBarStyle.MODERN,
+                    themePreset = ThemePreset.MINIMAL_VEDIC,
+                    appearanceMode = AppearanceMode.LIGHT,
+                    amoledDarkEnabled = false,
+                    showResearchBrowserInNavBar = true,
+                ),
+            ) {
+                VedicInAppBrowserScreen(
+                    initialUrl = "",
+                    isEmbeddedTopLevelTab = true,
+                    onBack = {},
+                    onSavePageToNote = { _, _, _, cb -> cb("") },
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("browser_home_settings_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("browser_setting_force_dark_amoled_switch").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Vedic Research").assertIsDisplayed()
+        composeRule.onNodeWithTag("browser_ntp_search_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("browser_ntp_search_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("browser_search_engine_dropdown").assertIsDisplayed()
+    }
 }

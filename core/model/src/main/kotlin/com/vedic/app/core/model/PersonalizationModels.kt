@@ -23,6 +23,7 @@ enum class ThemePreset(
     val displayName: String,
     val seedHex: Long,
 ) {
+    MINIMAL_VEDIC("Minimal Vedic", 0xFFAC4A12),
     SAFFRON("Saffron", 0xFFC85A17),
     SACRED_GOLD("Sacred Gold", 0xFFB07D19),
     MAROON("Maroon", 0xFF7B1E2B),
@@ -87,6 +88,7 @@ enum class VedicAppIcon(val aliasClassName: String, val displayName: String) {
 fun ThemePreset.matchingAppIcon(amoledDarkEnabled: Boolean = false): VedicAppIcon {
     if (amoledDarkEnabled && this == ThemePreset.MONOCHROME) return VedicAppIcon.AMOLED
     return when (this) {
+        ThemePreset.MINIMAL_VEDIC -> VedicAppIcon.MINIMAL_VEDIC
         ThemePreset.SAFFRON -> VedicAppIcon.SAFFRON
         ThemePreset.SACRED_GOLD -> VedicAppIcon.PREMIUM_GOLD
         ThemePreset.MAROON -> VedicAppIcon.MAROON
@@ -106,7 +108,7 @@ fun ThemePreset.matchingAppIcon(amoledDarkEnabled: Boolean = false): VedicAppIco
  * Returns the companion [ThemePreset] whose colour palette matches this [VedicAppIcon].
  */
 fun VedicAppIcon.matchingThemePreset(): ThemePreset = when (this) {
-    VedicAppIcon.MINIMAL_VEDIC -> ThemePreset.SAFFRON
+    VedicAppIcon.MINIMAL_VEDIC -> ThemePreset.MINIMAL_VEDIC
     VedicAppIcon.SACRED_MANUSCRIPT -> ThemePreset.SANDALWOOD
     VedicAppIcon.LOTUS_GEOMETRY -> ThemePreset.LOTUS_PINK
     VedicAppIcon.OM_MOTIF -> ThemePreset.ROYAL_INDIGO

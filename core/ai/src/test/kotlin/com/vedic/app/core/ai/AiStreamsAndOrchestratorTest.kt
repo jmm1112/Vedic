@@ -22,17 +22,54 @@ class AiStreamsAndOrchestratorTest {
     }
 
     @Test
-    fun nvidiaProviderIsRegisteredAndModelParsersSortCleanly() {
+    fun nvidiaProviderIsRegisteredWithNemotronDefaultAndEndpointsNormalizeCleanly() {
         assertThat(AiProviderKind.NVIDIA.defaultBaseUrl).isEqualTo("https://integrate.api.nvidia.com/v1")
+        assertThat(AiProviderKind.NVIDIA.defaultModel).isEqualTo("nvidia/nemotron-3-ultra-550b-a55b")
         assertThat(AiProviderKind.NVIDIA.requiresApiKey).isTrue()
 
+        // Cross-verify URL normalization across all providers so suffixes never double up
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.NVIDIA, "https://integrate.nvidia.com"))
+            .isEqualTo("https://integrate.api.nvidia.com/v1")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.NVIDIA, "https://integrate.api.nvidia.com/v1/chat/completions"))
+            .isEqualTo("https://integrate.api.nvidia.com/v1")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.GEMINI, "https://generativelanguage.googleapis.com/v1beta"))
+            .isEqualTo("https://generativelanguage.googleapis.com")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.ANTHROPIC, "https://api.anthropic.com/v1/messages"))
+            .isEqualTo("https://api.anthropic.com")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.OPENAI_COMPATIBLE, "https://api.groq.com/openai"))
+            .isEqualTo("https://api.groq.com/openai/v1")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.OLLAMA, "http://127.0.0.1:11434/api/tags"))
+            .isEqualTo("http://127.0.0.1:11434")
+
+        // Model display stays gated until cloud key is both configured and verified
+        val unverifiedNvidia = AiProviderProfile(
+            id = "nvidia-cloud",
+            kind = AiProviderKind.NVIDIA,
+            displayName = "NVIDIA AI (NIM)",
+            baseUrl = AiProviderKind.NVIDIA.defaultBaseUrl,
+            defaultModel = AiProviderKind.NVIDIA.defaultModel,
+            isLocal = false,
+            isActive = true,
+            hasApiKeyConfigured = false,
+            isApiKeyVerified = false,
+        )
+        assertThat(unverifiedNvidia.visibleActiveModelOrNull()).isNull()
+        assertThat(unverifiedNvidia.headerStatusLabel()).contains("Enter & verify API key")
+
+        val verifiedNvidia = unverifiedNvidia.copy(
+            hasApiKeyConfigured = true,
+            isApiKeyVerified = true,
+        )
+        assertThat(verifiedNvidia.visibleActiveModelOrNull()).isEqualTo("nvidia/nemotron-3-ultra-550b-a55b")
+        assertThat(verifiedNvidia.headerStatusLabel()).isEqualTo("NVIDIA AI (NIM) · nvidia/nemotron-3-ultra-550b-a55b")
+
         val nvidiaModelsJson = """
-            {"data":[{"id":"nvidia/llama-3.1-nemotron-70b-instruct"},{"id":"meta/llama-3.3-70b-instruct"},{"id":"meta/llama-3.3-70b-instruct"}]}
+            {"data":[{"id":"nvidia/nemotron-3-ultra-550b-a55b"},{"id":"meta/llama-3.3-70b-instruct"},{"id":"meta/llama-3.3-70b-instruct"}]}
         """.trimIndent()
         val parsed = SseAndNdjsonStreams.parseOpenAiModelsResponse(nvidiaModelsJson)
         assertThat(parsed).containsExactly(
             "meta/llama-3.3-70b-instruct",
-            "nvidia/llama-3.1-nemotron-70b-instruct",
+            "nvidia/nemotron-3-ultra-550b-a55b",
         ).inOrder()
     }
 
@@ -70,10 +107,11 @@ class AiStreamsAndOrchestratorTest {
             kind = AiProviderKind.NVIDIA,
             displayName = "NVIDIA AI (NIM)",
             baseUrl = "https://integrate.api.nvidia.com/v1",
-            defaultModel = "meta/llama-3.3-70b-instruct",
+            defaultModel = "nvidia/nemotron-3-ultra-550b-a55b",
             isLocal = false,
             isActive = true,
             hasApiKeyConfigured = true,
+            isApiKeyVerified = true,
         )
 
         val blocked = orchestrator.askStream(
@@ -81,7 +119,7 @@ class AiStreamsAndOrchestratorTest {
                 query = "Explain BG 2.47",
                 mode = VedicAiMode.GENERAL_ASK,
                 provider = cloudProfile,
-                modelId = "meta/llama-3.3-70b-instruct",
+                modelId = "nvidia/nemotron-3-ultra-550b-a55b",
                 cloudConsentGranted = true,
             ),
         ).first()
@@ -97,7 +135,7 @@ class AiStreamsAndOrchestratorTest {
                 query = "Explain BG 2.47",
                 mode = VedicAiMode.GENERAL_ASK,
                 provider = cloudProfile,
-                modelId = "meta/llama-3.3-70b-instruct",
+                modelId = "nvidia/nemotron-3-ultra-550b-a55b",
                 cloudConsentGranted = false,
             ),
         ).first()

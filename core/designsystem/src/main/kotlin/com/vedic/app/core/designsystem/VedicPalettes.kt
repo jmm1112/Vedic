@@ -30,6 +30,12 @@ object VedicPalettes {
     )
 
     private val profiles: Map<ThemePreset, PaletteProfile> = mapOf(
+        ThemePreset.MINIMAL_VEDIC to PaletteProfile(
+            primarySeed = Color(0xFFAC4A12),
+            secondarySeed = Color(0xFF8C4E27),
+            tertiarySeed = Color(0xFF6B3E2E),
+            neutralTint = Color(0xFF9C7259),
+        ),
         ThemePreset.SAFFRON to PaletteProfile(
             primarySeed = Color(0xFFC85A17),
             secondarySeed = Color(0xFF7B573C),

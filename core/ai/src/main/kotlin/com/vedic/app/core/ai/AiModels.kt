@@ -108,7 +108,7 @@ enum class AiProviderKind(
         displayName = "NVIDIA AI (NIM)",
         isLocal = false,
         defaultBaseUrl = "https://integrate.api.nvidia.com/v1",
-        defaultModel = "meta/llama-3.3-70b-instruct",
+        defaultModel = "nvidia/nemotron-3-ultra-550b-a55b",
         requiresApiKey = true,
     ),
     GEMINI(
@@ -172,7 +172,35 @@ data class AiProviderProfile(
     val isLocal: Boolean,
     val isActive: Boolean,
     val hasApiKeyConfigured: Boolean = false,
-)
+    val isApiKeyVerified: Boolean = false,
+) {
+    /**
+     * Local/LAN self-hosted servers (such as Ollama or localhost llama.cpp) do not require
+     * a verified cloud API key gate even if they use the OpenAI-compatible protocol.
+     */
+    val requiresAuthKey: Boolean
+        get() = kind.requiresApiKey && !isLocal
+
+    /**
+     * Active model IDs for key-authenticated cloud providers remain hidden until a valid
+     * API key is entered and verified against the provider endpoint.
+     */
+    val isModelReadyForDisplay: Boolean
+        get() = !requiresAuthKey || (hasApiKeyConfigured && isApiKeyVerified)
+
+    fun visibleActiveModelOrNull(): String? =
+        if (isModelReadyForDisplay) defaultModel.takeIf { it.isNotBlank() } else null
+
+    fun headerStatusLabel(localReadyModelName: String? = null): String = when {
+        kind == AiProviderKind.LITERT_LM ->
+            if (!localReadyModelName.isNullOrBlank()) "$displayName · $localReadyModelName"
+            else "$displayName · No .litertlm model"
+        !requiresAuthKey -> "$displayName · $defaultModel"
+        !hasApiKeyConfigured -> "$displayName · Enter & verify API key"
+        !isApiKeyVerified -> "$displayName · Verify API key"
+        else -> "$displayName · $defaultModel"
+    }
+}
 
 data class LocalAiModelInfo(
     val id: String,

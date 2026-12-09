@@ -502,28 +502,34 @@ private fun DailyVerseEditorialCard(
                     }
                 }
 
-                Text(
-                    text = daily.originalText,
-                    fontFamily = VedicScriptFonts.DevanagariSerif,
-                    fontSize = 20.sp,
-                    lineHeight = 31.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                )
-
-                daily.transliterationIast?.takeIf { it.isNotBlank() }?.let { iast ->
+                        .padding(top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
-                        text = iast,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Serif,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = daily.originalText.replace(Regex("\\n{2,}"), "\n").trim(),
+                        fontFamily = VedicScriptFonts.DevanagariSerif,
+                        fontSize = 20.sp,
+                        lineHeight = 27.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
+
+                    daily.transliterationIast?.takeIf { it.isNotBlank() }?.let { iast ->
+                        Text(
+                            text = iast.replace(Regex("\\n{2,}"), "\n").trim(),
+                            style = MaterialTheme.typography.bodySmall,
+                            lineHeight = 17.sp,
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 daily.primaryTranslation?.takeIf { it.isNotBlank() }?.let { tr ->

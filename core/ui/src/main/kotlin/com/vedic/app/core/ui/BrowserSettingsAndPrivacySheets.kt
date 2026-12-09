@@ -282,21 +282,34 @@ internal fun BrowserSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(Icons.Outlined.Tune, contentDescription = null, tint = cs.primary)
-                Column {
-                    Text(
-                        text = "Browser Settings",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Rendering · Home Screen · Search Engines · Incognito Privacy",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cs.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Outlined.Tune, contentDescription = null, tint = cs.primary)
+                    Column {
+                        Text(
+                            text = "Browser Settings",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Rendering · Home Screen · Search Engines · Incognito Privacy",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("browser_settings_done_button"),
+                ) {
+                    Text("Done")
                 }
             }
 
@@ -361,13 +374,13 @@ internal fun BrowserSettingsSheet(
                 BrowserSettingsToggleRow(
                     icon = Icons.Outlined.DarkMode,
                     title = "Force Dark Website: AMOLED",
-                    subtitle = "Render dark pages onto true pitch-black #000000 canvas",
+                    subtitle = "Render browser & websites onto true pitch-black #000000 canvas",
                     checked = effectiveAmoledWeb,
-                    enabled = effectiveForceDark,
+                    enabled = true,
                     onCheckedChange = { enabled ->
                         onUpdatePreferences(
                             preferences.copy(
-                                forceDarkWebsites = true,
+                                forceDarkWebsites = if (enabled) true else preferences.forceDarkWebsites,
                                 forceDarkAmoled = enabled,
                             ),
                         )

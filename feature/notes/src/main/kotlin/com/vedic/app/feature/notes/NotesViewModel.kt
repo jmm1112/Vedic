@@ -160,7 +160,7 @@ class NotesViewModel @Inject constructor(
             aiRepository.observeProviders().collect { providers ->
                 val active = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
                 _inlineAiState.update { state ->
-                    state.copy(activeProviderLabel = active?.let { "${it.displayName} · ${it.defaultModel}" })
+                    state.copy(activeProviderLabel = active?.headerStatusLabel())
                 }
             }
         }
@@ -666,7 +666,7 @@ class NoteEditorViewModel @Inject constructor(
             aiRepository.observeProviders().collect { providers ->
                 val active = providers.firstOrNull { it.isActive } ?: providers.firstOrNull()
                 _inlineAiState.update { state ->
-                    state.copy(activeProviderLabel = active?.let { "${it.displayName} · ${it.defaultModel}" })
+                    state.copy(activeProviderLabel = active?.headerStatusLabel())
                 }
             }
         }
@@ -1192,7 +1192,7 @@ private suspend fun streamNoteAiInternal(
 
     stateFlow.update {
         it.copy(
-            activeProviderLabel = "${provider.displayName} · ${provider.defaultModel}",
+            activeProviderLabel = provider.headerStatusLabel(),
             lastActionLabel = actionLabel,
             isFormattingResult = isFormattingMode,
             isStreaming = true,

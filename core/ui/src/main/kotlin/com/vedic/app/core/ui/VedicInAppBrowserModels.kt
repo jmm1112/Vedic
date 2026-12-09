@@ -309,8 +309,9 @@ fun validateCustomSearchTemplate(name: String, rawTemplate: String): String? {
  */
 internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
     val bgHex = if (isAmoled) "#000000" else "#121212"
-    val surfaceHex = if (isAmoled) "#0A0A0A" else "#1C1B1E"
-    val borderHex = if (isAmoled) "#242424" else "#2F2F35"
+    val surfaceHex = if (isAmoled) "#0A0A0C" else "#1C1B1E"
+    val elevatedHex = if (isAmoled) "#131317" else "#252429"
+    val borderHex = if (isAmoled) "#26262C" else "#32323A"
     return """
         (function() {
           try {
@@ -318,6 +319,7 @@ internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
             window.__vedicAmoled = $isAmoled;
             var bgHex = '$bgHex';
             var surfaceHex = '$surfaceHex';
+            var elevatedHex = '$elevatedHex';
             var borderHex = '$borderHex';
 
             if (document.head) {
@@ -360,18 +362,20 @@ internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
             style.textContent =
               ':root, html { color-scheme: dark !important; background-color: ' + bgHex + ' !important; color: #ECE8E1 !important; } ' +
               'body { background-color: ' + bgHex + ' !important; color: #ECE8E1 !important; } ' +
-              'input, textarea, select, button { background-color: ' + surfaceHex + ' !important; color: #ECE8E1 !important; border-color: ' + borderHex + ' !important; } ' +
-              'a, a * { color: #FF9E6B !important; } ' +
-              'table, th, td, blockquote, pre, code { border-color: ' + borderHex + ' !important; } ' +
-              '::placeholder { color: #9C948B !important; } ' +
-              'img, picture, video, canvas, svg { color: inherit; }';
+              'input, textarea, select, [contenteditable="true"], [role="searchbox"], [role="combobox"] { background-color: ' + elevatedHex + ' !important; color: #F2EEE8 !important; border-color: ' + borderHex + ' !important; caret-color: #FFAD78 !important; } ' +
+              'button, [role="button"] { border-color: ' + borderHex + ' !important; color: #ECE8E1; } ' +
+              'a, a * { color: #FFAD78 !important; } ' +
+              'table, th, td, blockquote, pre, code, hr { border-color: ' + borderHex + ' !important; } ' +
+              'pre, code { background-color: ' + surfaceHex + ' !important; color: #EDE9E3 !important; } ' +
+              '::placeholder { color: #A69E95 !important; opacity: 1 !important; } ' +
+              'img, picture, video, canvas { color: inherit; }';
 
             function parseRgbLum(str) {
               if (!str || str === 'transparent') return null;
               var m = str.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/);
               if (!m) return null;
               var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
-              if (a < 0.12) return null;
+              if (a < 0.10) return null;
               var r = parseInt(m[1], 10), g = parseInt(m[2], 10), b = parseInt(m[3], 10);
               return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
             }
@@ -379,24 +383,42 @@ internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
             function processElement(el) {
               if (!el || el.nodeType !== 1) return;
               var tag = el.tagName;
-              if (tag === 'IMG' || tag === 'VIDEO' || tag === 'SVG' || tag === 'CANVAS' || tag === 'PICTURE' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') return;
+              if (tag === 'IMG' || tag === 'VIDEO' || tag === 'CANVAS' || tag === 'PICTURE' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') return;
+              if (tag === 'SVG') {
+                var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (rect && rect.width > 0 && rect.width <= 38 && rect.height <= 38) {
+                  var svgCs = null;
+                  try { svgCs = window.getComputedStyle(el); } catch (_) {}
+                  if (svgCs) {
+                    var fLum = parseRgbLum(svgCs.fill);
+                    if (fLum !== null && fLum < 0.30) el.style.setProperty('fill', '#ECE8E1', 'important');
+                    var sLum = parseRgbLum(svgCs.stroke);
+                    if (sLum !== null && sLum < 0.30) el.style.setProperty('stroke', '#ECE8E1', 'important');
+                  }
+                }
+                return;
+              }
               var cs = null;
               try { cs = window.getComputedStyle(el); } catch (_) { return; }
               if (!cs) return;
               var bgLum = parseRgbLum(cs.backgroundColor);
               if (bgLum !== null) {
                 if (bgLum > 0.34) {
-                  var targetBg = (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN') ? bgHex : surfaceHex;
+                  var isShell = (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN');
+                  var isInteractive = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || el.getAttribute('role') === 'searchbox');
+                  var targetBg = isShell ? bgHex : (isInteractive ? elevatedHex : surfaceHex);
                   el.style.setProperty('background-color', targetBg, 'important');
-                  if (cs.backgroundImage && cs.backgroundImage.indexOf('gradient') !== -1) {
+                  if (cs.backgroundImage && cs.backgroundImage.indexOf('gradient') !== -1 && cs.backgroundImage.indexOf('url(') === -1) {
                     el.style.setProperty('background-image', 'none', 'important');
                   }
-                } else if (window.__vedicAmoled && bgLum < 0.15 && (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN' || tag === 'HEADER' || tag === 'NAV' || tag === 'FOOTER')) {
+                } else if (window.__vedicAmoled && bgLum < 0.16 && (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN' || tag === 'HEADER' || tag === 'NAV' || tag === 'FOOTER')) {
                   el.style.setProperty('background-color', '#000000', 'important');
                 }
+              } else if (cs.backgroundImage && cs.backgroundImage.indexOf('gradient') !== -1 && cs.backgroundImage.indexOf('url(') === -1 && (tag === 'HEADER' || tag === 'NAV' || tag === 'BODY' || tag === 'DIV')) {
+                el.style.setProperty('background-image', 'none', 'important');
               }
               var fgLum = parseRgbLum(cs.color);
-              if (fgLum !== null && fgLum < 0.42 && tag !== 'A') {
+              if (fgLum !== null && fgLum < 0.46 && tag !== 'A') {
                 el.style.setProperty('color', '#ECE8E1', 'important');
               }
               var borderLum = parseRgbLum(cs.borderTopColor);
@@ -407,14 +429,18 @@ internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
 
             window.__vedicApplyDarkPass = function() {
               if (!window.__vedicForceDark) return;
-              var nodes = document.querySelectorAll('body, header, nav, main, section, article, aside, footer, div, ul, li, table, thead, tbody, tr, td, th, form, pre, code, p, span, h1, h2, h3, h4, h5, h6');
-              var maxNodes = Math.min(nodes.length, 1800);
+              var nodes = document.querySelectorAll('body, header, nav, main, section, article, aside, footer, div, form, input, textarea, select, button, ul, ol, li, table, thead, tbody, tr, td, th, dl, dt, dd, blockquote, pre, code, p, span, label, strong, em, small, h1, h2, h3, h4, h5, h6, svg');
+              var maxNodes = Math.min(nodes.length, 2400);
               for (var i = 0; i < maxNodes; i++) {
                 processElement(nodes[i]);
               }
             };
 
-            window.__vedicApplyDarkPass();
+            if (window.requestAnimationFrame) {
+              window.requestAnimationFrame(window.__vedicApplyDarkPass);
+            } else {
+              window.__vedicApplyDarkPass();
+            }
 
             if (!window.__vedicDarkObserver && document.documentElement && window.MutationObserver) {
               var timer = null;
@@ -424,7 +450,7 @@ internal fun buildForceDarkInjectionScript(isAmoled: Boolean): String {
                 timer = setTimeout(function() {
                   timer = null;
                   if (window.__vedicApplyDarkPass) window.__vedicApplyDarkPass();
-                }, 140);
+                }, 120);
               });
               window.__vedicDarkObserver.observe(document.documentElement, {
                 childList: true,
@@ -581,6 +607,8 @@ internal fun createConfiguredBrowserWebView(
         settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            @Suppress("DEPRECATION")
+            databaseEnabled = true
             loadWithOverviewMode = true
             useWideViewPort = true
             builtInZoomControls = true

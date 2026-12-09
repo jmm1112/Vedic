@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,23 +36,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DesktopWindows
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
@@ -82,8 +78,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -97,64 +101,289 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Distinctive icon emblem for built-in and custom search engines.
+ * Recognizable custom brand emblem for every built-in and custom search engine.
  */
 @Composable
 internal fun BrowserSearchEngineGlyph(
     engine: BrowserSearchEngine,
     isIncognito: Boolean = false,
+    isDarkSurface: Boolean = false,
     size: Dp = 20.dp,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    val visual = when (engine.id) {
-        "duckduckgo" -> EngineVisualStyle(Color(0xFFDE5833), Color.White, vector = Icons.Outlined.Explore)
-        "google" -> EngineVisualStyle(Color(0xFF1A73E8), Color.White, label = "G")
-        "google_ai" -> EngineVisualStyle(cs.primary, cs.onPrimary, vector = Icons.Outlined.AutoAwesome)
-        "startpage" -> EngineVisualStyle(Color(0xFF4F5BD5), Color.White, vector = Icons.Outlined.Shield)
-        "brave" -> EngineVisualStyle(Color(0xFFFB542B), Color.White, vector = Icons.Outlined.Security)
-        "wikipedia" -> EngineVisualStyle(
-            bgColor = if (isIncognito) Color(0xFF3E3852) else cs.surfaceContainerHighest,
-            fgColor = if (isIncognito) Color(0xFFF3EFF7) else cs.onSurface,
-            label = "W",
-        )
-        "qwant" -> EngineVisualStyle(Color(0xFF5C97FF), Color.White, vector = Icons.Outlined.TravelExplore)
-        else -> EngineVisualStyle(cs.secondaryContainer, cs.onSecondaryContainer, label = engine.name.firstOrNull()?.uppercase())
-    }
-
-    Surface(
-        modifier = modifier.size(size),
-        shape = CircleShape,
-        color = visual.bgColor,
+    val darkPalette = isIncognito || isDarkSurface
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            val iconVector = visual.vector
-            if (iconVector != null) {
-                Icon(
-                    imageVector = iconVector,
-                    contentDescription = null,
-                    tint = visual.fgColor,
-                    modifier = Modifier.size(size * 0.62f),
-                )
-            } else {
-                Text(
-                    text = visual.label ?: "?",
-                    fontSize = (size.value * 0.52f).sp,
-                    fontWeight = FontWeight.Bold,
-                    color = visual.fgColor,
-                    maxLines = 1,
-                )
+        when (engine.id) {
+            "duckduckgo" -> Canvas(Modifier.fillMaxSize()) { drawDuckDuckGoEmblem() }
+            "google" -> Canvas(Modifier.fillMaxSize()) { drawGoogleGEmblem(darkPalette = darkPalette) }
+            "google_ai" -> Canvas(Modifier.fillMaxSize()) { drawGoogleAiModeEmblem() }
+            "startpage" -> Canvas(Modifier.fillMaxSize()) { drawStartpageEmblem() }
+            "brave" -> Canvas(Modifier.fillMaxSize()) { drawBraveLionEmblem() }
+            "wikipedia" -> Canvas(Modifier.fillMaxSize()) { drawWikipediaWEmblem(darkPalette = darkPalette) }
+            "qwant" -> Canvas(Modifier.fillMaxSize()) { drawQwantQEmblem() }
+            else -> {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = CircleShape,
+                    color = if (darkPalette) Color(0xFF2B2834) else cs.secondaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = engine.name.firstOrNull()?.uppercase() ?: "?",
+                            fontSize = (size.value * 0.50f).sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (darkPalette) Color(0xFFF3EFF7) else cs.onSecondaryContainer,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-private data class EngineVisualStyle(
-    val bgColor: Color,
-    val fgColor: Color,
-    val label: String? = null,
-    val vector: androidx.compose.ui.graphics.vector.ImageVector? = null,
-)
+private fun DrawScope.drawDuckDuckGoEmblem() {
+    val w = size.width
+    val h = size.height
+    drawCircle(color = Color(0xFFDE5833))
+    // Subtle white duck head + neck silhouette
+    val bodyPath = Path().apply {
+        moveTo(w * 0.28f, h * 0.88f)
+        cubicTo(w * 0.24f, h * 0.60f, w * 0.26f, h * 0.25f, w * 0.52f, h * 0.22f)
+        cubicTo(w * 0.68f, h * 0.20f, w * 0.72f, h * 0.36f, w * 0.64f, h * 0.48f)
+        cubicTo(w * 0.60f, h * 0.62f, w * 0.64f, h * 0.76f, w * 0.68f, h * 0.88f)
+        close()
+    }
+    drawPath(bodyPath, color = Color.White)
+    // Green collar bow
+    drawCircle(
+        color = Color(0xFF65BC46),
+        radius = w * 0.11f,
+        center = Offset(w * 0.48f, h * 0.76f),
+    )
+    // Signature yellow-orange duck beak pointing right
+    val beakPath = Path().apply {
+        moveTo(w * 0.58f, h * 0.40f)
+        cubicTo(w * 0.80f, h * 0.36f, w * 0.88f, h * 0.44f, w * 0.84f, h * 0.51f)
+        cubicTo(w * 0.78f, h * 0.57f, w * 0.62f, h * 0.55f, w * 0.56f, h * 0.50f)
+        close()
+    }
+    drawPath(beakPath, color = Color(0xFFF5B700))
+    // Dark duck eye
+    drawCircle(
+        color = Color(0xFF1D1B20),
+        radius = w * 0.055f,
+        center = Offset(w * 0.53f, h * 0.36f),
+    )
+}
+
+private fun DrawScope.drawGoogleGEmblem(darkPalette: Boolean) {
+    val w = size.width
+    val h = size.height
+    drawCircle(color = if (darkPalette) Color(0xFF202124) else Color.White)
+    if (!darkPalette) {
+        drawCircle(
+            color = Color(0x26000000),
+            style = Stroke(width = w * 0.04f),
+        )
+    }
+    val ringPad = w * 0.23f
+    val arcSize = Size(w - ringPad * 2f, h - ringPad * 2f)
+    val topLeft = Offset(ringPad, ringPad)
+    val stroke = Stroke(width = w * 0.16f, cap = StrokeCap.Butt)
+
+    // Red top arc
+    drawArc(Color(0xFFEA4335), startAngle = 200f, sweepAngle = 122f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+    // Yellow left arc
+    drawArc(Color(0xFFFBBC05), startAngle = 140f, sweepAngle = 62f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+    // Green bottom arc
+    drawArc(Color(0xFF34A853), startAngle = 28f, sweepAngle = 114f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+    // Blue right arc
+    drawArc(Color(0xFF4285F4), startAngle = -4f, sweepAngle = 36f, useCenter = false, topLeft = topLeft, size = arcSize, style = stroke)
+    // Blue G horizontal crossbar
+    drawLine(
+        color = Color(0xFF4285F4),
+        start = Offset(w * 0.50f, h * 0.50f),
+        end = Offset(w * 0.84f, h * 0.50f),
+        strokeWidth = w * 0.155f,
+        cap = StrokeCap.Butt,
+    )
+}
+
+private fun DrawScope.drawGoogleAiModeEmblem() {
+    val w = size.width
+    val h = size.height
+    drawCircle(color = Color(0xFF141824))
+    val ringPad = w * 0.10f
+    drawArc(
+        brush = Brush.sweepGradient(
+            listOf(
+                Color(0xFF4285F4),
+                Color(0xFF34A853),
+                Color(0xFFFBBC05),
+                Color(0xFFEA4335),
+                Color(0xFF4285F4),
+            ),
+        ),
+        startAngle = 0f,
+        sweepAngle = 360f,
+        useCenter = false,
+        topLeft = Offset(ringPad, ringPad),
+        size = Size(w - ringPad * 2f, h - ringPad * 2f),
+        style = Stroke(width = w * 0.11f),
+    )
+    // Google AI 4-point Gemini sparkle star
+    val cx = w * 0.50f
+    val cy = h * 0.50f
+    val rOuter = w * 0.29f
+    val starPath = Path().apply {
+        moveTo(cx, cy - rOuter)
+        quadraticTo(cx, cy, cx + rOuter, cy)
+        quadraticTo(cx, cy, cx, cy + rOuter)
+        quadraticTo(cx, cy, cx - rOuter, cy)
+        quadraticTo(cx, cy, cx, cy - rOuter)
+        close()
+    }
+    drawPath(
+        path = starPath,
+        brush = Brush.linearGradient(
+            listOf(Color.White, Color(0xFFA8C7FA)),
+        ),
+    )
+}
+
+private fun DrawScope.drawStartpageEmblem() {
+    val w = size.width
+    val h = size.height
+    drawCircle(
+        brush = Brush.linearGradient(
+            listOf(Color(0xFF6573FF), Color(0xFF4348B8)),
+        ),
+    )
+    val strokeW = w * 0.12f
+    val ringPad = w * 0.25f
+    drawArc(
+        color = Color.White,
+        startAngle = 145f,
+        sweepAngle = 215f,
+        useCenter = false,
+        topLeft = Offset(ringPad, ringPad),
+        size = Size(w - ringPad * 2f, h - ringPad * 2f),
+        style = Stroke(width = strokeW, cap = StrokeCap.Round),
+    )
+    drawLine(
+        color = Color.White,
+        start = Offset(w * 0.62f, h * 0.62f),
+        end = Offset(w * 0.77f, h * 0.77f),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round,
+    )
+    drawCircle(
+        color = Color(0xFF5CE1E6),
+        radius = w * 0.085f,
+        center = Offset(w * 0.62f, h * 0.36f),
+    )
+}
+
+private fun DrawScope.drawBraveLionEmblem() {
+    val w = size.width
+    val h = size.height
+    drawCircle(
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFFFF4D1D), Color(0xFFD92B1C)),
+        ),
+    )
+    // Iconic faceted Brave Lion shield silhouette
+    val head = Path().apply {
+        moveTo(w * 0.26f, h * 0.30f)
+        lineTo(w * 0.36f, h * 0.22f)
+        lineTo(w * 0.50f, h * 0.28f)
+        lineTo(w * 0.64f, h * 0.22f)
+        lineTo(w * 0.74f, h * 0.30f)
+        lineTo(w * 0.77f, h * 0.52f)
+        lineTo(w * 0.66f, h * 0.74f)
+        lineTo(w * 0.50f, h * 0.83f)
+        lineTo(w * 0.34f, h * 0.74f)
+        lineTo(w * 0.23f, h * 0.52f)
+        close()
+    }
+    drawPath(head, color = Color.White)
+    // Inner lion brow + nose bridge accent
+    val bridge = Path().apply {
+        moveTo(w * 0.35f, h * 0.42f)
+        lineTo(w * 0.50f, h * 0.48f)
+        lineTo(w * 0.65f, h * 0.42f)
+        lineTo(w * 0.56f, h * 0.59f)
+        lineTo(w * 0.50f, h * 0.67f)
+        lineTo(w * 0.44f, h * 0.59f)
+        close()
+    }
+    drawPath(bridge, color = Color(0xFFFB542B))
+}
+
+private fun DrawScope.drawWikipediaWEmblem(darkPalette: Boolean) {
+    val w = size.width
+    val h = size.height
+    val bg = if (darkPalette) Color(0xFF2B2A33) else Color(0xFFF3F1EA)
+    val ink = if (darkPalette) Color(0xFFF3EFF7) else Color(0xFF1E1D21)
+    drawCircle(color = bg)
+    drawCircle(color = ink.copy(alpha = 0.24f), style = Stroke(width = w * 0.04f))
+    // Crossed classical W stroke
+    val sw = w * 0.095f
+    val wPath = Path().apply {
+        moveTo(w * 0.22f, h * 0.33f)
+        lineTo(w * 0.39f, h * 0.72f)
+        lineTo(w * 0.56f, h * 0.33f)
+        moveTo(w * 0.44f, h * 0.33f)
+        lineTo(w * 0.61f, h * 0.72f)
+        lineTo(w * 0.78f, h * 0.33f)
+    }
+    drawPath(
+        path = wPath,
+        color = ink,
+        style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+    // Serif horizontal caps
+    drawLine(ink, Offset(w * 0.18f, h * 0.32f), Offset(w * 0.29f, h * 0.32f), strokeWidth = w * 0.055f, cap = StrokeCap.Round)
+    drawLine(ink, Offset(w * 0.71f, h * 0.32f), Offset(w * 0.82f, h * 0.32f), strokeWidth = w * 0.055f, cap = StrokeCap.Round)
+}
+
+private fun DrawScope.drawQwantQEmblem() {
+    val w = size.width
+    val h = size.height
+    drawCircle(color = Color(0xFF1D4ED8))
+    val ringPad = w * 0.24f
+    val strokeW = w * 0.14f
+    drawArc(
+        brush = Brush.sweepGradient(
+            listOf(
+                Color(0xFF60A5FA),
+                Color(0xFFF472B6),
+                Color(0xFFFBBF24),
+                Color(0xFF60A5FA),
+            ),
+        ),
+        startAngle = 0f,
+        sweepAngle = 360f,
+        useCenter = false,
+        topLeft = Offset(ringPad, ringPad),
+        size = Size(w - ringPad * 2f, h - ringPad * 2f),
+        style = Stroke(width = strokeW),
+    )
+    drawLine(
+        color = Color.White,
+        start = Offset(w * 0.58f, h * 0.58f),
+        end = Offset(w * 0.78f, h * 0.78f),
+        strokeWidth = strokeW,
+        cap = StrokeCap.Round,
+    )
+}
 
 /**
  * Compact Firefox-style inline Search Engine Dropdown chip:
@@ -166,6 +395,7 @@ internal fun BrowserSearchEngineDropdownChip(
     activeEngine: BrowserSearchEngine,
     allEngines: List<BrowserSearchEngine>,
     isIncognito: Boolean,
+    isDarkSurface: Boolean = false,
     onSelectEngine: (BrowserSearchEngine) -> Unit,
     onAddCustomEngine: () -> Unit,
     modifier: Modifier = Modifier,
@@ -177,7 +407,11 @@ internal fun BrowserSearchEngineDropdownChip(
         Surface(
             onClick = { expanded = true },
             shape = RoundedCornerShape(16.dp),
-            color = if (isIncognito) Color(0xFF2D273B) else cs.primaryContainer.copy(alpha = 0.72f),
+            color = when {
+                isIncognito -> Color(0xFF2D273B)
+                isDarkSurface -> Color(0xFF222129)
+                else -> cs.primaryContainer.copy(alpha = 0.72f)
+            },
             modifier = Modifier
                 .semantics { contentDescription = "Search engine: ${activeEngine.name}" }
                 .testTag("browser_search_engine_dropdown"),
@@ -190,12 +424,17 @@ internal fun BrowserSearchEngineDropdownChip(
                 BrowserSearchEngineGlyph(
                     engine = activeEngine,
                     isIncognito = isIncognito,
+                    isDarkSurface = isDarkSurface,
                     size = 18.dp,
                 )
                 Icon(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = "Choose search engine",
-                    tint = if (isIncognito) Color(0xFFCBC4D6) else cs.onPrimaryContainer,
+                    tint = when {
+                        isIncognito -> Color(0xFFCBC4D6)
+                        isDarkSurface -> Color(0xFFE6DFD6)
+                        else -> cs.onPrimaryContainer
+                    },
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -218,6 +457,7 @@ internal fun BrowserSearchEngineDropdownChip(
                         BrowserSearchEngineGlyph(
                             engine = engine,
                             isIncognito = isIncognito,
+                            isDarkSurface = isDarkSurface,
                             size = 20.dp,
                         )
                     },
@@ -262,6 +502,7 @@ internal fun BrowserNewTabStartPage(
     preferences: BrowserPreferences,
     bookmarks: List<BrowserBookmark>,
     recentSearchHistory: List<BrowserSearchHistoryEntry>,
+    isDarkSurface: Boolean = false,
     isAmoled: Boolean,
     onSelectEngine: (BrowserSearchEngine) -> Unit,
     onOpenBrowserSettings: (focusCustomEngine: Boolean) -> Unit,
@@ -271,15 +512,48 @@ internal fun BrowserNewTabStartPage(
     val cs = MaterialTheme.colorScheme
     val activeEngine = preferences.activeSearchEngine()
     var searchInput by remember(isIncognito) { mutableStateOf("") }
+    val darkMode = isIncognito || isDarkSurface || isAmoled
     val bgColor = when {
         isIncognito && isAmoled -> Color.Black
         isIncognito -> Color(0xFF14131A)
         isAmoled -> Color.Black
+        darkMode -> Color(0xFF111114)
         else -> cs.background
     }
-    val cardBg = if (isIncognito) Color(0xFF1E1B28) else cs.surfaceContainerHigh
-    val titleColor = if (isIncognito) Color(0xFFF3EFF7) else cs.onBackground
-    val mutedColor = if (isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant
+    val cardBg = when {
+        isIncognito && isAmoled -> Color(0xFF14121C)
+        isIncognito -> Color(0xFF1E1B28)
+        isAmoled -> Color(0xFF121216)
+        darkMode -> Color(0xFF1C1B20)
+        else -> cs.surfaceContainerHigh
+    }
+    val secondaryCardBg = when {
+        isAmoled -> Color(0xFF0D0D11)
+        isIncognito -> Color(0xFF1B1824)
+        darkMode -> Color(0xFF18171C)
+        else -> cs.surfaceContainerLow
+    }
+    val cardBorderColor = when {
+        isIncognito -> Color(0xFF473E5C)
+        isAmoled -> Color(0xFF33333D)
+        darkMode -> Color(0xFF3A3842)
+        else -> cs.outlineVariant.copy(alpha = 0.55f)
+    }
+    val titleColor = when {
+        isIncognito -> Color(0xFFF3EFF7)
+        darkMode -> Color(0xFFF4EFE8)
+        else -> cs.onBackground
+    }
+    val mutedColor = when {
+        isIncognito -> Color(0xFFCBC4D6)
+        darkMode -> Color(0xFFB7AFA5)
+        else -> cs.onSurfaceVariant
+    }
+    val accentColor = when {
+        isIncognito -> Color(0xFFD0BCFF)
+        darkMode -> Color(0xFFFFB68B)
+        else -> cs.primary
+    }
 
     Box(
         modifier = modifier
@@ -373,11 +647,10 @@ internal fun BrowserNewTabStartPage(
                 Surface(
                     shape = RoundedCornerShape(26.dp),
                     color = cardBg,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isIncognito) Color(0xFF473E5C) else cs.outlineVariant.copy(alpha = 0.55f),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, cardBorderColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("browser_ntp_search_card"),
                 ) {
                     Row(
                         modifier = Modifier
@@ -390,6 +663,7 @@ internal fun BrowserNewTabStartPage(
                             activeEngine = activeEngine,
                             allEngines = preferences.allSearchEngines(),
                             isIncognito = isIncognito,
+                            isDarkSurface = darkMode,
                             onSelectEngine = onSelectEngine,
                             onAddCustomEngine = { onOpenBrowserSettings(true) },
                         )
@@ -408,7 +682,7 @@ internal fun BrowserNewTabStartPage(
                                 onValueChange = { searchInput = it },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = titleColor),
-                                cursorBrush = SolidColor(if (isIncognito) Color(0xFFD0BCFF) else cs.primary),
+                                cursorBrush = SolidColor(accentColor),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(
                                     onSearch = {
@@ -430,7 +704,7 @@ internal fun BrowserNewTabStartPage(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                                     contentDescription = "Search or open",
-                                    tint = if (isIncognito) Color(0xFFD0BCFF) else cs.primary,
+                                    tint = accentColor,
                                 )
                             }
                         }
@@ -477,14 +751,14 @@ internal fun BrowserNewTabStartPage(
                             text = "Saved Bookmarks",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = cs.primary,
+                            color = accentColor,
                         )
                     }
                     items(userBookmarks.take(6), key = { "ntp_bm_${it.url}" }) { bm ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = cs.surfaceContainerLow,
-                            border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.4f)),
+                            color = secondaryCardBg,
+                            border = BorderStroke(0.8.dp, cardBorderColor),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onNavigate(bm.url) },
@@ -494,19 +768,20 @@ internal fun BrowserNewTabStartPage(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Icon(Icons.Outlined.Bookmark, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Bookmark, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = bm.title,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
+                                        color = titleColor,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         text = extractBrowserHost(bm.url),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = cs.onSurfaceVariant,
+                                        color = mutedColor,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -522,7 +797,7 @@ internal fun BrowserNewTabStartPage(
                             text = "Sacred & Scholarly Archives",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = cs.primary,
+                            color = accentColor,
                         )
                     }
                     item(key = "ntp_quick_links_grid") {
@@ -535,8 +810,8 @@ internal fun BrowserNewTabStartPage(
                                     pair.forEach { link ->
                                         Surface(
                                             shape = RoundedCornerShape(16.dp),
-                                            color = cs.surfaceContainerLow,
-                                            border = BorderStroke(0.8.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+                                            color = secondaryCardBg,
+                                            border = BorderStroke(0.8.dp, cardBorderColor),
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .clickable { onNavigate(link.url) },
@@ -549,13 +824,14 @@ internal fun BrowserNewTabStartPage(
                                                     text = link.title,
                                                     style = MaterialTheme.typography.labelLarge,
                                                     fontWeight = FontWeight.SemiBold,
+                                                    color = titleColor,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Text(
                                                     text = link.subtitle,
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = cs.onSurfaceVariant,
+                                                    color = mutedColor,
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -585,6 +861,7 @@ internal fun BrowserTabSwitcherOverlay(
     tabs: List<BrowserTabState>,
     activeTabId: String,
     isIncognitoLocked: Boolean,
+    isDarkSurface: Boolean = false,
     isAmoled: Boolean,
     recentlyClosedTabTitle: String?,
     onSelectTab: (String) -> Unit,
@@ -605,11 +882,28 @@ internal fun BrowserTabSwitcherOverlay(
     val incognitoTabs = remember(tabs.toList()) { tabs.filter { it.isIncognito } }
     val shownTabs = if (viewingIncognitoSection) incognitoTabs else normalTabs
 
+    val darkPalette = viewingIncognitoSection || isDarkSurface || isAmoled
     val bgColor = when {
         viewingIncognitoSection && isAmoled -> Color.Black
         viewingIncognitoSection -> Color(0xFF14131A)
         isAmoled -> Color.Black
+        darkPalette -> Color(0xFF111114)
         else -> cs.background
+    }
+    val headerInk = when {
+        viewingIncognitoSection -> Color(0xFFF3EFF7)
+        darkPalette -> Color(0xFFF3EDE6)
+        else -> cs.onSurface
+    }
+    val headerMutedInk = when {
+        viewingIncognitoSection -> Color(0xFFCBC4D6)
+        darkPalette -> Color(0xFFB7AFA5)
+        else -> cs.onSurfaceVariant
+    }
+    val headerAccent = when {
+        viewingIncognitoSection -> Color(0xFFD0BCFF)
+        darkPalette -> Color(0xFFFFB68B)
+        else -> cs.primary
     }
 
     Surface(
@@ -643,7 +937,7 @@ internal fun BrowserTabSwitcherOverlay(
                             Icon(
                                 Icons.Outlined.Close,
                                 contentDescription = "Close tab switcher",
-                                tint = if (viewingIncognitoSection) Color(0xFFF3EFF7) else cs.onSurface,
+                                tint = headerInk,
                             )
                         }
                         FilterChip(
@@ -673,7 +967,7 @@ internal fun BrowserTabSwitcherOverlay(
                             Icon(
                                 Icons.Outlined.Settings,
                                 contentDescription = "Browser settings",
-                                tint = if (viewingIncognitoSection) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                tint = headerMutedInk,
                             )
                         }
                         IconButton(
@@ -688,7 +982,7 @@ internal fun BrowserTabSwitcherOverlay(
                             Icon(
                                 Icons.Outlined.VisibilityOff,
                                 contentDescription = "New Incognito tab",
-                                tint = if (viewingIncognitoSection) Color(0xFFD0BCFF) else cs.onSurfaceVariant,
+                                tint = headerAccent,
                             )
                         }
                         FilledTonalIconButton(
@@ -752,6 +1046,8 @@ internal fun BrowserTabSwitcherOverlay(
                                 tab = tab,
                                 isActive = tab.id == activeTabId,
                                 hidePrivatePreview = tab.isIncognito && isIncognitoLocked,
+                                isDarkSurface = darkPalette,
+                                isAmoled = isAmoled,
                                 onSelect = { onSelectTab(tab.id) },
                                 onClose = { onCloseTab(tab.id) },
                                 onDuplicate = { onDuplicateTab(tab) },
@@ -812,11 +1108,14 @@ private fun SwipeableBrowserTabCard(
     tab: BrowserTabState,
     isActive: Boolean,
     hidePrivatePreview: Boolean,
+    isDarkSurface: Boolean = false,
+    isAmoled: Boolean = false,
     onSelect: () -> Unit,
     onClose: () -> Unit,
     onDuplicate: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    val darkCard = tab.isIncognito || isDarkSurface || isAmoled
     val latestOnClose by rememberUpdatedState(onClose)
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -854,11 +1153,34 @@ private fun SwipeableBrowserTabCard(
     ) {
         val cardBg = when {
             tab.isIncognito && isActive -> Color(0xFF2B243D)
-            tab.isIncognito -> Color(0xFF1D1A28)
+            tab.isIncognito -> if (isAmoled) Color(0xFF14121C) else Color(0xFF1D1A28)
+            darkCard && isActive -> if (isAmoled) Color(0xFF1A1922) else Color(0xFF26232D)
+            darkCard -> if (isAmoled) Color(0xFF0E0E12) else Color(0xFF18171C)
             isActive -> cs.primaryContainer.copy(alpha = 0.34f)
             else -> cs.surfaceContainerLow
         }
-        val activeInk = if (tab.isIncognito) Color(0xFFD0BCFF) else cs.primary
+        val headerStripBg = when {
+            tab.isIncognito -> Color(0xFF282238)
+            darkCard && isActive -> if (isAmoled) Color(0xFF24222D) else Color(0xFF2E2A36)
+            darkCard -> if (isAmoled) Color(0xFF15151B) else Color(0xFF222027)
+            isActive -> cs.primaryContainer.copy(alpha = 0.55f)
+            else -> cs.surfaceContainerHigh.copy(alpha = 0.8f)
+        }
+        val activeInk = when {
+            tab.isIncognito -> Color(0xFFD0BCFF)
+            darkCard -> Color(0xFFFFB68B)
+            else -> cs.primary
+        }
+        val primaryInk = when {
+            tab.isIncognito -> Color(0xFFF3EFF7)
+            darkCard -> Color(0xFFF3EDE6)
+            else -> cs.onSurface
+        }
+        val mutedInk = when {
+            tab.isIncognito -> Color(0xFFCBC4D6)
+            darkCard -> Color(0xFFB7AFA5)
+            else -> cs.onSurfaceVariant
+        }
         val titleText = when {
             hidePrivatePreview -> "Locked Incognito Tab"
             else -> tab.title.ifBlank { if (tab.isIncognito) "Incognito" else "New Tab" }
@@ -869,7 +1191,7 @@ private fun SwipeableBrowserTabCard(
             color = cardBg,
             border = BorderStroke(
                 width = if (isActive) 2.dp else 1.dp,
-                color = if (isActive) activeInk else cs.outlineVariant.copy(alpha = 0.55f),
+                color = if (isActive) activeInk else if (darkCard) Color(0xFF34343D) else cs.outlineVariant.copy(alpha = 0.55f),
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -884,13 +1206,7 @@ private fun SwipeableBrowserTabCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            when {
-                                tab.isIncognito -> Color(0xFF282238)
-                                isActive -> cs.primaryContainer.copy(alpha = 0.55f)
-                                else -> cs.surfaceContainerHigh.copy(alpha = 0.8f)
-                            },
-                        )
+                        .background(headerStripBg)
                         .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -910,7 +1226,7 @@ private fun SwipeableBrowserTabCard(
                         text = titleText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                        color = if (tab.isIncognito) Color(0xFFF3EFF7) else cs.onSurface,
+                        color = primaryInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -922,7 +1238,7 @@ private fun SwipeableBrowserTabCard(
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = "Close tab $titleText",
-                            tint = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                            tint = mutedInk,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -951,7 +1267,7 @@ private fun SwipeableBrowserTabCard(
                             Text(
                                 text = tab.url,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                color = mutedInk,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -968,7 +1284,7 @@ private fun SwipeableBrowserTabCard(
                                 Icon(
                                     imageVector = Icons.Outlined.DesktopWindows,
                                     contentDescription = "Desktop mode active",
-                                    tint = cs.tertiary,
+                                    tint = activeInk,
                                     modifier = Modifier.size(14.dp),
                                 )
                             }
@@ -976,7 +1292,7 @@ private fun SwipeableBrowserTabCard(
                                 Text(
                                     text = "${tab.textZoomPercent}%",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = cs.tertiary,
+                                    color = activeInk,
                                 )
                             }
                         }
@@ -988,7 +1304,7 @@ private fun SwipeableBrowserTabCard(
                                 Icon(
                                     imageVector = Icons.Outlined.ContentCopy,
                                     contentDescription = "Duplicate tab",
-                                    tint = if (tab.isIncognito) Color(0xFFCBC4D6) else cs.onSurfaceVariant,
+                                    tint = mutedInk,
                                     modifier = Modifier.size(15.dp),
                                 )
                             }

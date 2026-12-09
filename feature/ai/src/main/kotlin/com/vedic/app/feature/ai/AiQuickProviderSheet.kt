@@ -84,12 +84,20 @@ internal fun AiQuickProviderAndModelSheet(
 ) {
     val active = uiState.activeProvider
     var apiKeyDraft by remember(active?.id) { mutableStateOf("") }
-    var modelDraft by remember(active?.id, active?.defaultModel) { mutableStateOf(active?.defaultModel.orEmpty()) }
+    var modelDraft by remember(active?.id, active?.defaultModel, active?.isApiKeyVerified) {
+        mutableStateOf(active?.visibleActiveModelOrNull().orEmpty())
+    }
     var showKeyPlaintext by remember { mutableStateOf(false) }
     var showModelDropdown by remember { mutableStateOf(false) }
     var modelSearch by remember(active?.id) { mutableStateOf("") }
 
-    LaunchedEffect(active?.id, active?.hasApiKeyConfigured) {
+    LaunchedEffect(uiState.connectionCheckResult) {
+        if (uiState.connectionCheckResult?.success == true && apiKeyDraft.isNotBlank()) {
+            apiKeyDraft = ""
+        }
+    }
+
+    LaunchedEffect(active?.id, active?.hasApiKeyConfigured, active?.isApiKeyVerified) {
         val current = active ?: return@LaunchedEffect
         if (shouldAutoDiscoverProviderModels(current, uiState)) {
             onFetchModels(
@@ -155,7 +163,8 @@ internal fun AiQuickProviderAndModelSheet(
                         label = {
                             val badge = when {
                                 profile.isLocal -> ""
-                                profile.hasApiKeyConfigured -> " ✓"
+                                profile.isApiKeyVerified -> " ✓"
+                                profile.hasApiKeyConfigured -> " •"
                                 else -> ""
                             }
                             Text(profile.displayName + badge)
@@ -166,16 +175,20 @@ internal fun AiQuickProviderAndModelSheet(
             }
 
             if (active != null && active.kind != AiProviderKind.LITERT_LM) {
-                if (active.kind.requiresApiKey) {
+                val modelUnlocked = active.isModelReadyForDisplay && apiKeyDraft.isBlank()
+                if (active.requiresAuthKey) {
                     OutlinedTextField(
                         value = apiKeyDraft,
                         onValueChange = { apiKeyDraft = it },
                         label = {
                             Text(
-                                if (active.hasApiKeyConfigured) {
-                                    "${active.displayName} API Key (saved · enter to replace)"
-                                } else {
-                                    "Enter ${active.displayName} API Key"
+                                when {
+                                    active.hasApiKeyConfigured && active.isApiKeyVerified ->
+                                        "${active.displayName} API Key (verified · enter to replace)"
+                                    active.hasApiKeyConfigured ->
+                                        "${active.displayName} API Key (saved · verify below)"
+                                    else ->
+                                        "Enter ${active.displayName} API Key"
                                 },
                             )
                         },
@@ -234,14 +247,24 @@ internal fun AiQuickProviderAndModelSheet(
                         } else {
                             Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Fetch Active Models")
+                            Text(
+                                if (active.requiresAuthKey && (!active.isApiKeyVerified || apiKeyDraft.isNotBlank())) {
+                                    "Verify Key & Fetch Models"
+                                } else {
+                                    "Fetch Active Models"
+                                },
+                            )
                         }
                     }
 
-                    if (apiKeyDraft.isNotBlank() || modelDraft != active.defaultModel) {
+                    if (apiKeyDraft.isNotBlank() || (modelUnlocked && modelDraft != active.defaultModel)) {
                         Button(
                             onClick = {
-                                onSaveApiKeyAndModel(active, apiKeyDraft, modelDraft)
+                                onSaveApiKeyAndModel(
+                                    active,
+                                    apiKeyDraft,
+                                    if (modelUnlocked) modelDraft else "",
+                                )
                                 apiKeyDraft = ""
                             },
                             modifier = Modifier.testTag("ai_sheet_save_button"),
@@ -259,7 +282,7 @@ internal fun AiQuickProviderAndModelSheet(
                     )
                 }
 
-                // Model Selector Dropdown View
+                // Model Selector Dropdown View (gated until API key is verified for cloud providers)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,12 +290,12 @@ internal fun AiQuickProviderAndModelSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Select Model",
+                            text = "Active Model",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (uiState.discoveredModels.isNotEmpty()) {
+                        if (modelUnlocked && uiState.discoveredModels.isNotEmpty()) {
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
@@ -295,7 +318,9 @@ internal fun AiQuickProviderAndModelSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .clickable { showModelDropdown = !showModelDropdown }
+                                .clickable(enabled = modelUnlocked) {
+                                    showModelDropdown = !showModelDropdown
+                                }
                                 .testTag("ai_sheet_model_dropdown"),
                         ) {
                             Row(
@@ -306,9 +331,18 @@ internal fun AiQuickProviderAndModelSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = modelDraft.ifBlank { active.defaultModel },
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
+                                    text = if (modelUnlocked) {
+                                        modelDraft.ifBlank { active.defaultModel }
+                                    } else {
+                                        "Enter & verify API key to load active model"
+                                    },
+                                    style = if (modelUnlocked) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (modelUnlocked) FontWeight.Medium else FontWeight.Normal,
+                                    color = if (modelUnlocked) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
@@ -321,7 +355,7 @@ internal fun AiQuickProviderAndModelSheet(
                             }
                         }
 
-                        if (uiState.discoveredModels.size in 1..10) {
+                        if (modelUnlocked && uiState.discoveredModels.size in 1..10) {
                             DropdownMenu(
                                 expanded = showModelDropdown,
                                 onDismissRequest = { showModelDropdown = false },
@@ -352,7 +386,7 @@ internal fun AiQuickProviderAndModelSheet(
                     }
 
                     // Inline searchable list when provider returns many active models (e.g., NVIDIA NIM / OpenAI / Gemini)
-                    if (showModelDropdown && uiState.discoveredModels.size > 10) {
+                    if (modelUnlocked && showModelDropdown && uiState.discoveredModels.size > 10) {
                         val filtered = remember(uiState.discoveredModels, modelSearch) {
                             val q = modelSearch.trim()
                             if (q.isEmpty()) uiState.discoveredModels else uiState.discoveredModels.filter { it.contains(q, ignoreCase = true) }
@@ -456,6 +490,6 @@ private fun shouldAutoDiscoverProviderModels(
     if (provider.kind == AiProviderKind.LITERT_LM) return false
     if (uiState.discoveredModels.isNotEmpty() || uiState.isFetchingModels) return false
     val networkAllowed = provider.isLocal || !uiState.localOnlyAiMode
-    val authReady = !provider.kind.requiresApiKey || provider.hasApiKeyConfigured
+    val authReady = !provider.requiresAuthKey || provider.hasApiKeyConfigured
     return networkAllowed && authReady
 }

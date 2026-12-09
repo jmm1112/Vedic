@@ -11,7 +11,7 @@ import org.junit.Test
 class DesignSystemMatrixContrastTest {
 
     @Test
-    fun all432ThemeCombinationsSatisfyContrastAndAmoledPureBlackRules() {
+    fun all468ThemeCombinationsSatisfyContrastAndAmoledPureBlackRules() {
         var testedCombinations = 0
 
         DesignStyle.entries.forEach { engine ->
@@ -78,8 +78,8 @@ class DesignSystemMatrixContrastTest {
             }
         }
 
-        // 3 engines * 2 nav styles * 3 appearance modes * 2 AMOLED states * 12 palettes = 432 base combinations
-        assertThat(testedCombinations).isEqualTo(432)
+        // 3 engines * 2 nav styles * 3 appearance modes * 2 AMOLED states * 13 palettes = 468 base combinations
+        assertThat(testedCombinations).isEqualTo(468)
     }
 
     @Test
