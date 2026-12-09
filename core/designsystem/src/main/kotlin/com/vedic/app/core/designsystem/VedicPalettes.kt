@@ -121,7 +121,7 @@ object VedicPalettes {
                 if (sdkInt >= Build.VERSION_CODES.S) {
                     if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 } else {
-                    schemeForPreset(ThemePreset.SAFFRON, isDark, customSeedArgb)
+                    schemeForPreset(ThemePreset.MINIMAL_VEDIC, isDark, customSeedArgb)
                 }
             }
             else -> schemeForPreset(preset, isDark, customSeedArgb)
@@ -146,8 +146,8 @@ object VedicPalettes {
     ): ColorScheme {
         val profile = when (preset) {
             ThemePreset.CUSTOM -> deriveCustomProfile(Color(customSeedArgb.toInt()))
-            ThemePreset.MATERIAL_YOU -> profiles.getValue(ThemePreset.SAFFRON)
-            else -> profiles[preset] ?: profiles.getValue(ThemePreset.SAFFRON)
+            ThemePreset.MATERIAL_YOU -> profiles.getValue(ThemePreset.MINIMAL_VEDIC)
+            else -> profiles[preset] ?: profiles.getValue(ThemePreset.MINIMAL_VEDIC)
         }
         val scheme = buildAccessibleScheme(profile = profile, isDark = isDark)
         return if (isAmoled) applyAmoledOverlay(scheme) else scheme

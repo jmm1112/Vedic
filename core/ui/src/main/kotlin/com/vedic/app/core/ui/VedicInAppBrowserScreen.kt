@@ -153,6 +153,7 @@ fun VedicInAppBrowserScreen(
     initialTitle: String? = null,
     isEmbeddedTopLevelTab: Boolean = false,
     aiBridge: BrowserAiBridge = BrowserAiBridge.Unconfigured,
+    hasDeviceSecurityAvailable: () -> Boolean = { true },
     onAuthenticateDevice: (title: String, subtitle: String, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit = { _, _, onSuccess, _ ->
         onSuccess()
     },
@@ -175,21 +176,18 @@ fun VedicInAppBrowserScreen(
     val isAmoledAppTheme = themeConfig.isAmoledEffective(systemDark)
     val cs = MaterialTheme.colorScheme
     var defaultUserAgent by remember { mutableStateOf("") }
-    LaunchedEffect(context) {
-        defaultUserAgent = withContext(Dispatchers.IO) {
-            runCatching { WebSettings.getDefaultUserAgent(context) }.getOrDefault("")
-        }
-    }
 
     val persistenceStore = remember(context) { BrowserPersistenceStore(context) }
     val shieldStore = remember(context) { VedicShieldPersistenceStore(context) }
     var browserPrefs by remember { mutableStateOf(BrowserPreferences()) }
+    var hasUserEditedPrefs by remember { mutableStateOf(false) }
     var shieldConfig by remember { mutableStateOf(VedicShieldConfig()) }
     var shieldStats by remember { mutableStateOf(VedicShieldStats()) }
     val sessionBlockedByHost = remember { mutableStateMapOf<String, Int>() }
     val latestShieldConfig by rememberUpdatedState(shieldConfig)
 
     fun updateBrowserPrefs(next: BrowserPreferences) {
+        hasUserEditedPrefs = true
         browserPrefs = next
         coroutineScope.launch(Dispatchers.IO) { persistenceStore.savePreferences(next) }
     }
@@ -257,8 +255,25 @@ fun VedicInAppBrowserScreen(
             )
         }
     }
-    val tabs = remember { mutableStateListOf(initialTab) }
-    var activeTabId by remember { mutableStateOf(initialTab.id) }
+    val restoredSession = remember(isEmbeddedTopLevelTab) {
+        isEmbeddedTopLevelTab &&
+            VedicBrowserSessionHolder.initialized &&
+            VedicBrowserSessionHolder.tabs.isNotEmpty()
+    }
+    val tabs = remember(restoredSession) {
+        mutableStateListOf<BrowserTabState>().apply {
+            if (restoredSession) {
+                addAll(VedicBrowserSessionHolder.tabs)
+            } else {
+                add(initialTab)
+            }
+        }
+    }
+    var activeTabId by remember(restoredSession) {
+        mutableStateOf(
+            if (restoredSession) VedicBrowserSessionHolder.activeTabId else initialTab.id,
+        )
+    }
     val webViews = remember { mutableStateMapOf<String, WebView>() }
 
     // Closed-tab 5-second undo queue
@@ -287,7 +302,9 @@ fun VedicInAppBrowserScreen(
                 shieldStore.loadConfig() to shieldStore.loadStats(),
             )
         }
-        browserPrefs = loaded.first
+        if (!hasUserEditedPrefs) {
+            browserPrefs = loaded.first
+        }
         bookmarks.clear()
         bookmarks.addAll(loaded.second.first)
         bookmarks.addAll(VEDIC_QUICK_LINKS)
@@ -300,8 +317,22 @@ fun VedicInAppBrowserScreen(
         downloadController.initializeFromDisk()
     }
 
-    // Incognito biometric lock state
-    var isIncognitoLocked by remember { mutableStateOf(false) }
+    // Incognito biometric / device credential / custom passcode lock state
+    var isIncognitoLocked by remember(restoredSession) {
+        mutableStateOf(
+            if (restoredSession) VedicBrowserSessionHolder.isIncognitoLocked else false,
+        )
+    }
+    var authFailureMessage by remember { mutableStateOf<String?>(null) }
+    var isUnlockPromptInFlight by remember { mutableStateOf(false) }
+    var autoPromptCycleId by remember { mutableIntStateOf(0) }
+    var promptedLockKey by remember { mutableStateOf<String?>(null) }
+    var showSetPinDialog by remember { mutableStateOf(false) }
+    var pendingEnableLockAfterPin by remember { mutableStateOf(false) }
+    var showVerifyPinDialog by remember { mutableStateOf(false) }
+    var verifyPinTitle by remember { mutableStateOf("Unlock Incognito") }
+    var pendingPinSuccessAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var reopenSettingsAfterPinDialog by remember { mutableStateOf(false) }
 
     // Sheets & overlays
     var isEditingUrl by remember { mutableStateOf(false) }
@@ -400,22 +431,171 @@ fun VedicInAppBrowserScreen(
         }
     }
 
-    // Protect Incognito screens with FLAG_SECURE & re-lock when leaving Vedic if enabled
+    fun openSetPinModal(
+        enableLockAfterSave: Boolean,
+        onVerifiedAfterSave: (() -> Unit)? = null,
+    ) {
+        if (showBrowserSettingsSheet) {
+            reopenSettingsAfterPinDialog = true
+            showBrowserSettingsSheet = false
+        }
+        pendingEnableLockAfterPin = enableLockAfterSave
+        pendingPinSuccessAction = onVerifiedAfterSave
+        showSetPinDialog = true
+    }
+
+    fun openVerifyPinModal(
+        title: String,
+        onVerified: () -> Unit,
+    ) {
+        if (showBrowserSettingsSheet) {
+            reopenSettingsAfterPinDialog = true
+            showBrowserSettingsSheet = false
+        }
+        verifyPinTitle = title
+        pendingPinSuccessAction = onVerified
+        showVerifyPinDialog = true
+    }
+
+    fun launchIncognitoAuthChallenge(
+        title: String,
+        subtitle: String,
+        onVerified: () -> Unit,
+    ) {
+        if (browserPrefs.hasCustomIncognitoPin) {
+            openVerifyPinModal(title = title, onVerified = onVerified)
+            return
+        }
+        if (!hasDeviceSecurityAvailable()) {
+            authFailureMessage = "No device lock found — create an Incognito passcode"
+            openSetPinModal(enableLockAfterSave = false, onVerifiedAfterSave = onVerified)
+            return
+        }
+        if (isUnlockPromptInFlight) return
+        isUnlockPromptInFlight = true
+        onAuthenticateDevice(
+            title,
+            subtitle,
+            {
+                isUnlockPromptInFlight = false
+                authFailureMessage = null
+                onVerified()
+            },
+            {
+                isUnlockPromptInFlight = false
+                authFailureMessage = "Verify fingerprint, PIN, or password to unlock Incognito"
+            },
+        )
+    }
+
+    fun handleToggleIncognitoLock(enabled: Boolean) {
+        if (enabled) {
+            if (!hasDeviceSecurityAvailable() && !browserPrefs.hasCustomIncognitoPin) {
+                openSetPinModal(enableLockAfterSave = true, onVerifiedAfterSave = null)
+                return
+            }
+            launchIncognitoAuthChallenge(
+                title = "Enable Incognito Lock",
+                subtitle = "Verify fingerprint, face, or password to lock Incognito tabs",
+                onVerified = {
+                    updateBrowserPrefs(browserPrefs.copy(lockIncognitoWhenLeaving = true))
+                    transientMessage = "Incognito lock enabled"
+                },
+            )
+        } else {
+            launchIncognitoAuthChallenge(
+                title = "Disable Incognito Lock",
+                subtitle = "Verify to turn off Incognito lock",
+                onVerified = {
+                    updateBrowserPrefs(browserPrefs.copy(lockIncognitoWhenLeaving = false))
+                    isIncognitoLocked = false
+                    authFailureMessage = null
+                    transientMessage = "Incognito lock turned off"
+                },
+            )
+        }
+    }
+
+    fun lockIncognitoSessionNow() {
+        if (tabs.any { it.isIncognito }) {
+            isIncognitoLocked = true
+            promptedLockKey = null
+            autoPromptCycleId++
+            isEditingUrl = false
+            showFindBar = false
+        }
+    }
+
+    LaunchedEffect(isIncognitoLocked) {
+        if (!isIncognitoLocked) {
+            promptedLockKey = null
+            authFailureMessage = null
+        }
+    }
+
+    val hasBlockingModalOpen =
+        showTabSwitcher || showBrowserSettingsSheet || showVerifyPinDialog || showSetPinDialog
+    val shouldAutoPromptUnlock =
+        activeTab.isIncognito && isIncognitoLocked && !hasBlockingModalOpen
+    LaunchedEffect(shouldAutoPromptUnlock, activeTab.id, autoPromptCycleId) {
+        if (!shouldAutoPromptUnlock) return@LaunchedEffect
+        val currentKey = "${activeTab.id}#$autoPromptCycleId"
+        if (promptedLockKey != currentKey) {
+            promptedLockKey = currentKey
+            launchIncognitoAuthChallenge(
+                title = "Unlock Incognito",
+                subtitle = "Verify fingerprint, face, or password to enter Incognito",
+                onVerified = { isIncognitoLocked = false },
+            )
+        }
+    }
+
+    // Protect Incognito screens with FLAG_SECURE & re-lock on leaving Vedic / Browser tab
     LaunchedEffect(activeTab.isIncognito, isIncognitoLocked) {
         onIncognitoSecurityChanged(activeTab.isIncognito)
     }
-    DisposableEffect(lifecycleOwner, browserPrefs.lockIncognitoWhenLeaving) {
+    val latestPrefs by rememberUpdatedState(browserPrefs)
+    val latestIsUnlockInFlight by rememberUpdatedState(isUnlockPromptInFlight)
+    DisposableEffect(lifecycleOwner, isEmbeddedTopLevelTab) {
         val observer = LifecycleEventObserver { _, event ->
+            val hasIncognito = tabs.any { it.isIncognito }
             if (event == Lifecycle.Event.ON_STOP &&
-                browserPrefs.lockIncognitoWhenLeaving &&
-                tabs.any { it.isIncognito }
+                latestPrefs.lockIncognitoWhenLeaving &&
+                hasIncognito &&
+                !latestIsUnlockInFlight
             ) {
                 isIncognitoLocked = true
+                if (isEmbeddedTopLevelTab) {
+                    VedicBrowserSessionHolder.isIncognitoLocked = true
+                }
+            } else if (event == Lifecycle.Event.ON_START &&
+                isIncognitoLocked &&
+                tabs.any { it.isIncognito } &&
+                !latestIsUnlockInFlight
+            ) {
+                autoPromptCycleId++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            if (isEmbeddedTopLevelTab) {
+                val shouldLockOnExit =
+                    latestPrefs.lockIncognitoWhenLeaving && tabs.any { it.isIncognito }
+                VedicBrowserSessionHolder.tabs = tabs.toMutableList()
+                VedicBrowserSessionHolder.activeTabId = activeTabId
+                VedicBrowserSessionHolder.isIncognitoLocked = isIncognitoLocked || shouldLockOnExit
+                VedicBrowserSessionHolder.initialized = true
+            }
+            val orphanedWebViews = webViews.values.toList()
+            webViews.clear()
+            orphanedWebViews.forEach { wv ->
+                runCatching {
+                    (wv.parent as? ViewGroup)?.removeView(wv)
+                    wv.stopLoading()
+                    wv.destroy()
+                }
+            }
         }
     }
 
@@ -450,13 +630,16 @@ fun VedicInAppBrowserScreen(
 
     fun destroyWebViewNow(wv: WebView?) {
         if (wv != null) {
-            (wv.parent as? ViewGroup)?.removeView(wv)
-            wv.stopLoading()
-            wv.destroy()
+            runCatching {
+                (wv.parent as? ViewGroup)?.removeView(wv)
+                wv.stopLoading()
+                wv.destroy()
+            }
         }
     }
 
     fun openBlankNewTab(incognito: Boolean = false) {
+        val enteringFromOutside = !activeTab.isIncognito || tabs.none { it.isIncognito }
         val newTab = BrowserTabState(
             id = UUID.randomUUID().toString(),
             url = "",
@@ -464,19 +647,31 @@ fun VedicInAppBrowserScreen(
             isNewTabPage = true,
             isIncognito = incognito,
         )
-        if (incognito && tabs.none { it.isIncognito }) {
-            isIncognitoLocked = false
-        }
         tabs.add(newTab)
         activeTabId = newTab.id
         addressInput = ""
         isEditingUrl = false
         showTabSwitcher = false
         showFindBar = false
+        if (incognito) {
+            if (browserPrefs.lockIncognitoWhenLeaving && enteringFromOutside) {
+                isIncognitoLocked = true
+                autoPromptCycleId++
+                promptedLockKey = "${newTab.id}#$autoPromptCycleId"
+                launchIncognitoAuthChallenge(
+                    title = "Unlock Incognito",
+                    subtitle = "Verify fingerprint, face, or password to enter Incognito",
+                    onVerified = { isIncognitoLocked = false },
+                )
+            } else if (tabs.none { it.isIncognito }) {
+                isIncognitoLocked = false
+            }
+        }
     }
 
     fun openUrlInNewTab(url: String, incognito: Boolean = activeTab.isIncognito, switchToTab: Boolean = true) {
         val safeUrl = normalizeSafeBrowserUrl(url, browserPrefs.activeSearchEngine())
+        val enteringFromOutside = incognito && switchToTab && (!activeTab.isIncognito || tabs.none { it.isIncognito })
         val newTab = BrowserTabState(
             id = UUID.randomUUID().toString(),
             url = safeUrl,
@@ -492,6 +687,16 @@ fun VedicInAppBrowserScreen(
             isEditingUrl = false
             showTabSwitcher = false
             showFindBar = false
+            if (enteringFromOutside && browserPrefs.lockIncognitoWhenLeaving) {
+                isIncognitoLocked = true
+                autoPromptCycleId++
+                promptedLockKey = "${newTab.id}#$autoPromptCycleId"
+                launchIncognitoAuthChallenge(
+                    title = "Unlock Incognito",
+                    subtitle = "Verify fingerprint, face, or password to enter Incognito",
+                    onVerified = { isIncognitoLocked = false },
+                )
+            }
         }
     }
 
@@ -578,6 +783,8 @@ fun VedicInAppBrowserScreen(
         transientMessage = "Incognito tabs closed and session scrubbed"
     }
 
+    val latestActiveTabUrl by rememberUpdatedState(activeTab.url)
+
     fun getOrCreateWebView(tab: BrowserTabState): WebView? {
         webViews[tab.id]?.let { return it }
         val created = createConfiguredBrowserWebViewOrNull(
@@ -589,7 +796,7 @@ fun VedicInAppBrowserScreen(
             initialTextZoom = tab.textZoomPercent,
             backgroundColorArgb = webViewBgArgb,
             shouldForceDark = { url ->
-                latestShieldConfig.isForceDarkForSite(url.ifBlank { activeTab.url }, latestForceDark)
+                latestShieldConfig.isForceDarkForSite(url.ifBlank { latestActiveTabUrl }, latestForceDark)
             },
             isAmoledNow = { latestAmoledWeb },
             currentShieldConfig = { latestShieldConfig },
@@ -620,6 +827,9 @@ fun VedicInAppBrowserScreen(
                 }
             },
         ) ?: return null
+        if (!tab.isDesktopMode && defaultUserAgent.isEmpty()) {
+            defaultUserAgent = runCatching { created.settings.userAgentString.orEmpty() }.getOrDefault("")
+        }
         webViews[tab.id] = created
         return created
     }
@@ -871,6 +1081,7 @@ fun VedicInAppBrowserScreen(
                                 }
 
                                 // Interactive Omnibox Pill with inline Search Engine Dropdown when editing
+                                val maskActiveIncognito = activeTab.isIncognito && isIncognitoLocked
                                 Surface(
                                     shape = RoundedCornerShape(24.dp),
                                     color = omniboxBgColor,
@@ -886,7 +1097,7 @@ fun VedicInAppBrowserScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(44.dp)
-                                        .clickable {
+                                        .clickable(enabled = !maskActiveIncognito) {
                                             addressInput = activeTab.url
                                             isEditingUrl = true
                                         }
@@ -961,18 +1172,19 @@ fun VedicInAppBrowserScreen(
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = if (activeTab.isNewTabPage) {
-                                                        "Search ${browserPrefs.activeSearchEngine().name} or URL"
-                                                    } else {
-                                                        activeTab.title
+                                                    text = when {
+                                                        maskActiveIncognito -> "Incognito tabs locked"
+                                                        activeTab.isNewTabPage ->
+                                                            "Search ${browserPrefs.activeSearchEngine().name} or URL"
+                                                        else -> activeTab.title
                                                     },
                                                     style = MaterialTheme.typography.labelLarge,
                                                     fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    color = if (activeTab.isNewTabPage) browserMutedInk else browserInk,
+                                                    color = if (activeTab.isNewTabPage || maskActiveIncognito) browserMutedInk else browserInk,
                                                 )
-                                                if (!activeTab.isNewTabPage) {
+                                                if (!activeTab.isNewTabPage && !maskActiveIncognito) {
                                                     Text(
                                                         text = extractBrowserHost(activeTab.url),
                                                         style = MaterialTheme.typography.labelSmall,
@@ -1076,6 +1288,16 @@ fun VedicInAppBrowserScreen(
                                             openBlankNewTab(incognito = true)
                                         },
                                     )
+                                    if (tabs.any { it.isIncognito }) {
+                                        DropdownMenuItem(
+                                            text = { Text("Lock Incognito Tabs") },
+                                            leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                lockIncognitoSessionNow()
+                                            },
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text("Downloads (${downloadController.items.size})") },
                                         leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
@@ -1419,7 +1641,22 @@ fun VedicInAppBrowserScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                if (activeTab.isNewTabPage) {
+                if (activeTab.isIncognito && isIncognitoLocked) {
+                    BrowserIncognitoLockOverlay(
+                        incognitoTabCount = tabs.count { it.isIncognito },
+                        isAmoled = isAmoledAppTheme || effectiveAmoledWeb,
+                        usesCustomPasscode = browserPrefs.hasCustomIncognitoPin,
+                        statusMessage = authFailureMessage,
+                        onUnlock = {
+                            launchIncognitoAuthChallenge(
+                                title = "Unlock Incognito",
+                                subtitle = "Verify fingerprint, face, or password to access private tabs",
+                                onVerified = { isIncognitoLocked = false },
+                            )
+                        },
+                        onCloseIncognitoTabs = ::closeAllIncognitoTabs,
+                    )
+                } else if (activeTab.isNewTabPage) {
                     BrowserNewTabStartPage(
                         isIncognito = activeTab.isIncognito,
                         preferences = browserPrefs,
@@ -1430,6 +1667,7 @@ fun VedicInAppBrowserScreen(
                         onSelectEngine = { engine ->
                             updateBrowserPrefs(browserPrefs.copy(selectedSearchEngineId = engine.id))
                         },
+                        onToggleIncognitoLock = ::handleToggleIncognitoLock,
                         onOpenBrowserSettings = { focusCustom ->
                             focusCustomSearchEngineInSettings = focusCustom
                             showBrowserSettingsSheet = true
@@ -1456,15 +1694,20 @@ fun VedicInAppBrowserScreen(
                                 container.setBackgroundColor(webViewBgArgb)
                                 if (container.childCount != 1 || container.getChildAt(0) !== currentTabWebView) {
                                     container.removeAllViews()
-                                    (currentTabWebView.parent as? ViewGroup)?.removeView(currentTabWebView)
-                                    container.addView(
-                                        currentTabWebView,
-                                        FrameLayout.LayoutParams(
-                                            ViewGroup.LayoutParams.MATCH_PARENT,
-                                            ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ),
-                                    )
+                                    runCatching { (currentTabWebView.parent as? ViewGroup)?.removeView(currentTabWebView) }
+                                    runCatching {
+                                        container.addView(
+                                            currentTabWebView,
+                                            FrameLayout.LayoutParams(
+                                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                            ),
+                                        )
+                                    }
                                 }
+                            },
+                            onRelease = { container ->
+                                runCatching { container.removeAllViews() }
                             },
                         )
                     } else {
@@ -1507,23 +1750,6 @@ fun VedicInAppBrowserScreen(
                             }
                         }
                     }
-                }
-
-                // Chrome-authentic Incognito Biometric Lock Screen Overlay
-                if (activeTab.isIncognito && isIncognitoLocked) {
-                    BrowserIncognitoLockOverlay(
-                        incognitoTabCount = tabs.count { it.isIncognito },
-                        isAmoled = isAmoledAppTheme || effectiveAmoledWeb,
-                        onUnlock = {
-                            onAuthenticateDevice(
-                                "Unlock Incognito",
-                                "Authenticate to access your private Vedic Browser tabs",
-                                { isIncognitoLocked = false },
-                                {},
-                            )
-                        },
-                        onCloseIncognitoTabs = ::closeAllIncognitoTabs,
-                    )
                 }
 
                 // Saved-to-Note floating banner
@@ -1631,16 +1857,21 @@ fun VedicInAppBrowserScreen(
                 isAmoled = isBrowserAmoledUi,
                 recentlyClosedTabTitle = pendingClosedTab?.tab?.title,
                 onSelectTab = { id ->
+                    val wasIncognito = activeTab.isIncognito
                     val chosen = tabs.firstOrNull { it.id == id }
+                    if (wasIncognito && chosen?.isIncognito == false && browserPrefs.lockIncognitoWhenLeaving) {
+                        isIncognitoLocked = true
+                    }
                     activeTabId = id
                     showTabSwitcher = false
                     showFindBar = false
                     if (chosen?.isIncognito == true && isIncognitoLocked) {
-                        onAuthenticateDevice(
-                            "Unlock Incognito",
-                            "Authenticate to view your private tab",
-                            { isIncognitoLocked = false },
-                            {},
+                        autoPromptCycleId++
+                        promptedLockKey = "${chosen.id}#$autoPromptCycleId"
+                        launchIncognitoAuthChallenge(
+                            title = "Unlock Incognito",
+                            subtitle = "Verify fingerprint, face, or password to enter Incognito",
+                            onVerified = { isIncognitoLocked = false },
                         )
                     }
                 },
@@ -1713,9 +1944,28 @@ fun VedicInAppBrowserScreen(
                 shieldConfig = shieldConfig,
                 shieldBlockedTotal = shieldStats.totalAllBlocked,
                 initialFocusCustomEngine = focusCustomSearchEngineInSettings,
+                hasDeviceSecurity = hasDeviceSecurityAvailable(),
+                hasOpenIncognitoTabs = tabs.any { it.isIncognito },
                 onUpdatePreferences = { next ->
                     updateBrowserPrefs(next)
                 },
+                onToggleIncognitoLock = ::handleToggleIncognitoLock,
+                onManageCustomPin = {
+                    if (browserPrefs.hasCustomIncognitoPin) {
+                        openVerifyPinModal("Verify Current Passcode") {
+                            openSetPinModal(enableLockAfterSave = false)
+                        }
+                    } else {
+                        openSetPinModal(enableLockAfterSave = browserPrefs.lockIncognitoWhenLeaving)
+                    }
+                },
+                onClearCustomPin = {
+                    openVerifyPinModal("Verify Incognito Passcode") {
+                        updateBrowserPrefs(browserPrefs.copy(incognitoPinSalt = "", incognitoPinHash = ""))
+                        transientMessage = "Switched to device screen lock"
+                    }
+                },
+                onLockIncognitoNow = ::lockIncognitoSessionNow,
                 onOpenShieldPrivacy = { showShieldSheet = true },
                 onClearAllCacheAndCookies = {
                     clearAllBrowserData(webViews.values)
@@ -1836,6 +2086,98 @@ fun VedicInAppBrowserScreen(
                     aiStreamJob?.cancel()
                     aiStreaming = false
                     showAiSheet = false
+                },
+            )
+        }
+
+        if (showSetPinDialog) {
+            BrowserSetIncognitoPinDialog(
+                isChangingExisting = browserPrefs.hasCustomIncognitoPin,
+                onDismiss = {
+                    showSetPinDialog = false
+                    pendingEnableLockAfterPin = false
+                    pendingPinSuccessAction = null
+                    if (reopenSettingsAfterPinDialog) {
+                        showBrowserSettingsSheet = true
+                        reopenSettingsAfterPinDialog = false
+                    }
+                },
+                onPinSaved = { salt, hash ->
+                    val shouldEnable = pendingEnableLockAfterPin || browserPrefs.lockIncognitoWhenLeaving
+                    updateBrowserPrefs(
+                        browserPrefs.copy(
+                            lockIncognitoWhenLeaving = shouldEnable,
+                            incognitoPinSalt = salt,
+                            incognitoPinHash = hash,
+                        ),
+                    )
+                    showSetPinDialog = false
+                    pendingEnableLockAfterPin = false
+                    val pending = pendingPinSuccessAction
+                    pendingPinSuccessAction = null
+                    pending?.invoke()
+                    if (reopenSettingsAfterPinDialog) {
+                        showBrowserSettingsSheet = true
+                        reopenSettingsAfterPinDialog = false
+                    }
+                    transientMessage = "Incognito passcode saved"
+                },
+            )
+        }
+
+        if (showVerifyPinDialog) {
+            val osAvailable = hasDeviceSecurityAvailable()
+            BrowserVerifyIncognitoPinDialog(
+                preferences = browserPrefs,
+                title = verifyPinTitle,
+                canAlsoUseDeviceLock = osAvailable,
+                onUseDeviceLock = {
+                    val action = pendingPinSuccessAction
+                    showVerifyPinDialog = false
+                    pendingPinSuccessAction = null
+                    isUnlockPromptInFlight = true
+                    onAuthenticateDevice(
+                        verifyPinTitle,
+                        "Verify fingerprint, face, or device screen lock",
+                        {
+                            isUnlockPromptInFlight = false
+                            authFailureMessage = null
+                            action?.invoke()
+                            if (!showSetPinDialog && reopenSettingsAfterPinDialog) {
+                                showBrowserSettingsSheet = true
+                                reopenSettingsAfterPinDialog = false
+                            }
+                        },
+                        {
+                            isUnlockPromptInFlight = false
+                            authFailureMessage = "Verify fingerprint, PIN, or password to unlock Incognito"
+                            if (reopenSettingsAfterPinDialog) {
+                                showBrowserSettingsSheet = true
+                                reopenSettingsAfterPinDialog = false
+                            }
+                        },
+                    )
+                },
+                onVerified = {
+                    val action = pendingPinSuccessAction
+                    showVerifyPinDialog = false
+                    pendingPinSuccessAction = null
+                    authFailureMessage = null
+                    action?.invoke()
+                    if (!showSetPinDialog && reopenSettingsAfterPinDialog) {
+                        showBrowserSettingsSheet = true
+                        reopenSettingsAfterPinDialog = false
+                    }
+                },
+                onDismiss = {
+                    showVerifyPinDialog = false
+                    pendingPinSuccessAction = null
+                    if (reopenSettingsAfterPinDialog) {
+                        showBrowserSettingsSheet = true
+                        reopenSettingsAfterPinDialog = false
+                    } else if (isIncognitoLocked) {
+                        authFailureMessage = "Verify passcode to unlock Incognito"
+                    }
                 },
             )
         }

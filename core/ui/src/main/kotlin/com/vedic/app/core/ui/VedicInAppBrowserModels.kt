@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Message
+import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
@@ -16,10 +17,13 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.VisibleForTesting
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
@@ -143,7 +147,12 @@ data class BrowserPreferences(
     val forceDarkWebsites: Boolean? = null, // null = follow app dark mode; non-null = explicit user setting
     val forceDarkAmoled: Boolean = false,
     val lockIncognitoWhenLeaving: Boolean = false,
+    val incognitoPinSalt: String = "",
+    val incognitoPinHash: String = "",
 ) {
+    val hasCustomIncognitoPin: Boolean
+        get() = incognitoPinSalt.isNotBlank() && incognitoPinHash.isNotBlank()
+
     fun allSearchEngines(): List<BrowserSearchEngine> =
         VEDIC_BUILTIN_SEARCH_ENGINES + customSearchEngines
 
@@ -772,6 +781,11 @@ internal fun createConfiguredBrowserWebView(
             }
 
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                runCatching {
+                    (view?.parent as? ViewGroup)?.removeView(view)
+                    view?.stopLoading()
+                    view?.destroy()
+                }
                 onWebRendererCrashed(tabId)
                 return true
             }
@@ -892,6 +906,8 @@ internal class BrowserPersistenceStore(context: Context) {
                 forceDarkWebsites = forceDark,
                 forceDarkAmoled = obj.optBoolean("forceDarkAmoled", false),
                 lockIncognitoWhenLeaving = obj.optBoolean("lockIncognitoWhenLeaving", false),
+                incognitoPinSalt = obj.optString("incognitoPinSalt", ""),
+                incognitoPinHash = obj.optString("incognitoPinHash", ""),
             )
         }.getOrDefault(BrowserPreferences())
     }
@@ -921,6 +937,8 @@ internal class BrowserPersistenceStore(context: Context) {
             }
             put("forceDarkAmoled", config.forceDarkAmoled)
             put("lockIncognitoWhenLeaving", config.lockIncognitoWhenLeaving)
+            put("incognitoPinSalt", config.incognitoPinSalt)
+            put("incognitoPinHash", config.incognitoPinHash)
         }
         prefs.edit().putString(KEY_PREFS, payload.toString()).apply()
     }
@@ -1042,4 +1060,57 @@ internal class BrowserPersistenceStore(context: Context) {
         const val KEY_HISTORY = "browser_browsing_history_v1"
         const val KEY_SEARCH_HISTORY = "browser_search_history_v1"
     }
+}
+
+private fun deriveIncognitoPinDigest(pin: String, saltBytes: ByteArray): ByteArray {
+    var digest = ByteArray(0)
+    val md = MessageDigest.getInstance("SHA-256")
+    val pinBytes = pin.toByteArray(Charsets.UTF_8)
+    repeat(2048) { round ->
+        md.reset()
+        md.update(saltBytes)
+        md.update(pinBytes)
+        if (round > 0) md.update(digest)
+        digest = md.digest()
+    }
+    return digest
+}
+
+internal fun createBrowserIncognitoPinCredentials(pin: String): Pair<String, String> {
+    val saltBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    val digest = deriveIncognitoPinDigest(pin, saltBytes)
+    return Base64.encodeToString(saltBytes, Base64.NO_WRAP) to
+        Base64.encodeToString(digest, Base64.NO_WRAP)
+}
+
+internal fun verifyBrowserIncognitoPin(pin: String, prefs: BrowserPreferences): Boolean {
+    if (!prefs.hasCustomIncognitoPin || pin.isEmpty()) return false
+    val saltBytes = runCatching { Base64.decode(prefs.incognitoPinSalt, Base64.NO_WRAP) }.getOrNull() ?: return false
+    val expected = runCatching { Base64.decode(prefs.incognitoPinHash, Base64.NO_WRAP) }.getOrNull() ?: return false
+    val actual = deriveIncognitoPinDigest(pin, saltBytes)
+    return MessageDigest.isEqual(expected, actual)
+}
+
+/**
+ * Process-lifetime session holder so open Browser & Incognito tabs and lock state
+ * survive tab navigation across Home, Library, Study, Notes, AI, and Settings.
+ */
+internal object VedicBrowserSessionHolder {
+    var tabs: MutableList<BrowserTabState> = mutableListOf()
+    var activeTabId: String = ""
+    var isIncognitoLocked: Boolean = false
+    var initialized: Boolean = false
+
+    @VisibleForTesting
+    internal fun reset() {
+        tabs.clear()
+        activeTabId = ""
+        isIncognitoLocked = false
+        initialized = false
+    }
+}
+
+@VisibleForTesting
+fun resetVedicBrowserSessionForTest() {
+    VedicBrowserSessionHolder.reset()
 }

@@ -150,11 +150,11 @@ enum class ScriptOption(
 data class UserThemeConfig(
     val designStyle: DesignStyle = DesignStyle.LIQUID_GLASS,
     val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.MODERN,
-    val themePreset: ThemePreset = ThemePreset.SAFFRON,
+    val themePreset: ThemePreset = ThemePreset.MINIMAL_VEDIC,
     val appearanceMode: AppearanceMode = AppearanceMode.FOLLOW_SYSTEM,
     val amoledDarkEnabled: Boolean = false,
     val readingSurfaceTheme: ReadingSurfaceTheme = ReadingSurfaceTheme.MATCH_APP,
-    val customSeedArgb: Long = 0xFFC85A17,
+    val customSeedArgb: Long = 0xFFAC4A12,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FULL,
     val reduceTransparency: Boolean = false,
     val decorativeMandalaEnabled: Boolean = true,

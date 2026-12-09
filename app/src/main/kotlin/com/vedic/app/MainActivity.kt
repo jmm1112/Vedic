@@ -1,12 +1,15 @@
 package com.vedic.app
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -64,6 +67,125 @@ class MainActivity : FragmentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
 
+    private var pendingCredentialSuccess: (() -> Unit)? = null
+    private var pendingCredentialFailure: (() -> Unit)? = null
+
+    private val confirmDeviceCredentialLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val onSuccess = pendingCredentialSuccess
+        val onFailure = pendingCredentialFailure
+        pendingCredentialSuccess = null
+        pendingCredentialFailure = null
+        if (result.resultCode == RESULT_OK) {
+            onSuccess?.invoke()
+        } else {
+            onFailure?.invoke()
+        }
+    }
+
+    private fun hasSystemDeviceLock(): Boolean {
+        val km = getSystemService(KeyguardManager::class.java)
+        if (km?.isDeviceSecure == true) return true
+        val bm = BiometricManager.from(this)
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        }
+        return bm.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun isBiometricHardwareFallbackError(errorCode: Int): Boolean =
+        errorCode == BiometricPrompt.ERROR_HW_NOT_PRESENT ||
+            errorCode == BiometricPrompt.ERROR_HW_UNAVAILABLE ||
+            errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS ||
+            errorCode == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL
+
+    private fun launchKeyguardConfirm(
+        title: String,
+        subtitle: String,
+        onSuccess: () -> Unit,
+        onFailure: () -> Unit,
+    ): Boolean {
+        val km = getSystemService(KeyguardManager::class.java) ?: return false
+        if (!km.isDeviceSecure) return false
+        @Suppress("DEPRECATION")
+        val confirmIntent = km.createConfirmDeviceCredentialIntent(title, subtitle) ?: return false
+        pendingCredentialSuccess = onSuccess
+        pendingCredentialFailure = onFailure
+        return runCatching {
+            confirmDeviceCredentialLauncher.launch(confirmIntent)
+            true
+        }.getOrElse {
+            pendingCredentialSuccess = null
+            pendingCredentialFailure = null
+            false
+        }
+    }
+
+    private fun authenticateDevicePrompt(
+        title: String,
+        subtitle: String,
+        onSuccess: () -> Unit,
+        onFailure: () -> Unit,
+    ) {
+        val bm = BiometricManager.from(this)
+        val isApi30Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        val canUsePrompt = if (isApi30Plus) {
+            bm.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            ) == BiometricManager.BIOMETRIC_SUCCESS
+        } else {
+            val kmSecure = getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+            kmSecure && bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+        }
+        if (!canUsePrompt) {
+            if (!launchKeyguardConfirm(title, subtitle, onSuccess, onFailure)) {
+                onFailure()
+            }
+            return
+        }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (isBiometricHardwareFallbackError(errorCode) &&
+                        launchKeyguardConfirm(title, subtitle, onSuccess, onFailure)
+                    ) {
+                        return
+                    }
+                    onFailure()
+                }
+            },
+        )
+        val builder = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+        if (isApi30Plus) {
+            builder.setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        }
+        runCatching { prompt.authenticate(builder.build()) }
+            .onFailure {
+                if (!launchKeyguardConfirm(title, subtitle, onSuccess, onFailure)) {
+                    onFailure()
+                }
+            }
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleController.wrapContextWithSavedLocale(newBase))
     }
@@ -85,49 +207,11 @@ class MainActivity : FragmentActivity() {
             var showAnimatedSplash by rememberSaveable { mutableStateOf(true) }
             var incognitoFlagSecureActive by remember { mutableStateOf(false) }
 
-            val canAuthenticateWithDevice = remember {
-                BiometricManager.from(this).canAuthenticate(
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-                ) == BiometricManager.BIOMETRIC_SUCCESS
-            }
-
-            fun authenticateDevicePrompt(
-                title: String,
-                subtitle: String,
-                onSuccess: () -> Unit,
-                onFailure: () -> Unit,
-            ) {
-                if (!canAuthenticateWithDevice) {
-                    onSuccess()
+            fun triggerUnlockPrompt() {
+                if (!hasSystemDeviceLock()) {
+                    isUnlocked = true
                     return
                 }
-                val executor = ContextCompat.getMainExecutor(this)
-                val prompt = BiometricPrompt(
-                    this,
-                    executor,
-                    object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                            onSuccess()
-                        }
-
-                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                            onFailure()
-                        }
-                    },
-                )
-                val info = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setSubtitle(subtitle)
-                    .setAllowedAuthenticators(
-                        BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                            BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-                    )
-                    .build()
-                prompt.authenticate(info)
-            }
-
-            fun triggerUnlockPrompt() {
                 authenticateDevicePrompt(
                     title = "Unlock Vedic",
                     subtitle = "Authenticate to access your sacred library and private notes",
@@ -199,6 +283,7 @@ class MainActivity : FragmentActivity() {
                         VedicAppShell(
                             navigator = navigator,
                             browserAiBridge = browserAiBridge,
+                            hasDeviceSecurityAvailable = ::hasSystemDeviceLock,
                             onAuthenticateDevice = ::authenticateDevicePrompt,
                             onIncognitoSecurityChanged = { protected -> incognitoFlagSecureActive = protected },
                             onSaveWebPageToNote = mainViewModel::saveWebPageToNote,

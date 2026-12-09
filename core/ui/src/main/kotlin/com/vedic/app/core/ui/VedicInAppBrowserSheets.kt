@@ -65,10 +65,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +88,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -505,6 +508,7 @@ internal fun BrowserNewTabStartPage(
     isDarkSurface: Boolean = false,
     isAmoled: Boolean,
     onSelectEngine: (BrowserSearchEngine) -> Unit,
+    onToggleIncognitoLock: (Boolean) -> Unit = {},
     onOpenBrowserSettings: (focusCustomEngine: Boolean) -> Unit,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -625,6 +629,48 @@ internal fun BrowserNewTabStartPage(
                                 color = mutedColor,
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = cardBg,
+                                border = BorderStroke(0.8.dp, cardBorderColor),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onToggleIncognitoLock(!preferences.lockIncognitoWhenLeaving) }
+                                    .testTag("browser_incognito_ntp_lock_card"),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Lock,
+                                        contentDescription = null,
+                                        tint = accentColor,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Lock Incognito tabs",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = titleColor,
+                                        )
+                                        Text(
+                                            text = "Ask for fingerprint or passcode when entering or returning",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = mutedColor,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = preferences.lockIncognitoWhenLeaving,
+                                        onCheckedChange = onToggleIncognitoLock,
+                                        modifier = Modifier.testTag("browser_incognito_ntp_lock_switch"),
+                                    )
+                                }
+                            }
                         } else {
                             VedicDynamicAppLogo(
                                 size = 58.dp,
@@ -1117,36 +1163,41 @@ private fun SwipeableBrowserTabCard(
     val cs = MaterialTheme.colorScheme
     val darkCard = tab.isIncognito || isDarkSurface || isAmoled
     val latestOnClose by rememberUpdatedState(onClose)
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.StartToEnd || value == SwipeToDismissBoxValue.EndToStart) {
-                latestOnClose()
-                true
-            } else {
-                false
-            }
-        },
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd ||
+            dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
+        ) {
+            latestOnClose()
+        }
+    }
 
     SwipeToDismissBox(
         state = dismissState,
         backgroundContent = {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = cs.errorContainer.copy(alpha = 0.85f),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center,
+            val activeSwipeDir = dismissState.dismissDirection
+            if (activeSwipeDir != SwipeToDismissBoxValue.Settled) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cs.errorContainer,
+                    modifier = Modifier.fillMaxSize(),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Swipe to close tab",
-                        tint = cs.onErrorContainer,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = if (activeSwipeDir == SwipeToDismissBoxValue.StartToEnd) {
+                            Alignment.CenterStart
+                        } else {
+                            Alignment.CenterEnd
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Swipe to close tab",
+                            tint = cs.onErrorContainer,
+                        )
+                    }
                 }
             }
         },
@@ -1156,15 +1207,15 @@ private fun SwipeableBrowserTabCard(
             tab.isIncognito -> if (isAmoled) Color(0xFF14121C) else Color(0xFF1D1A28)
             darkCard && isActive -> if (isAmoled) Color(0xFF1A1922) else Color(0xFF26232D)
             darkCard -> if (isAmoled) Color(0xFF0E0E12) else Color(0xFF18171C)
-            isActive -> cs.primaryContainer.copy(alpha = 0.34f)
+            isActive -> cs.primaryContainer.copy(alpha = 0.42f).compositeOver(cs.surface)
             else -> cs.surfaceContainerLow
         }
         val headerStripBg = when {
             tab.isIncognito -> Color(0xFF282238)
             darkCard && isActive -> if (isAmoled) Color(0xFF24222D) else Color(0xFF2E2A36)
             darkCard -> if (isAmoled) Color(0xFF15151B) else Color(0xFF222027)
-            isActive -> cs.primaryContainer.copy(alpha = 0.55f)
-            else -> cs.surfaceContainerHigh.copy(alpha = 0.8f)
+            isActive -> cs.primaryContainer.copy(alpha = 0.65f).compositeOver(cs.surface)
+            else -> cs.surfaceContainerHigh
         }
         val activeInk = when {
             tab.isIncognito -> Color(0xFFD0BCFF)

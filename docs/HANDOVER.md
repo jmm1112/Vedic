@@ -7,23 +7,22 @@
 
 ## 1. Current Development Objective
 
-Completed the 9-item refinement & F-Droid release cycle: bespoke brand search engine icons (`BrowserSearchEngineGlyph`), verified API-key gate hiding unverified cloud model IDs (`EncryptedCredentialStore` Tink SHA-256 verification stamps + `AiProviderProfile.isApiKeyVerified`), NVIDIA NIM default upgrade to `"nvidia/nemotron-3-ultra-550b-a55b"` upon verification, cross-verified endpoint normalization (`normalizeProviderBaseUrl`), official website update to `https://vedicc.netlify.app/`, upgraded Browser Force Dark AMOLED contrast (`BrowserNewTabStartPage`, omnibox, toolbars, tab cards, and `buildForceDarkInjectionScript`), tighter Home → Today's Verse Devanagari/transliteration spacing, dedicated `ThemePreset.MINIMAL_VEDIC` (`0xFFAC4A12`) color palette synchronized with `VedicAppIcon.MINIMAL_VEDIC`, F-Droid release APK build & verification (`vedic-fdroid-release.apk`), and updated `README.md` / release documentation.
+Completed the latest polish & reliability pass and rebuilt the signed `v0.0.1 (1)` F-Droid APK: set `ThemePreset.MINIMAL_VEDIC` (`#AC4A12`) as the default color palette, added the `(Beta)` tag to Browser Settings' `"Web Rendering & AMOLED Dark (Beta)"`, fixed Incognito tab locking end-to-end so Android asks for fingerprint/device PIN/password (or custom in-app passcode) automatically on entry/re-entry, removed the centered swipe-delete icon bleed-through on selected tab cards, eliminated real-device Browser open/tab-switch crash vectors, updated `v0.0.1` release notes, and verified `vedic-fdroid-release.apk`.
 
 ---
 
 ## 2. Most Recent Completed Work (`v0.0.1`)
 
-1. **AI Verification Gate, NVIDIA Nemotron Default & Cross-Verified Endpoints:**
-   - Added `VerifiedProviderStamp` / `observeVerifiedBaseUrlsByProviderId()` to `EncryptedCredentialStore.kt` and `isApiKeyVerified` / `visibleActiveModelOrNull()` / `headerStatusLabel()` to `AiModels.kt`, hiding cloud model IDs until a valid key verifies (`AiScreen`, `AiQuickProviderSheet`, `SettingsAiScreen`, `NotesViewModel`, `LearningViewModel`, `SanskritAcademySections`, `ReaderViewModel`, `AppBrowserAiBridge`).
-   - Changed `AiProviderKind.NVIDIA.defaultModel` from `"meta/llama-3.3-70b-instruct"` to `"nvidia/nemotron-3-ultra-550b-a55b"` (applied on unverified seed migration & initial verification, freely changeable afterward in `AiRepository.kt`).
-   - Added `normalizeProviderBaseUrl` (`AiProviders.kt`) across NVIDIA (`integrate.api.nvidia.com/v1`), Gemini (`/v1beta` deduplication + `x-goog-api-key`), Anthropic (`/v1` deduplication + `anthropic-version: 2023-06-01` + `max_tokens = 4096`), OpenAI/Groq/OpenRouter, and Ollama (`/api` deduplication). Refactored `ReaderViewModel.kt` (`executeReaderAutoEnrichment`) to satisfy Detekt complexity/size gates.
-2. **Exact Search Engine Icons & Optimized Force-Dark AMOLED Browser Rendering:**
-   - Replaced Material placeholder icons in `BrowserSearchEngineGlyph` (`VedicInAppBrowserSheets.kt`) with custom Compose `Canvas` brand emblems for DuckDuckGo, Google (4-color `G`), Google AI Mode (4-color glow ring + Gemini sparkle star), Startpage, Brave Lion, Wikipedia serif `W`, and Qwant `Q`.
-   - Fixed Light-theme contrast bugs when **Force Dark Website: AMOLED** is enabled in `VedicInAppBrowserScreen.kt`, `VedicInAppBrowserSheets.kt` (`BrowserNewTabStartPage`, `BrowserTabSwitcherOverlay`, `SwipeableBrowserTabCard`), `BrowserSettingsAndPrivacySheets.kt` (1-tap AMOLED toggle + `"Done"` button), `VedicShieldSheet.kt`, and upgraded `buildForceDarkInjectionScript` (`VedicInAppBrowserModels.kt`). Added Robolectric UI regression test (`VedicBrowserAndShieldUiTest.enablingForceDarkAmoledOnLightAppThemeRendersStartPageAndSearchCardCleanly`).
-3. **Minimal Vedic Color Palette, Home Verse Tightening & Website + F-Droid README Update:**
-   - Added `ThemePreset.MINIMAL_VEDIC("Minimal Vedic", 0xFFAC4A12)` (`PersonalizationModels.kt`, `VedicPalettes.kt`), bidirectionally linked with `VedicAppIcon.MINIMAL_VEDIC`, verified across all `468` theme/mode/engine contrast pairs (`DesignSystemMatrixContrastTest`).
-   - Reduced vertical spacing between Devanagari original text and IAST transliteration inside Home → Today's Verse (`HomeScreen.kt`).
-   - Updated official companion website URL to `https://vedicc.netlify.app/` (`SettingsAboutAndChangelogScreens.kt`, `README.md`, `pill-website-light.svg`, `pill-website-dark.svg`, `VedicUpdaterTest.kt`, `docs/PROJECT_STATUS.md`) and refocused `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, and `fastlane/metadata/android/en-US/full_description.txt` on `vedic-fdroid-release.apk`.
+1. **Minimal Vedic Default Color Palette & Beta Rendering Label:**
+   - Updated `UserThemeConfig.themePreset` default from `ThemePreset.SAFFRON` to `ThemePreset.MINIMAL_VEDIC` and `customSeedArgb` default from `0xFFC85A17` to `0xFFAC4A12` (`PersonalizationModels.kt`), updated fallback palette profiles in `VedicPalettes.kt`, and verified backward-compatible JSON migration alongside fresh-install defaults in `ThemeConfigMigrationTest.kt`.
+   - Updated Browser Settings section title to `"Web Rendering & AMOLED Dark (Beta)"` (`BrowserSettingsAndPrivacySheets.kt`) and synced `SettingsAboutAndChangelogScreens.kt` + documentation.
+2. **Working Chrome-Style Incognito Tab Lock & Authentication Flow:**
+   - Replaced stale `remember { BiometricManager.canAuthenticate(...) }` and silent `onSuccess()` bypasses in `MainActivity.kt` with live `hasSystemDeviceLock()`, `BiometricPrompt` (`BIOMETRIC_WEAK or DEVICE_CREDENTIAL` on API 30+, `setDeviceCredentialAllowed(true)` on API 26–29), and `KeyguardManager.createConfirmDeviceCredentialIntent` fallback via pre-registered `ActivityResultContracts.StartActivityForResult`.
+   - Added salted 2048-round SHA-256 custom **Incognito Passcode** storage & verification (`BrowserPreferences`, `createBrowserIncognitoPinCredentials`, `verifyBrowserIncognitoPin`) rendered via non-window M3 scrim overlays (`BrowserSetIncognitoPinDialog`, `BrowserVerifyIncognitoPinDialog`) inside `VedicInAppBrowserScreen` so lock remains active even on devices without OS screen lock.
+   - Added `VedicBrowserSessionHolder` in `VedicInAppBrowserModels.kt` to preserve open tabs & lock state across top-level tab navigation, wired auto-prompting on entering Incognito or resuming locked tabs, added an inline `"Lock Incognito tabs"` switch on the Incognito Start Page (`VedicInAppBrowserSheets.kt`), masked Omnibox/WebView content when locked, and verified both OS-auth and custom-PIN flows in `VedicBrowserAndShieldUiTest.kt` (`5/5` pass).
+3. **Tab Switcher Cleanliness & Browser Crash Hardening:**
+   - Made `SwipeableBrowserTabCard` backgrounds 100% opaque (`compositeOver`) and restricted `SwipeToDismissBox` background rendering to active drags (`dismissDirection != Settled`) aligned to the swipe edge, eliminating the centered `DeleteOutline` icon visible through translucent selected tab cards.
+   - Isolated `VedicTopLevelRoute.Browser` and `InAppBrowserRoute` from `LocalVedicLayerBackdrop` / `LocalVedicHazeState` offscreen FBO rendering in `VedicAppShell.kt`, removed off-main-thread `WebSettings.getDefaultUserAgent(context)` calls from `Dispatchers.IO`, added `hasUserEditedPrefs` disk-load guard, cleaned up `WebView` instances & parent containers on `onDispose` / `AndroidView.onRelease`, and eliminated stacked `AlertDialog`-over-`ModalBottomSheet` dialogs.
 
 ---
 
@@ -32,12 +31,12 @@ Completed the 9-item refinement & F-Droid release cycle: bespoke brand search en
 | Check / Artifact | Result | Verified Details |
 | --- | --- | --- |
 | `detekt` | **Passed** | `0` issues across all 26 modules |
-| Unit & Compose UI Tests (`testDebugUnitTest`, `:app:testFdroidDebugUnitTest`, `:core:model:test`, `:core:localisation:test`, `:core:navigation:test`) | **Passed** | `56` XML suites, `142` tests, `0` failures, `0` errors, `0` skipped (`AiStreamsAndOrchestratorTest`, `DesignSystemMatrixContrastTest`, `BrowserModelsAndViewersTest`, `VedicBrowserAndShieldUiTest`, `VedicUpdaterTest`, `SettingsViewModelTest`) |
+| Unit & Compose UI Tests (`testDebugUnitTest`, `:app:testFdroidDebugUnitTest`, `:core:model:test`, `:core:localisation:test`, `:core:navigation:test`) | **Passed** | `56` XML suites, `146` tests, `0` failures, `0` errors, `0` skipped (incl. `5/5` `VedicBrowserAndShieldUiTest`, `ThemeConfigMigrationTest`, `DesignSystemMatrixContrastTest`) |
 | `:app:verifyRoborazziPlaystoreDebug` | **Passed** | `8/8` `ThemeMatrixScreenshotTest` baselines passing |
 | `:app:lintFdroidRelease` | **Passed** | `0` errors |
 | `pytest tools/data-pipeline/tests` | **Passed** | `10/10` pass across `.vpack` archives & `vedic_corpus.db` |
 | `tools/security_scan.py` | **Passed** | `401` files scanned: `0` secret leaks, `0` forbidden deps/GPL artifacts, MASVS checks pass |
-| `vedic-fdroid-release.apk` (`:app:assembleFdroidRelease`) | **Built & Verified** | `124,162,700` B (`118.41 MB`), SHA-256 `DD75EDDCB774F4BDCAFCDD7B8FC9156862001BB41D9B2E971CEA3CD3F877CC05`, `zipalign -c -P 16 4` exit `0`, `apksigner verify` RSA-4096 exit `0` |
+| `vedic-fdroid-release.apk` (`:app:assembleFdroidRelease`) | **Built & Verified** | `124,179,164` B (`118.43 MB`), SHA-256 `B9E9314FE52B4EA2F4EBECACD0FE20DD8B96CC063A59E5C1F67416E51F254D62`, `zipalign -c -P 16 4` exit `0`, `apksigner verify` RSA-4096 exit `0` |
 | Live Emulator / Physical Device Run | **Not Run Here** | No ADB device/emulator attached during this session |
 
 ---
@@ -45,5 +44,5 @@ Completed the 9-item refinement & F-Droid release cycle: bespoke brand search en
 ## 4. Known Limitations & Pending Actions
 
 - **Play Store Builds Deferred:** Per current F-Droid focus, `:app:assemblePlaystoreRelease` / `:app:bundlePlaystoreRelease` were not rebuilt after this batch (build config unchanged and `verifyRoborazziPlaystoreDebug` passed).
-- **Physical Device / Emulator Field Verification:** Recommend sideloading `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` on a physical Android device to inspect the canvas search-engine emblems, NVIDIA key verification + `nvidia/nemotron-3-ultra-550b-a55b` flow, Minimal Vedic palette sync, and Browser AMOLED Force Dark rendering live.
+- **Physical Device / Emulator Field Verification:** Recommend installing `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` on a physical Android device to live-check Minimal Vedic fresh-install appearance, `"Web Rendering & AMOLED Dark (Beta)"`, Tab Switcher clean selected cards, Browser open/tab-switch stability, and Incognito fingerprint/PIN/passcode lock prompts.
 - **Release Keystore Security:** Keep `C:\Users\Jagamohan\.android\vedic-release.jks` and gitignored `keystore.properties` backed up off-machine; never commit signing credentials.

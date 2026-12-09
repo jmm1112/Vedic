@@ -135,6 +135,7 @@ fun VedicAppShell(
     navigator: VedicNavigator,
     modifier: Modifier = Modifier,
     browserAiBridge: BrowserAiBridge = BrowserAiBridge.Unconfigured,
+    hasDeviceSecurityAvailable: () -> Boolean = { true },
     onAuthenticateDevice: (title: String, subtitle: String, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit = { _, _, onSuccess, _ ->
         onSuccess()
     },
@@ -208,14 +209,15 @@ fun VedicAppShell(
     val openGlobalSearch: () -> Unit = { navigator.navigateTo(SearchRoute()) }
     val openSettingsDashboard: () -> Unit = { navigator.navigateTo(SettingsRoute) }
 
-    val isBrowserTab = navigator.currentTab == VedicTopLevelRoute.Browser
+    val isBrowserDestination = navigator.currentTab == VedicTopLevelRoute.Browser ||
+        navigator.activeBackStack.lastOrNull() is InAppBrowserRoute
     val needsChromeBackdrop = showTopLevelChrome &&
-        !isBrowserTab &&
+        !isBrowserDestination &&
         !isRobolectricHost &&
         effectiveStyle == DesignStyle.LIQUID_GLASS &&
         capabilities.supportsLiquidGlass
     val needsChromeHaze = showTopLevelChrome &&
-        !isBrowserTab &&
+        !isBrowserDestination &&
         !isRobolectricHost &&
         effectiveStyle == DesignStyle.FROSTED_GLASS &&
         capabilities.supportsFrostedGlass
@@ -389,6 +391,7 @@ fun VedicAppShell(
                             initialUrl = "",
                             isEmbeddedTopLevelTab = true,
                             aiBridge = browserAiBridge,
+                            hasDeviceSecurityAvailable = hasDeviceSecurityAvailable,
                             onAuthenticateDevice = onAuthenticateDevice,
                             onIncognitoSecurityChanged = onIncognitoSecurityChanged,
                             onBack = { navigator.selectTab(VedicTopLevelRoute.Home) },
@@ -408,6 +411,7 @@ fun VedicAppShell(
                             initialTitle = route.title,
                             isEmbeddedTopLevelTab = false,
                             aiBridge = browserAiBridge,
+                            hasDeviceSecurityAvailable = hasDeviceSecurityAvailable,
                             onAuthenticateDevice = onAuthenticateDevice,
                             onIncognitoSecurityChanged = onIncognitoSecurityChanged,
                             onBack = { navigator.goBack() },
@@ -624,10 +628,13 @@ fun VedicAppShell(
         )
 
         // Layer 2 & Layer 3: Acyclic Screen Content + Sibling Navigation Overlay Chrome
+        // Keep WebView/Browser free of LayerBackdrop/Haze offscreen FBO sampling to prevent GPU/RenderNode crashes.
         CompositionLocalProvider(
             LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
             LocalVedicNavBarIsDocked provides useDockedM3eClassicLayout,
             LocalVedicNavigationScrollState provides navScrollState,
+            LocalVedicLayerBackdrop provides if (isBrowserDestination) null else chromeBackdrop,
+            LocalVedicHazeState provides if (isBrowserDestination) null else chromeHazeState,
         ) {
             if (useDockedM3eClassicLayout) {
                 Column(modifier = Modifier.fillMaxSize()) {

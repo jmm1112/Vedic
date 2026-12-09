@@ -1,8 +1,10 @@
 package com.vedic.app.core.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -64,6 +67,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +82,8 @@ import java.util.UUID
 internal fun BrowserIncognitoLockOverlay(
     incognitoTabCount: Int,
     isAmoled: Boolean,
+    usesCustomPasscode: Boolean = false,
+    statusMessage: String? = null,
     onUnlock: () -> Unit,
     onCloseIncognitoTabs: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,6 +91,12 @@ internal fun BrowserIncognitoLockOverlay(
     val bgColor = if (isAmoled) Color.Black else Color(0xFF14131A)
     val badgeBg = Color(0xFF282436)
     val accentColor = Color(0xFFD0BCFF)
+    val tabWord = if (incognitoTabCount == 1) "tab" else "tabs"
+    val promptBody = if (usesCustomPasscode) {
+        "Enter your Incognito passcode to view $incognitoTabCount open Incognito $tabWord."
+    } else {
+        "Verify your fingerprint, face, or device PIN/password to view $incognitoTabCount open Incognito $tabWord."
+    }
 
     Box(
         modifier = modifier
@@ -119,11 +132,20 @@ internal fun BrowserIncognitoLockOverlay(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Verify your fingerprint, face, or device PIN to view $incognitoTabCount open Incognito ${if (incognitoTabCount == 1) "tab" else "tabs"}.",
+                text = promptBody,
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFCBC4D6),
                 textAlign = TextAlign.Center,
             )
+            if (!statusMessage.isNullOrBlank()) {
+                Text(
+                    text = statusMessage,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFF2B8B5),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("browser_incognito_lock_status"),
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = onUnlock,
@@ -143,6 +165,234 @@ internal fun BrowserIncognitoLockOverlay(
                     text = "Close Incognito tabs",
                     color = accentColor,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BrowserSetIncognitoPinDialog(
+    isChangingExisting: Boolean,
+    onDismiss: () -> Unit,
+    onPinSaved: (salt: String, hash: String) -> Unit,
+) {
+    var pinInput by remember { mutableStateOf("") }
+    var confirmInput by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    val cs = MaterialTheme.colorScheme
+    val blockerInteraction = remember { MutableInteractionSource() }
+
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.62f))
+            .clickable(
+                interactionSource = blockerInteraction,
+                indication = null,
+                onClick = {},
+            )
+            .padding(horizontal = 24.dp)
+            .testTag("browser_incognito_set_pin_dialog"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = cs.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = cs.primary)
+                    Text(
+                        text = if (isChangingExisting) "Change Incognito Passcode" else "Create Incognito Passcode",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = "Enter a 4+ character PIN or password to protect Incognito tabs whenever you enter or reopen them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = pinInput,
+                    onValueChange = {
+                        pinInput = it
+                        errorText = null
+                    },
+                    singleLine = true,
+                    label = { Text("Passcode (4+ chars)") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("browser_incognito_set_pin_input"),
+                )
+                OutlinedTextField(
+                    value = confirmInput,
+                    onValueChange = {
+                        confirmInput = it
+                        errorText = null
+                    },
+                    singleLine = true,
+                    label = { Text("Confirm passcode") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("browser_incognito_confirm_pin_input"),
+                )
+                if (!errorText.isNullOrBlank()) {
+                    Text(
+                        text = errorText.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.error,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val trimmed = pinInput.trim()
+                            when {
+                                trimmed.length < 4 -> errorText = "Use at least 4 digits or characters."
+                                trimmed != confirmInput.trim() -> errorText = "Passcodes do not match."
+                                else -> {
+                                    val (salt, hash) = createBrowserIncognitoPinCredentials(trimmed)
+                                    onPinSaved(salt, hash)
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("browser_incognito_save_pin_button"),
+                    ) {
+                        Text("Save Passcode")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BrowserVerifyIncognitoPinDialog(
+    preferences: BrowserPreferences,
+    title: String,
+    canAlsoUseDeviceLock: Boolean,
+    onUseDeviceLock: () -> Unit,
+    onVerified: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pinInput by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    val cs = MaterialTheme.colorScheme
+    val blockerInteraction = remember { MutableInteractionSource() }
+
+    BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.62f))
+            .clickable(
+                interactionSource = blockerInteraction,
+                indication = null,
+                onClick = {},
+            )
+            .padding(horizontal = 24.dp)
+            .testTag("browser_incognito_verify_pin_dialog"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = cs.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = cs.primary)
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = "Enter your Vedic Incognito passcode to continue.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = pinInput,
+                    onValueChange = {
+                        pinInput = it
+                        errorText = null
+                    },
+                    singleLine = true,
+                    label = { Text("Incognito passcode") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("browser_incognito_verify_pin_input"),
+                )
+                if (!errorText.isNullOrBlank()) {
+                    Text(
+                        text = errorText.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.error,
+                    )
+                }
+                if (canAlsoUseDeviceLock) {
+                    TextButton(
+                        onClick = onUseDeviceLock,
+                        modifier = Modifier.testTag("browser_incognito_use_device_lock_button"),
+                    ) {
+                        Text("Use Fingerprint / Device Lock instead")
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            if (verifyBrowserIncognitoPin(pinInput.trim(), preferences)) {
+                                onVerified()
+                            } else {
+                                errorText = "Incorrect passcode. Please try again."
+                            }
+                        },
+                        modifier = Modifier.testTag("browser_incognito_verify_pin_submit"),
+                    ) {
+                        Text("Unlock")
+                    }
+                }
             }
         }
     }
@@ -260,7 +510,15 @@ internal fun BrowserSettingsSheet(
     shieldConfig: VedicShieldConfig = VedicShieldConfig(),
     shieldBlockedTotal: Long = 0L,
     initialFocusCustomEngine: Boolean = false,
+    hasDeviceSecurity: Boolean = true,
+    hasOpenIncognitoTabs: Boolean = false,
     onUpdatePreferences: (BrowserPreferences) -> Unit,
+    onToggleIncognitoLock: (Boolean) -> Unit = { enabled ->
+        onUpdatePreferences(preferences.copy(lockIncognitoWhenLeaving = enabled))
+    },
+    onManageCustomPin: () -> Unit = {},
+    onClearCustomPin: () -> Unit = {},
+    onLockIncognitoNow: () -> Unit = {},
     onOpenShieldPrivacy: () -> Unit = {},
     onClearAllCacheAndCookies: () -> Unit,
     onOpenBookmarksAndHistory: () -> Unit,
@@ -359,7 +617,7 @@ internal fun BrowserSettingsSheet(
             }
 
             // Section 1: Force Dark & AMOLED Web Rendering
-            BrowserSettingsSectionCard(title = "Web Rendering & AMOLED Dark") {
+            BrowserSettingsSectionCard(title = "Web Rendering & AMOLED Dark (Beta)") {
                 BrowserSettingsToggleRow(
                     icon = Icons.Outlined.DarkMode,
                     title = "Force Dark Websites",
@@ -611,14 +869,56 @@ internal fun BrowserSettingsSheet(
             BrowserSettingsSectionCard(title = "Privacy & Incognito Lock") {
                 BrowserSettingsToggleRow(
                     icon = Icons.Outlined.Shield,
-                    title = "Lock Incognito tabs when you leave Vedic",
-                    subtitle = "Requires biometric or device screen lock to re-open private tabs",
+                    title = "Lock Incognito tabs",
+                    subtitle = "Require fingerprint, face, PIN, or passcode to enter or reopen private tabs",
                     checked = preferences.lockIncognitoWhenLeaving,
-                    onCheckedChange = { enabled ->
-                        onUpdatePreferences(preferences.copy(lockIncognitoWhenLeaving = enabled))
-                    },
+                    onCheckedChange = onToggleIncognitoLock,
                     testTag = "browser_setting_incognito_lock_switch",
                 )
+                val lockSummary = when {
+                    !preferences.lockIncognitoWhenLeaving ->
+                        "Incognito lock is off"
+                    preferences.hasCustomIncognitoPin ->
+                        "Protected by your custom Incognito passcode"
+                    hasDeviceSecurity ->
+                        "Protected by device fingerprint, face, or screen lock"
+                    else ->
+                        "No device screen lock found — set an Incognito passcode"
+                }
+                Text(
+                    text = lockSummary,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onManageCustomPin,
+                        modifier = Modifier.testTag("browser_setting_manage_incognito_pin"),
+                    ) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (preferences.hasCustomIncognitoPin) "Change Passcode" else "Set Passcode")
+                    }
+                    if (preferences.hasCustomIncognitoPin && hasDeviceSecurity) {
+                        TextButton(onClick = onClearCustomPin) {
+                            Text("Use Device Lock")
+                        }
+                    }
+                    if (hasOpenIncognitoTabs) {
+                        FilledTonalButton(
+                            onClick = {
+                                onLockIncognitoNow()
+                                onDismiss()
+                            },
+                            modifier = Modifier.testTag("browser_setting_lock_incognito_now"),
+                        ) {
+                            Text("Lock Now")
+                        }
+                    }
+                }
                 HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
