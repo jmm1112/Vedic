@@ -46,9 +46,9 @@
 
 | Package | File Name | Size | SHA-256 Checksum |
 | --- | --- | ---: | --- |
-| **F-Droid / FOSS APK** | `vedic-fdroid-release.apk` | `118.43 MB` (`124,179,164` B) | `B9E9314FE52B4EA2F4EBECACD0FE20DD8B96CC063A59E5C1F67416E51F254D62` |
+| **F-Droid / FOSS APK** | `vedic-fdroid-release.apk` | `118.43 MB` (`124,179,164` B) | `5F68C8115E4E78693F16B1C388BA361DC4C480CE9FCE65D3CD9CCA599FF8D155` |
 
 - **Requirements:** Android `8.0` Oreo or higher (`minSdk = 26`, `targetSdk = 36`, `16 KB` page-aligned native libraries).
 - **Release Signing Certificate (`RSA-4096`) SHA-256 Fingerprint:**  
   `87:54:BE:26:3D:4B:55:52:D2:DA:6A:D0:F4:3B:08:10:11:30:AA:B5:48:F1:69:4B:67:06:24:74:B0:BF:33:67`
-- **Automated Quality Gate Results (Verified Post-Final-Edit):** `detekt` (`0` issues), `56` XML unit/UI test suites (`146` tests, `0` failures, `0` skipped), `:app:verifyRoborazziPlaystoreDebug` (`8/8` passing), `:app:lintFdroidRelease` (`0` errors), `:app:assembleFdroidRelease` (`zipalign -c -P 16 4` & `apksigner verify` pass), `pytest tools/data-pipeline/tests` (`10/10` passing), and `tools/security_scan.py` (`401` files, `0` leaks).
+- **Automated Quality Gate Results (Verified Post-Final-Edit):** `detekt` (`0` issues), `56` XML unit/UI test suites (`146` tests, `0` failures, `0` skipped), `:app:verifyRoborazziPlaystoreDebug` (`8/8` passing), `:app:lintFdroidRelease` (`0` errors), `:app:assembleFdroidRelease` (`zipalign -c -P 16 4` & `apksigner verify` pass), `pytest tools/data-pipeline/tests` (`10/10` passing), and `tools/security_scan.py` (`402` files, `0` leaks).

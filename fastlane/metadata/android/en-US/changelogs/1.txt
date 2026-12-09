@@ -1,7 +1,6 @@
-v0.0.1 · 1st Release (versionCode 1):
-• 41 offline verified scripture packs (143,997 passages incl. 701 MIT Hindi Gita, Odia Bhagabata, Upanishads, Vedas & Hanuman Chalisa) + 984-term bilingual Hindi/English word glossary & Odia↔Devanagari conversion
-• Streaming 500-verse pack importer & WAL SQLite DB for zero-OOM offline indexing
-• Universal 3-tier Word Meaning, Sanskrit Academy tab & Keep-style Notes vault
-• User-configured AI (NVIDIA NIM, BYOK Cloud, Ollama, LiteRT-LM) with inline prompt edit & regenerate
-• Full Vedic Research Browser (inline AI, search engine selector, Incognito biometric lock, download manager, media/doc viewers, AMOLED Force Dark)
-• Aether Prism, Vedic Silk & Himalayan Mist themes + GitHub Releases updater
+v0.0.1 · 1st Release:
+• 41 offline verified scriptures (143,997 passages incl. 701 MIT Hindi Gita, Odia Bhagabata, Upanishads & Vedas)
+• 13-mode Reader, 11-script Indic transliteration & 984-term EN/HI word meanings
+• Sanskrit Academy tab & Keep-style Notes vault with AES-256-GCM backup
+• User-configured AI (NVIDIA NIM, BYOK Cloud, Ollama, LiteRT-LM), Research Browser & Incognito Lock
+• Aether Prism liquid glass & Minimal Vedic default palette

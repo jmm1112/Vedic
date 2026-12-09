@@ -57,14 +57,20 @@ class MainViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val isRobolectric = Build.FINGERPRINT.contains("robolectric", ignoreCase = true)
+            val isFdroidChannel = BuildConfig.DISTRIBUTION_CHANNEL.equals("fdroid", ignoreCase = true)
             if (!isRobolectric) {
-                val updatePrefs = settingsStore.appUpdatePreferences.first()
-                runCatching { widgetCoordinator.syncAppUpdateCheckSchedule(updatePrefs.autoCheckEnabled) }
-                if (updatePrefs.autoCheckEnabled) {
-                    updateRepository.checkForUpdates(
-                        currentVersionName = BuildConfig.VERSION_NAME,
-                        includePreReleasesOverride = updatePrefs.includePreReleases,
-                    )
+                if (isFdroidChannel) {
+                    // F-Droid distribution builds avoid unsolicited startup/background network checks.
+                    runCatching { widgetCoordinator.syncAppUpdateCheckSchedule(false) }
+                } else {
+                    val updatePrefs = settingsStore.appUpdatePreferences.first()
+                    runCatching { widgetCoordinator.syncAppUpdateCheckSchedule(updatePrefs.autoCheckEnabled) }
+                    if (updatePrefs.autoCheckEnabled) {
+                        updateRepository.checkForUpdates(
+                            currentVersionName = BuildConfig.VERSION_NAME,
+                            includePreReleasesOverride = updatePrefs.includePreReleases,
+                        )
+                    }
                 }
             }
         }

@@ -129,7 +129,7 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 
 | Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `118.43 MB` (`124,179,164` B)<br>`B9E9314FE52B4EA2F4EBECACD0FE20DD8B96CC063A59E5C1F67416E51F254D62` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, GitHub Releases update checker |
+| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `118.43 MB` (`124,179,164` B)<br>`5F68C8115E4E78693F16B1C388BA361DC4C480CE9FCE65D3CD9CCA599FF8D155` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
 | **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
@@ -365,7 +365,7 @@ See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`
 | **Engineering & Status** | [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) · [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) · [`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md) |
 | **Design & Navigation** | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) · [`docs/THEME_ARCHITECTURE.md`](docs/THEME_ARCHITECTURE.md) · [`docs/NAVIGATION_ARCHITECTURE.md`](docs/NAVIGATION_ARCHITECTURE.md) |
 | **Corpus & Provenance** | [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) · [`SCRIPTURE_CATALOG.md`](SCRIPTURE_CATALOG.md) · [`DATA_SOURCES.md`](DATA_SOURCES.md) · [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md) · [`TRANSLATION_COVERAGE.md`](TRANSLATION_COVERAGE.md) |
-| **AI, Security & Releases** | [`AI_ARCHITECTURE.md`](AI_ARCHITECTURE.md) · [`RAG_ARCHITECTURE.md`](RAG_ARCHITECTURE.md) · [`LOCAL_AI_GUIDE.md`](LOCAL_AI_GUIDE.md) · [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`CHANGELOG.md`](CHANGELOG.md) |
+| **AI, Security & Releases** | [`AI_ARCHITECTURE.md`](AI_ARCHITECTURE.md) · [`RAG_ARCHITECTURE.md`](RAG_ARCHITECTURE.md) · [`LOCAL_AI_GUIDE.md`](LOCAL_AI_GUIDE.md) · [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`docs/FDROID_PUBLISHING_GUIDE.md`](docs/FDROID_PUBLISHING_GUIDE.md) |
 
 ---
 

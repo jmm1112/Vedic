@@ -29,6 +29,8 @@ All notable changes for official public releases of Vedic are documented in this
   - Upgraded Research Browser search engine selector with custom Canvas vector brand icons (`DuckDuckGo`, `Google`, `Google AI Mode`, `Startpage`, `Brave`, `Wikipedia`, `Qwant`), labeled **Web Rendering & AMOLED Dark (Beta)** in Browser Settings, and fixed Force Dark AMOLED browser contrast (`BrowserNewTabStartPage`, omnibox, toolbars, tab cards, and upgraded DOM/CSS MutationObserver injection) when enabled under Light or Dark themes.
 
 ### Release Packaging Focus (`vedic-fdroid-release.apk`)
-- Focused `v0.0.1` distribution on the 100% FOSS F-Droid release build:
-  - `vedic-fdroid-release.apk` (`124,179,164` B · `118.43 MB`, SHA-256 `B9E9314FE52B4EA2F4EBECACD0FE20DD8B96CC063A59E5C1F67416E51F254D62`, `16 KB` zipaligned & RSA-4096 `apksigner` verified, zero Firebase/GMS stubs, zero Play `DependencyInfo`)
+- Focused `v0.0.1` distribution on the 100% FOSS F-Droid release build and store readiness:
+  - Disabled unsolicited startup and background update-check polling specifically in `fdroid` builds (`MainViewModel.kt`, keeping manual `Settings -> Check for Updates` user-initiated).
+  - Added root `LICENSE` (`Apache-2.0`), F-Droid-compliant `fastlane/metadata/android/en-US/` (trimmed `short_description.txt` without trailing dot, `<500`-char `changelogs/1.txt`, `8` `phoneScreenshots/` PNGs), [`docs/fdroid/com.vedic.app.yml`](docs/fdroid/com.vedic.app.yml), and [`docs/FDROID_PUBLISHING_GUIDE.md`](docs/FDROID_PUBLISHING_GUIDE.md).
+  - `vedic-fdroid-release.apk` (`124,179,164` B · `118.43 MB`, SHA-256 `5F68C8115E4E78693F16B1C388BA361DC4C480CE9FCE65D3CD9CCA599FF8D155`, `16 KB` zipaligned & RSA-4096 `apksigner` verified, zero Firebase/GMS stubs, zero Play `DependencyInfo`)
   - Local `fdroid` debug variant (`vedic-fdroid-debug.apk`); Play Store `.aab`/`.apk` targets remain configured for separate release builds.
