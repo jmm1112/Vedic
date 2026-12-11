@@ -4,40 +4,29 @@ All notable changes for official public releases of Vedic are documented in this
 
 ## [Unreleased]
 
-### Added
+## [0.0.2] — Vedic Browser Page Chat, Default Keyless Cloud AI & Inline Controls (2026-12-11)
 
-- Vedic Browser page chat keeps the summary and follow-up replies in one scrollable transcript. Continue the same thread in Vedic AI or reopen it through **Chat history** under **Browser**.
-- The page chat composer stays below the transcript. **Use scripture references** links relevant verified passages to Reader.
-
-### Changed
-
-- The browser toolbar defaults to the top on fresh installations and when browser settings are reset. The toolbar position remains configurable in **Browser Settings → Browser interface**.
-
-### Fixed
-
-- Constrained the browser's bottom navigation clearance throughout scroll-to-hide animations to prevent invalid layout padding during fast scrolls.
-
-## [0.0.2] — Vedic Browser Integration, Default Keyless Cloud AI & Inline Controls (2026-12-11)
-
-*Second public signed F-Droid release (`versionCode = 2`) promoting the native Eddy-powered Vedic Browser (with bottom tab enabled by default and toggleable inline scripture cross-checking), introducing zero-setup free keyless cloud AI gateways (**Pollinations AI** as default), and restoring the full 701-verse MIT Hindi Bhagavad Gita corpus and APK flavor packaging.*
+*Second public signed F-Droid release (`versionCode = 2`) promoting the native Eddy-powered Vedic Browser (with bottom tab enabled by default, top toolbar default, scrollable page chat, and **Use scripture references** toggle), introducing zero-setup free keyless cloud AI gateways (**Pollinations AI** as default), fixing browser scroll-to-hide layout padding, and restoring the full 701-verse MIT Hindi Bhagavad Gita corpus and APK flavor packaging.*
 
 ### Added
 - **Zero-Setup Free Keyless Cloud AI Gateways:**
   - Added built-in keyless cloud providers (**Pollinations AI** at `https://text.pollinations.ai/openai` set as the new fresh-install default provider replacing unconfigured NVIDIA, **LLM7.io Gateway** at `https://api.llm7.io/v1`, and **AI Horde** async submit/poll at `https://aihorde.net/api`), plus **`+ Custom Free Gateway`** support under **Settings → Vedic AI**.
   - Users can now use Vedic AI immediately without obtaining or verifying an API key, with `"Free · No Key"` badges, unlocked model selection (`AiProviderProfile.requiresAuthKey = false`), optional API-key token support, explicit cloud-consent privacy notices for anonymous gateways, HTTP `402`/`429` cooldown/rate-limit handling (`AiClientException.RateLimited`), and strict enforcement of **Local-Only Privacy Mode** (blocking keyless gateways alongside BYOK cloud endpoints).
   - Existing configured BYOK keys and local Ollama/`llama.cpp`/LiteRT-LM backends are preserved cleanly; unconfigured `nvidia-cloud` defaults auto-upgrade once to `pollinations-free` (`promoteDefaultFreeCloudProviderOnce`).
-- **Browser Inline AI — Toggleable Scripture Cross-Check:**
-  - Added a persistent **Cross-check with Scriptures (Reader)** Material 3 switch inside the **Vedic Browser** inline AI bottom sheet (`AiInferencePreferences.browserAiCrossCheckScriptures`, default `true`), allowing users to disable Reader RAG lookup anytime for pure webpage summarization, key takeaways, simple explanations, and page Q&A.
+- **Browser Inline Page Chat & Toggleable Scripture References:**
+  - Added multi-turn **Vedic Browser** page chat keeping summaries and follow-up replies in one scrollable transcript with composer positioned cleanly below the transcript; regular threads persist to **Vedic AI → Chat history → Browser** while Incognito chats remain temporary.
+  - Added a persistent **Use scripture references** Material 3 switch inside the **Vedic Browser** inline AI sheet (`AiInferencePreferences.browserAiCrossCheckScriptures`, default `true`), allowing users to toggle between Reader RAG scripture citations and pure webpage summarization/Q&A.
 - **Native Research Browser Integration (`:feature:research-browser`, Eddy Browser `Apache-2.0`):**
-  - Integrated open-source **Eddy Browser** (`v0.6.44-beta`, Apache License 2.0, `https://github.com/arcbaseproject/Eddy`) natively on Android System WebView + Material 3 Expressive with lazy `EddyRuntimeHost` startup, **Vedic Browser** Start Page branding (`VedicDynamicAppLogo`), visible Vedic navigation bar coordination, **Vedic AI** inline page research sheet (12-language output, **Save to Vedic Notes**, **Continue in Vedic AI**), live `EddyAppearanceAdapter` palette/AMOLED/motion sync (keeping `darkenPages` independent of AMOLED), centralized **`Settings → Browser Settings`** (`SettingsBrowserRoute`), one-time `VedicBrowserDataMigrator`, and Play-compliant permissions/isolation.
+  - Integrated open-source **Eddy Browser** (`v0.6.44-beta`, Apache License 2.0, `https://github.com/arcbaseproject/Eddy`) natively on Android System WebView + Material 3 Expressive with lazy `EddyRuntimeHost` startup, **Vedic Browser** Start Page branding (`VedicDynamicAppLogo`), visible Vedic navigation bar coordination, **Vedic AI** inline page research sheet (12-language output, **Save to Vedic Notes**, **Continue in Vedic AI** thread handoff), live `EddyAppearanceAdapter` palette/AMOLED/motion sync (keeping `darkenPages` independent of AMOLED), centralized **`Settings → Browser Settings`** (`SettingsBrowserRoute`), one-time `VedicBrowserDataMigrator`, and Play-compliant permissions/isolation.
 
 ### Changed & Fixed
-- **Vedic Browser Nav Tab On by Default:** Enabled `UserThemeConfig.showResearchBrowserInNavBar = true` for fresh installs alongside a one-time upgrade migration (`migrateDefaultsForBrowserTabOnV002Once`) so users upgrading from `0.0.1` receive the Browser tab automatically while preserving future manual toggles.
+- **Vedic Browser Nav Tab & Top Toolbar Defaults:** Enabled `UserThemeConfig.showResearchBrowserInNavBar = true` for fresh installs alongside a one-time upgrade migration (`migrateDefaultsForBrowserTabOnV002Once`), and defaulted `Settings.toolbarPosition` to Top on fresh installs/resets (configurable in **Browser Settings → Browser interface**).
+- **Browser Scroll-to-Hide Padding Fix:** Constrained the browser's bottom navigation clearance across spring scroll-to-hide animations in `VedicAppShell` to prevent `IllegalArgumentException: Padding must be non-negative` crashes during fast scrolls.
 - **Bumped Version & Restored Release Packaging:** Updated app version to **`0.0.2`** (`versionCode = 2`), restored `base { archivesName.set("vedic") }`, restored `fdroid` and `playstore` `productFlavors` in `app/build.gradle.kts`, and restored all **`701` MIT Hindi Bhagavad Gita translations** inside `app/src/main/assets/vedic_corpus.db` (`2,103` total bundled Gita translations across all 18 chapters).
 - **Code Quality & Static Analysis:** Resolved all Vedic Detekt findings (`ComplexCondition`, `ReturnCount`, `TooGenericExceptionCaught`, `ThrowsCount`) and added `config/detekt/baseline.xml` strictly scoped to vendored upstream `app/eddy/browser/` sources.
 
 ### Release Artifact (`vedic-fdroid-release.apk`)
-- **F-Droid / FOSS APK:** `vedic-fdroid-release.apk` (`119.33 MiB` / `125.12 MB`, `125,124,651` B · SHA-256 `2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5`, `16 KB` zipaligned & V2 RSA-4096 verified).
+- **F-Droid / FOSS APK:** `vedic-fdroid-release.apk` (`119.34 MiB` / `125.14 MB`, `125,141,035` B · SHA-256 `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB`, `16 KB` zipaligned & V2 RSA-4096 verified).
 
 ## [0.0.1] — 1st Release APK (2026-12-09)
 

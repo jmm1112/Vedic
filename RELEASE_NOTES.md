@@ -13,14 +13,15 @@
 - **Honest Controls & Privacy Compliance:** Keyless gateways show `"Free · No Key"` badges, unlock active model switching immediately, allow optional custom token upgrades, gracefully report anonymous cooldown/quota responses (`402` / `429`), still require explicit **Cloud AI Privacy Consent** (with an anonymous shared-gateway warning), and are strictly blocked whenever **Local-Only Privacy Mode** is active.
 
 ### 2. Native **Vedic Browser** Enabled by Default (`:feature:research-browser` · Eddy `Apache-2.0`)
-- **Visible by Default on Bottom Navigation:** The **Vedic Browser** tab (`showResearchBrowserInNavBar`) now defaults to **ON** on fresh installs and via a one-time `v0.0.2` upgrade migration (preserving any future toggle change in **Settings → Design & Navigation**).
+- **Visible by Default on Bottom Navigation & Top Toolbar:** The **Vedic Browser** tab (`showResearchBrowserInNavBar`) now defaults to **ON** on fresh installs and via a one-time `v0.0.2` upgrade migration (preserving any future toggle change in **Settings → Design & Navigation**), with the browser toolbar now defaulting to **Top** (configurable in **Browser Settings → Browser interface**) and hardened scroll-to-hide bottom padding bounds (`VedicAppShell`) preventing negative-padding crashes during fast flings.
 - **Powered by Open-Source Eddy Browser (`v0.6.44-beta`, Apache-2.0):** Runs natively on Android System WebView + Jetpack Compose Material 3 Expressive with lazy startup, live dynamic Vedic app icon branding (`VedicDynamicAppLogo`), coordinated visible navigation bar insets, live palette/AMOLED/motion synchronization (`EddyAppearanceAdapter`, keeping website darkening independent of AMOLED), centralized **Settings → Browser Settings**, privacy/content filters, PiP playback, biometric password vault, downloads, and strict isolation from Vedic AI.
 
-### 3. Inline Browser AI — Toggleable **Cross-Check with Scriptures (Reader)**
-- Added a persistent **`Cross-check with Scriptures (Reader)`** toggle switch inside the **Vedic Browser** inline AI bottom sheet:
+### 3. Inline Browser Page Chat & Toggleable **Use Scripture References**
+- **Scrollable Multi-Turn Page Chat:** Summaries and follow-up questions stay together in a single scrollable transcript with the composer fixed below; regular conversations persist into **Vedic AI → Chat history → Browser** while Incognito sessions remain temporary.
+- **Persistent `Use scripture references` Toggle:**
   - **ON (Default):** Grounds browser summaries and questions against offline verified verses in your Reader with clickable scripture citations and contextual cross-check actions.
   - **OFF:** Switches inline browser AI into **pure webpage assistant mode** — summarizing and answering page questions directly without triggering Reader RAG lookup or scripture citations.
-- Supports `Summarize`, `Key Takeaways`, `Explain Simply`, `Quotes & Terms`, custom page Q&A, 12-language output selection, one-tap **Save to Vedic Notes**, and **Continue in Vedic AI** handoff.
+- Supports `Summarize`, `Key Takeaways`, `Explain Simply`, `Quotes & Terms`, custom page Q&A, 12-language output selection, one-tap **Save to Vedic Notes**, and seamless **Continue in Vedic AI** thread handoff.
 
 ### 4. Restored Corpus Parity, Flavor Packaging & Static Quality
 - **Restored `701` MIT Hindi Bhagavad Gita Translations:** Restored the bundled `vedic_corpus.db` dataset containing all `701` MIT-licensed Hindi Gita translations (`2,103` total Gita translations across `18` chapters + `13` classical commentators) alongside all `41` bundled offline `.vpack` scriptures (`143,997` passages).
@@ -41,9 +42,9 @@
 
 | Package | File Name | Size | SHA-256 Checksum |
 | --- | --- | ---: | --- |
-| **F-Droid / FOSS APK** | `vedic-fdroid-release.apk` | `119.33 MiB` (`125.12 MB`, `125,124,651` B) | `2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5` |
+| **F-Droid / FOSS APK** | `vedic-fdroid-release.apk` | `119.34 MiB` (`125.14 MB`, `125,141,035` B) | `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB` |
 
 - **Requirements:** Android `8.0` Oreo or higher (`minSdk = 26`, `targetSdk = 36`, `16 KB` page-aligned native libraries).
 - **Release Signing Certificate (`RSA-4096`) SHA-256 Fingerprint:**  
   `87:54:BE:26:3D:4B:55:52:D2:DA:6A:D0:F4:3B:08:10:11:30:AA:B5:48:F1:69:4B:67:06:24:74:B0:BF:33:67`
-- **Automated Quality Gate Results (Verified Post-Final-Edit):** `detekt` (`0` issues beyond vendored upstream `config/detekt/baseline.xml`), `72` unique JUnit XML suites / `207` tests (`79` suites / `233` tests across both `:app` flavors, `0` failures, `0` skipped), `:app:verifyRoborazziPlaystoreDebug` (`passed`), `:app:lintFdroidRelease` (`0` errors, `70` warnings), `:app:assembleFdroidRelease` (`zipalign -c -P 16 4` & `apksigner verify` pass), `pytest tools/data-pipeline/tests` (`10/10` passing), and `tools/security_scan.py` (`535` files scanned, `0` leaks).
+- **Automated Quality Gate Results (Verified Post-Final-Edit):** `detekt` (`0` issues beyond vendored upstream `config/detekt/baseline.xml`), targeted 5-module suite at `18b1f13` (`122` tests across `31` XML reports, `0` failures, `0` skipped — following full `6e9ce64` regression pass of `72` unique XML suites / `207` tests and `verifyRoborazziPlaystoreDebug`), `:app:lintFdroidRelease` (`0` errors, `70` warnings), `:app:assembleFdroidRelease` (`zipalign -c -P 16 4` & `apksigner verify` pass), and `tools/security_scan.py` (`535` files scanned, `0` leaks).

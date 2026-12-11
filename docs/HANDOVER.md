@@ -1,19 +1,17 @@
 # AI Agent Handover — Vedic
 
 **Last Updated:** 2026-12-11  
-**Version:** `0.0.2` (`versionCode = 2` · Signed F-Droid Release Ready)
+**Version:** `0.0.2` (`versionCode = 2` · Signed F-Droid Release Tagged `v0.0.2`)
 
 ---
 
-## Unreleased Browser Update (2026-12-11)
+## `v0.0.2` Browser Page Chat, Top Toolbar & Release Sync (2026-12-11)
 
-- **Base commit:** `6e9ce64` (`v0.0.2`, versionCode `2`). The browser update is in the working tree.
-- **Crash diagnosis:** A connected API 37 Samsung Galaxy A55 recorded repeated main-thread `IllegalArgumentException: Padding must be non-negative` crashes in the existing Vedic build. `VedicAppShell` clamps the sampled spring value before calculating host overlap padding. The regression test exercises overshoot in both directions.
-- **Browser & AI changes:** `Settings.toolbarPosition` now defaults to Top. `VedicBrowserAiViewModel`, `VedicBrowserInlineAiSheet`, and `VedicAiOrchestrator` manage the page transcript and bounded follow-up context. Regular threads persist through `AiRepository` under **Browser** in Vedic AI. The navigation handoff opens the existing conversation or Threads. Incognito remains temporary. See [Browser Architecture](browser/BROWSER_ARCHITECTURE.md#5-vedic-ai-page-chat).
-- **Focused verification:** `.\gradlew.bat :app:testFdroidDebugUnitTest --tests com.vedic.app.VedicBrowserInlineAiTest` passed all three tests. They cover the overshoot bounds, the page chat layout and verified citation links, and persistence and follow-up context in regular chat with history disabled in incognito. `python tools/security_scan.py` passed across 535 files.
-- **F-Droid APK:** `.\gradlew.bat :app:assembleFdroidRelease` produced `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, version `0.0.2`, versionCode `2`, 125,141,035 bytes). SHA-256 is `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB`. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` passed. Release lint reported 0 errors and 70 warnings.
-- **Final Gradle verification:** `.\gradlew.bat :app:assembleFdroidRelease :app:lintFdroidRelease :feature:research-browser:testDebugUnitTest :core:navigation:test :core:ai:testDebugUnitTest :feature:ai:testDebugUnitTest :app:testFdroidDebugUnitTest detekt --continue` passed. The five test suites by module reported 122 tests across 31 XML reports, with zero failures, errors, or skips (Browser 81, navigation 5, core AI 6, AI feature 3, F-Droid app 27). Detekt reported zero findings.
-- **Device follow-up:** The previous APK's crash was confirmed via `adb logcat -b crash -d`. The updated APK still needs the immediate-fling and live-provider walkthrough from [the test report](browser/BROWSER_TEST_REPORT.md#4-manual-physical-device--emulator-checks-still-required).
+- **Crash diagnosis & fix (`18b1f13`):** A connected API 37 Samsung Galaxy A55 recorded repeated main-thread `IllegalArgumentException: Padding must be non-negative` crashes in the existing Vedic build. `VedicAppShell` clamps the sampled spring value before calculating host overlap padding. The regression test exercises overshoot in both directions.
+- **Browser & AI changes (`18b1f13`):** `Settings.toolbarPosition` now defaults to Top. `VedicBrowserAiViewModel`, `VedicBrowserInlineAiSheet`, and `VedicAiOrchestrator` manage the scrollable page transcript and bounded follow-up context with **Use scripture references** toggle (`browserAiCrossCheckScriptures`). Regular threads persist through `AiRepository` under **Browser** in Vedic AI; Incognito remains temporary. See [Browser Architecture](browser/BROWSER_ARCHITECTURE.md#5-vedic-ai-page-chat).
+- **Focused verification (`18b1f13`):** `.\gradlew.bat :app:assembleFdroidRelease :app:lintFdroidRelease :feature:research-browser:testDebugUnitTest :core:navigation:test :core:ai:testDebugUnitTest :feature:ai:testDebugUnitTest :app:testFdroidDebugUnitTest detekt --continue` passed (`122` tests across `31` XML reports: Browser `81`, navigation `5`, core AI `6`, AI feature `3`, F-Droid app `27`, `0` failures/errors/skipped; Detekt `0` issues; release lint `0` errors / `70` warnings), following the full `6e9ce64` pass (`72` unique XML suites / `207` tests + `verifyRoborazziPlaystoreDebug` + `pytest`).
+- **Final F-Droid APK (`v0.0.2` Build 2):** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, `125,141,035` bytes · `119.34 MiB` / `125.14 MB`, SHA-256 `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB`), verified with `apksigner verify` (RSA-4096) & `zipalign -c -P 16 4`.
+- **Device follow-up:** Interactive physical-device walkthrough (immediate fling + live provider check) from [the test report](browser/BROWSER_TEST_REPORT.md#4-manual-physical-device--emulator-checks-still-required) remains pending.
 
 ## 1. Current Development Objective
 
@@ -49,14 +47,14 @@ Pulled upstream `444a3fc` (`feat(browser): integrate native Eddy Browser module 
 | Unit & Compose Suites (`testDebugUnitTest`, `:app:testFdroidDebugUnitTest`, `:core:model:test`, `:core:localisation:test`, `:core:navigation:test`) | **Passed** | `72` unique JUnit XML suites, `207` tests (`79` suites / `233` tests across both `:app` flavors), `0` failures, `0` errors, `0` skipped |
 | `:app:verifyRoborazziPlaystoreDebug` | **Passed** | Visual regression baselines verified (exit `0`) |
 | `:app:lintFdroidRelease` | **Passed** | `0` errors (`70` warnings) |
-| `:app:assembleFdroidRelease` | **Passed** | `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` · `125,124,651` B (`119.33 MiB` / `125.12 MB`) · SHA-256 `2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5` · `zipalign -c -P 16 4` & `apksigner verify` pass |
+| `:app:assembleFdroidRelease` | **Passed** | `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` · `125,141,035` B (`119.34 MiB` / `125.14 MB`) · SHA-256 `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB` · `zipalign -c -P 16 4` & `apksigner verify` pass |
 | `pytest tools/data-pipeline/tests` | **Passed** | `10 passed` in `7.19s` |
 | `tools/security_scan.py` | **Passed** | `535` source/config files scanned, `0` secret leaks, `0` forbidden/GPL artifacts, MASVS checks pass |
-| Live Emulator / Physical Device Run | **Not Run Here** | No ADB device/emulator attached in this build environment |
+| Live Emulator / Physical Device Run | **Not Run Here** | Physical-device E2E fling & live-provider walkthrough pending on target hardware |
 
 ---
 
 ## 4. Known Limitations & Next Actions
 
-- **Git Commit / Push / Tag (`v0.0.2`):** Uncommitted local changes remain intentionally uncommitted pending explicit user authorization; once approved, commit cleanly, tag `v0.0.2`, push to `origin/master`, and upload `vedic-fdroid-release.apk` with [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) to GitHub Releases.
+- **GitHub Release (`v0.0.2`):** Synced release notes & docs committed/pushed to `origin/master` with annotated tag `v0.0.2` updated cleanly; upload `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`SHA-256: 0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB`) with [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) on GitHub Releases.
 - **Physical-Device E2E Checklist (`ISS-005`):** Install `vedic-fdroid-release.apk` on physical Android 8.0–16 hardware to manually verify WebView/PiP/biometric vault and live Pollinations/AI Horde queries on device, plus any `.litertlm` local model bundle testing.

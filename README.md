@@ -129,7 +129,7 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 
 | Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `119.33 MiB` (`125.12 MB`, `125,124,651` B)<br>`2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
+| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `119.34 MiB` (`125.14 MB`, `125,141,035` B)<br>`0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
 | **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
@@ -149,12 +149,12 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
-### `v0.0.2` — Vedic Browser, Default Keyless Cloud AI & Inline Controls (`2026-12-11`)
+### `v0.0.2` — Vedic Browser Page Chat, Default Keyless Cloud AI & Inline Controls (`2026-12-11`)
 
 > This marks Vedic's **2nd signed F-Droid FOSS public release** (`vedic-fdroid-release.apk`, `versionCode = 2`).
 
 - **Zero-Setup Free Keyless Cloud AI Gateways:** Added built-in keyless cloud gateways (**Pollinations AI** as the new default active provider replacing unconfigured NVIDIA, **LLM7.io Gateway**, and **AI Horde** + **`+ Custom Free Gateway`**) with `"Free · No Key"` badges, unlocked model switching, optional API token support, explicit cloud-consent privacy notices, HTTP `402`/`429` cooldown feedback, and strict enforcement of **Local-Only Privacy Mode** — while preserving existing BYOK keys and local Ollama/`llama.cpp`/LiteRT-LM models.
-- **Native Vedic Browser Enabled by Default + Toggleable Inline Scripture Check:** Integrated open-source **Eddy Browser** (`Apache-2.0`, `:feature:research-browser`) enabled by default on the bottom navigation bar (toggleable in **Settings → Design & Navigation**), sporting dynamic app icon branding, visible nav bar insets, live Vedic theme/AMOLED sync, centralized **`Settings → Browser Settings`**, a top toolbar by default, and an inline **Vedic AI** transcript with page-aware follow-ups and **Use scripture references**. Regular page chats are available in **Vedic AI → Threads** under **Browser**.
+- **Native Vedic Browser Page Chat, Top Toolbar & Scroll Padding Fix:** Integrated open-source **Eddy Browser** (`Apache-2.0`, `:feature:research-browser`) enabled by default on the bottom navigation bar (toggleable in **Settings → Design & Navigation**), sporting dynamic app icon branding, visible nav bar insets with guarded scroll-to-hide padding, live Vedic theme/AMOLED sync, centralized **`Settings → Browser Settings`**, a top toolbar by default, and a scrollable inline **Vedic AI** page chat transcript with persistent **Use scripture references** toggle. Regular page chats save in **Vedic AI → Threads** under **Browser**.
 - **Restored Hindi Corpus Parity & Packaging:** Restored all **`701` MIT Hindi Bhagavad Gita translations** inside `vedic_corpus.db`, restored `vedic` APK naming and `fdroid`/`playstore` product flavors, resolved all Vedic Detekt issues cleanly, and published updated `fastlane` & `fdroiddata` release metadata.
 
 <details>

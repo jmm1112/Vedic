@@ -1,5 +1,5 @@
 v0.0.2 (Build 2):
-• Native Vedic Browser (Eddy Browser, Apache-2.0) enabled in nav bar by default with Settings & PiP
-• Added "Cross-check with Scriptures (Reader)" toggle in inline Browser AI
+• Native Vedic Browser (Eddy, Apache-2.0) ON by default with top toolbar & padding fix
+• Scrollable Browser page chat with "Use scripture references" toggle & history
 • Free keyless Cloud AI (Pollinations default, LLM7.io & AI Horde) with zero key setup
 • Restored 701 Hindi Gita translations and vedic APK flavor naming
