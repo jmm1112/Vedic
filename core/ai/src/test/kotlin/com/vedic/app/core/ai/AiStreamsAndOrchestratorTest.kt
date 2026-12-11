@@ -1,11 +1,16 @@
 package com.vedic.app.core.ai
 
 import com.google.common.truth.Truth.assertThat
+import com.vedic.app.core.database.user.AiProviderEntity
+import com.vedic.app.core.database.user.UserKnowledgeDao
 import com.vedic.app.core.datastore.EncryptedCredentialStore
 import com.vedic.app.core.datastore.VedicSettingsStore
 import com.vedic.app.core.network.AiClientException
+import com.vedic.app.core.network.AiNetworkErrors
 import com.vedic.app.core.rag.CitationValidator
 import com.vedic.app.core.rag.ScriptureRagRetriever
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -141,5 +146,100 @@ class AiStreamsAndOrchestratorTest {
         ).first()
         assertThat(unconsented).isInstanceOf(AiStreamEvent.Failed::class.java)
         assertThat((unconsented as AiStreamEvent.Failed).error.userMessage).contains("consent")
+    }
+
+    @Test
+    fun keylessCloudAndAiHordeProvidersNormalizeExposeModelWithoutKeyAndParseStreamsCleanly() {
+        assertThat(AiProviderKind.KEYLESS_CLOUD.requiresApiKey).isFalse()
+        assertThat(AiProviderKind.AI_HORDE.requiresApiKey).isFalse()
+        assertThat(AiProviderKind.KEYLESS_CLOUD.isLocal).isFalse()
+        assertThat(AiProviderKind.AI_HORDE.isLocal).isFalse()
+
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.KEYLESS_CLOUD, "https://text.pollinations.ai"))
+            .isEqualTo("https://text.pollinations.ai/openai")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.KEYLESS_CLOUD, "https://api.llm7.io/"))
+            .isEqualTo("https://api.llm7.io/v1")
+        assertThat(normalizeProviderBaseUrl(AiProviderKind.AI_HORDE, "https://stablehorde.net/api/v2"))
+            .isEqualTo("https://aihorde.net/api")
+
+        val pollinations = AiProviderProfile(
+            id = "pollinations-free",
+            kind = AiProviderKind.KEYLESS_CLOUD,
+            displayName = "Pollinations AI (Free · No Key)",
+            baseUrl = "https://text.pollinations.ai/openai",
+            defaultModel = "openai-fast",
+            isLocal = false,
+            isActive = true,
+        )
+        assertThat(pollinations.requiresAuthKey).isFalse()
+        assertThat(pollinations.isFreeKeylessCloud).isTrue()
+        assertThat(pollinations.visibleActiveModelOrNull()).isEqualTo("openai-fast")
+        assertThat(pollinations.headerStatusLabel()).contains("openai-fast (Free)")
+
+        val hordeModels = SseAndNdjsonStreams.parseAiHordeModelsResponse(
+            """[{"name":"model-small","count":1},{"name":"model-popular","count":6}]""",
+        )
+        assertThat(hordeModels).containsExactly("auto", "model-popular", "model-small").inOrder()
+        assertThat(SseAndNdjsonStreams.cleanAiHordeGenerationText("  Om Shanti.\nUser: tell more  "))
+            .isEqualTo("Om Shanti.")
+
+        val cooldown = AiNetworkErrors.mapHttpFailure(
+            statusCode = 402,
+            providerName = "Pollinations AI (Free · No Key)",
+            safeUrl = "https://text.pollinations.ai/openai/chat/completions",
+            responseExcerpt = """{"error":{"message":"Free limit reached. Retry after 12s"}}""",
+        )
+        assertThat(cooldown).isInstanceOf(AiClientException.RateLimited::class.java)
+        assertThat((cooldown as AiClientException.RateLimited).retryAfterSeconds).isEqualTo(12)
+    }
+
+    @Test
+    fun seedingDefaultsToPollinationsFreeOnFreshInstallAndUpgradesUnconfiguredNvidia() = runTest {
+        val dao = mockk<UserKnowledgeDao>(relaxed = true)
+        coEvery { dao.getAllAiProviders() } returns emptyList()
+        val credStore = mockk<EncryptedCredentialStore>(relaxed = true)
+        every { credStore.observeConfiguredProviderIds() } returns flowOf(emptySet())
+        every { credStore.observeVerifiedBaseUrlsByProviderId() } returns flowOf(emptyMap())
+
+        val repo = OfflineAiRepository(
+            userKnowledgeDao = dao,
+            credentialStore = credStore,
+            remoteClient = mockk(relaxed = true),
+            liteRtEngine = mockk(relaxed = true),
+        )
+        repo.ensureDefaultProvidersSeeded()
+        coVerify(exactly = 1) {
+            dao.upsertAiProvider(match { it.id == "pollinations-free" && it.isActive })
+        }
+        coVerify(exactly = 1) {
+            dao.upsertAiProvider(match { it.id == "nvidia-cloud" && !it.isActive })
+        }
+
+        // Upgrade existing unconfigured nvidia-cloud install -> promotes pollinations-free once
+        val oldNvidia = AiProviderEntity(
+            id = "nvidia-cloud",
+            kind = AiProviderKind.NVIDIA.name,
+            displayName = "NVIDIA AI (NIM)",
+            baseUrl = "https://integrate.api.nvidia.com/v1",
+            defaultModel = "nvidia/nemotron-3-ultra-550b-a55b",
+            isLocal = false,
+            isActive = true,
+        )
+        coEvery { dao.getAllAiProviders() } returns listOf(oldNvidia)
+        repo.ensureDefaultProvidersSeeded()
+        coVerify(exactly = 1) { dao.setActiveAiProvider("pollinations-free") }
+
+        // If user already entered an NVIDIA key, preserve active nvidia-cloud untouched
+        every { credStore.observeConfiguredProviderIds() } returns flowOf(setOf("nvidia-cloud"))
+        val daoConfigured = mockk<UserKnowledgeDao>(relaxed = true)
+        coEvery { daoConfigured.getAllAiProviders() } returns listOf(oldNvidia)
+        val configuredRepo = OfflineAiRepository(
+            userKnowledgeDao = daoConfigured,
+            credentialStore = credStore,
+            remoteClient = mockk(relaxed = true),
+            liteRtEngine = mockk(relaxed = true),
+        )
+        configuredRepo.ensureDefaultProvidersSeeded()
+        coVerify(exactly = 0) { daoConfigured.setActiveAiProvider("pollinations-free") }
     }
 }

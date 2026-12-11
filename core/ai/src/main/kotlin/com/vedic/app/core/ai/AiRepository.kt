@@ -151,6 +151,33 @@ class OfflineAiRepository @Inject constructor(
 
     override suspend fun ensureDefaultProvidersSeeded() {
         val existing = userKnowledgeDao.getAllAiProviders()
+        val pollinationsPreset = AiProviderEntity(
+            id = "pollinations-free",
+            kind = AiProviderKind.KEYLESS_CLOUD.name,
+            displayName = "Pollinations AI (Free · No Key)",
+            baseUrl = "https://text.pollinations.ai/openai",
+            defaultModel = "openai-fast",
+            isLocal = false,
+            isActive = false,
+        )
+        val llm7Preset = AiProviderEntity(
+            id = "llm7-free",
+            kind = AiProviderKind.KEYLESS_CLOUD.name,
+            displayName = "LLM7.io Gateway (Free · No Key)",
+            baseUrl = "https://api.llm7.io/v1",
+            defaultModel = "gpt-oss:20b",
+            isLocal = false,
+            isActive = false,
+        )
+        val aiHordePreset = AiProviderEntity(
+            id = "ai-horde-free",
+            kind = AiProviderKind.AI_HORDE.name,
+            displayName = "AI Horde (Free Volunteer Grid)",
+            baseUrl = "https://aihorde.net/api",
+            defaultModel = "auto",
+            isLocal = false,
+            isActive = false,
+        )
         val nvidiaPreset = AiProviderEntity(
             id = "nvidia-cloud",
             kind = AiProviderKind.NVIDIA.name,
@@ -161,11 +188,12 @@ class OfflineAiRepository @Inject constructor(
             isActive = false,
         )
         if (existing.isNotEmpty()) {
-            // Remove legacy built-in Firebase Gemini rows so AI is 100% user-configured.
+            // Remove legacy built-in Firebase Gemini rows so AI uses only explicit user/free providers.
             val legacyBuiltIn = existing.filter { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }
             legacyBuiltIn.forEach { userKnowledgeDao.deleteAiProvider(it.id) }
 
             val remaining = existing.filterNot { it.kind == "FIREBASE_GEMINI" || it.id == "firebase-gemini" }.toMutableList()
+            val hadFreeKeylessPresets = remaining.any { it.id == pollinationsPreset.id }
             val verifiedUrls = credentialStore.observeVerifiedBaseUrlsByProviderId().first()
             remaining.indices.forEach { index ->
                 val row = remaining[index]
@@ -185,15 +213,28 @@ class OfflineAiRepository @Inject constructor(
                     remaining[index] = migrated
                 }
             }
-            if (remaining.none { it.id == nvidiaPreset.id || it.kind == AiProviderKind.NVIDIA.name }) {
-                userKnowledgeDao.upsertAiProvider(nvidiaPreset)
-                remaining.add(nvidiaPreset)
+            listOf(pollinationsPreset, llm7Preset, aiHordePreset, nvidiaPreset).forEach { preset ->
+                if (remaining.none { it.id == preset.id }) {
+                    userKnowledgeDao.upsertAiProvider(preset)
+                    remaining.add(preset)
+                }
             }
 
-            if (remaining.none { it.isActive } && remaining.isNotEmpty()) {
-                val configuredKeys = credentialStore.observeConfiguredProviderIds().first()
+            val configuredKeys = credentialStore.observeConfiguredProviderIds().first()
+            val currentActive = remaining.firstOrNull { it.isActive }
+            val activeKind = currentActive?.let {
+                runCatching { AiProviderKind.valueOf(it.kind) }.getOrNull()
+            }
+            val isUnconfiguredNvidia = currentActive?.id == "nvidia-cloud" &&
+                activeKind?.requiresApiKey == true &&
+                currentActive.id !in configuredKeys
+            // Upgrade unconfigured default installs from key-gated NVIDIA onto Pollinations Free once,
+            // while preserving any user-configured API keys, local Ollama/LiteRT-LM choices, or manual switches.
+            if (!hadFreeKeylessPresets && isUnconfiguredNvidia) {
+                userKnowledgeDao.setActiveAiProvider(pollinationsPreset.id)
+            } else if (remaining.none { it.isActive } && remaining.isNotEmpty()) {
                 val preferred = remaining.firstOrNull { it.id in configuredKeys }
-                    ?: remaining.firstOrNull { it.id == "nvidia-cloud" }
+                    ?: remaining.firstOrNull { it.id == pollinationsPreset.id }
                     ?: remaining.firstOrNull { it.id == "ollama-local" }
                     ?: remaining.first()
                 userKnowledgeDao.setActiveAiProvider(preferred.id)
@@ -201,7 +242,10 @@ class OfflineAiRepository @Inject constructor(
             return
         }
         val defaults = listOf(
-            nvidiaPreset.copy(isActive = true),
+            pollinationsPreset.copy(isActive = true),
+            llm7Preset,
+            aiHordePreset,
+            nvidiaPreset,
             AiProviderEntity(
                 id = "gemini-cloud",
                 kind = AiProviderKind.GEMINI.name,
@@ -377,7 +421,7 @@ class OfflineAiRepository @Inject constructor(
     }
 
     override suspend fun testProviderConnection(provider: AiProviderProfile): ProviderConnectionCheckResult {
-        val key = if (provider.requiresAuthKey) credentialStore.getApiKey(provider.id) else null
+        val key = credentialStore.getApiKey(provider.id)
         return discoverModelsWithKey(
             kind = provider.kind,
             displayName = provider.displayName,
@@ -401,7 +445,6 @@ class OfflineAiRepository @Inject constructor(
         val isLocalProvider = existingRow?.isLocal ?: (kind.isLocal || existingProviderId == "llamacpp-local")
         val requiresAuth = kind.requiresApiKey && !isLocalProvider
         val resolvedKey = when {
-            !requiresAuth -> null
             !apiKey.isNullOrBlank() -> apiKey.trim()
             !existingProviderId.isNullOrBlank() -> credentialStore.getApiKey(existingProviderId)
             else -> null
@@ -435,7 +478,7 @@ class OfflineAiRepository @Inject constructor(
                         result.discoveredModels.first()
                     result.discoveredModels.isNotEmpty() &&
                         !wasVerifiedBefore &&
-                        kind == AiProviderKind.OPENAI_COMPATIBLE &&
+                        (kind == AiProviderKind.OPENAI_COMPATIBLE || kind == AiProviderKind.KEYLESS_CLOUD) &&
                         existingRow.defaultModel == kind.defaultModel &&
                         existingRow.defaultModel !in result.discoveredModels ->
                         result.discoveredModels.first()

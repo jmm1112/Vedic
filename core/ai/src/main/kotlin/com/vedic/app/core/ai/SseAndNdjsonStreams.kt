@@ -92,4 +92,33 @@ object SseAndNdjsonStreams {
                 (el as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
             }.orEmpty().distinct().sorted()
         }.getOrDefault(emptyList())
+
+    fun parseAiHordeModelsResponse(rawJson: String): List<String> {
+        val workerModels = runCatching {
+            val arr = json.parseToJsonElement(rawJson).jsonArray
+            arr.mapNotNull { el ->
+                val obj = el as? JsonObject ?: return@mapNotNull null
+                val name = obj["name"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: return@mapNotNull null
+                val count = obj["count"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: 0.0
+                name to count
+            }
+                .sortedByDescending { it.second }
+                .map { it.first }
+                .distinct()
+        }.getOrDefault(emptyList())
+        return (listOf("auto") + workerModels).distinct()
+    }
+
+    fun cleanAiHordeGenerationText(raw: String): String {
+        var cleaned = raw.trim()
+        val stopMarkers = listOf("\nUser:", "\nHuman:", "<|im_end|>", "<|eot_id|>", "</s>")
+        for (marker in stopMarkers) {
+            val idx = cleaned.indexOf(marker)
+            if (idx >= 0) {
+                cleaned = cleaned.substring(0, idx).trimEnd()
+            }
+        }
+        return cleaned.trim()
+    }
 }

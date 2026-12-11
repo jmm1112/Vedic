@@ -790,6 +790,7 @@ fun VedicAppShell(
                 onClear = { browserAiViewModel.clearOutput() },
                 onGrantCloudConsent = { browserAiViewModel.grantCloudConsentAndRun() },
                 onSelectLanguage = { browserAiViewModel.setResponseLanguage(it) },
+                onToggleCrossCheckScriptures = { browserAiViewModel.setCrossCheckScripturesEnabled(it) },
                 onOpenAiSettings = {
                     browserAiViewModel.dismiss()
                     navigator.navigateTo(SettingsAiRoute)

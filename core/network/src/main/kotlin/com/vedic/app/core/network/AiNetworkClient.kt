@@ -86,11 +86,14 @@ sealed class AiClientException(
         isRetryable = false,
     )
 
-    class RateLimited(val retryAfterSeconds: Int?) : AiClientException(
-        if (retryAfterSeconds != null) {
-            "Provider rate limit reached. Try again in ${retryAfterSeconds}s."
+    class RateLimited(
+        val retryAfterSeconds: Int?,
+        detail: String? = null,
+    ) : AiClientException(
+        detail ?: if (retryAfterSeconds != null) {
+            "Provider rate limit reached. Try again in ${retryAfterSeconds}s or switch providers in AI Settings."
         } else {
-            "Provider rate limit reached. Wait a moment before retrying."
+            "Provider rate limit reached. Wait a moment before retrying or switch providers."
         },
         isRetryable = true,
     )
@@ -113,6 +116,8 @@ sealed class AiClientException(
 }
 
 object AiNetworkErrors {
+    private val retrySecondsRegex = Regex("""(?:retry\s+(?:after|in)\s+(\d+)\s*s|"retry_after"\s*:\s*(\d+))""", RegexOption.IGNORE_CASE)
+
     fun mapHttpFailure(
         statusCode: Int,
         providerName: String,
@@ -122,7 +127,21 @@ object AiNetworkErrors {
     ): AiClientException = when (statusCode) {
         401, 403 -> AiClientException.AuthenticationFailed(statusCode, providerName)
         404 -> AiClientException.EndpointNotFound(RedactingLogger.redact(safeUrl))
-        429 -> AiClientException.RateLimited(retryAfterHeader?.toIntOrNull())
+        402, 429 -> {
+            val match = responseExcerpt?.let { retrySecondsRegex.find(it) }
+            val parsedSeconds = retryAfterHeader?.toIntOrNull()
+                ?: match?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }?.toIntOrNull()
+            val detail = if (statusCode == 402) {
+                if (parsedSeconds != null) {
+                    "$providerName free cooldown active — retry in ${parsedSeconds}s, switch to another free provider (LLM7 / AI Horde), or add an optional key."
+                } else {
+                    "$providerName free quota cooldown reached — retry shortly, switch to another free provider, or add an optional key."
+                }
+            } else {
+                null
+            }
+            AiClientException.RateLimited(retryAfterSeconds = parsedSeconds, detail = detail)
+        }
         in 500..599 -> AiClientException.ServerError(
             statusCode = statusCode,
             detail = RedactingLogger.redact(responseExcerpt?.take(200).orEmpty()),

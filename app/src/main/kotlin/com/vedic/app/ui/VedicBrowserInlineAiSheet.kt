@@ -52,6 +52,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -89,6 +90,7 @@ fun VedicBrowserInlineAiSheet(
     onClear: () -> Unit,
     onGrantCloudConsent: () -> Unit,
     onSelectLanguage: (String) -> Unit,
+    onToggleCrossCheckScriptures: (Boolean) -> Unit = {},
     onOpenAiSettings: () -> Unit,
     onSaveToNotes: () -> Unit,
     onOpenSavedNote: (String) -> Unit,
@@ -314,13 +316,70 @@ fun VedicBrowserInlineAiSheet(
                 }
             }
 
+            // Toggle whether inline browser summaries & Q&A cross-check verified Reader scriptures
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                        contentDescription = null,
+                        tint = if (state.crossCheckScripturesEnabled) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Cross-check with Scriptures (Reader)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = if (state.crossCheckScripturesEnabled) {
+                                "ON · Matches topics against verified scriptures with clickable Reader links"
+                            } else {
+                                "OFF · Summarizes webpage directly without scripture lookup"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = state.crossCheckScripturesEnabled,
+                        onCheckedChange = onToggleCrossCheckScriptures,
+                        enabled = !state.isStreaming,
+                        modifier = Modifier.testTag("browser_ai_scripture_crosscheck_toggle"),
+                    )
+                }
+            }
+
             // Quick 1-tap research preset chips
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                BrowserAiAction.entries.forEach { action ->
+                val visiblePresets = remember(state.crossCheckScripturesEnabled) {
+                    if (state.crossCheckScripturesEnabled) {
+                        BrowserAiAction.entries
+                    } else {
+                        BrowserAiAction.entries.filterNot { it == BrowserAiAction.SCRIPTURE_CROSS_CHECK }
+                    }
+                }
+                visiblePresets.forEach { action ->
                     FilterChip(
                         selected = state.selectedActionLabel == action.label,
                         onClick = { onSelectPreset(action) },
@@ -412,6 +471,11 @@ fun VedicBrowserInlineAiSheet(
                 }
             }
 
+            val showIdlePromptCard = !state.isStreaming &&
+                state.errorMessage == null &&
+                !state.requiresCloudConsent &&
+                state.isProviderReady &&
+                !state.isLocalOnlyBlocked
             // Live streaming / completed Markdown summary card
             if (state.outputMarkdown.isNotBlank()) {
                 Surface(
@@ -448,7 +512,7 @@ fun VedicBrowserInlineAiSheet(
                         )
 
                         // Verified clickable scripture citations (from Scripture Cross-Check)
-                        if (state.verifiedCitations.isNotEmpty()) {
+                        if (state.crossCheckScripturesEnabled && state.verifiedCitations.isNotEmpty()) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                             Text(
                                 text = "Verified Scripture Citations",
@@ -557,7 +621,7 @@ fun VedicBrowserInlineAiSheet(
                         }
                     }
                 }
-            } else if (!state.isStreaming && state.errorMessage == null && !state.requiresCloudConsent && state.isProviderReady && !state.isLocalOnlyBlocked) {
+            } else if (showIdlePromptCard) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -575,7 +639,11 @@ fun VedicBrowserInlineAiSheet(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            text = "Tap Summarize, Key Takeaways, or Scripture Cross-Check above — or ask any question about this page.",
+                            text = if (state.crossCheckScripturesEnabled) {
+                                "Tap Summarize, Key Takeaways, or Scripture Check above — or ask any question about this page."
+                            } else {
+                                "Tap Summarize or Key Takeaways above for direct webpage analysis — or ask any question about this page."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

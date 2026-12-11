@@ -10,10 +10,10 @@
   <h3>An offline-first, privacy-respecting Hindu scripture reader, Sanskrit Learning Academy, connected notes vault, and citation-verified Vedic AI workspace — built in Kotlin &amp; Jetpack Compose with Material 3 Expressive.</h3>
 
   <p>
-    <a href="https://github.com/jmm1112/Vedic/releases/latest">
+    <a href="#download">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/pill-github-dark.svg">
-        <img alt="Get 1st APK on GitHub Releases" src="docs/assets/brand/pill-github-light.svg" height="58">
+        <img alt="Get Latest APK on GitHub Releases" src="docs/assets/brand/pill-github-light.svg" height="58">
       </picture>
     </a>
     <a href="#download">
@@ -71,7 +71,7 @@
     <a href="#why-vedic"><b>Why Vedic</b></a> ·
     <a href="#screenshots"><b>Screenshots</b></a> ·
     <a href="#download"><b>Download</b></a> ·
-    <a href="#changelog"><b>1st Release Changelog</b></a> ·
+    <a href="#changelog"><b>Changelog</b></a> ·
     <a href="#key-capabilities"><b>Features</b></a> ·
     <a href="#offline-corpus-analytics"><b>Corpus</b></a> ·
     <a href="#architecture--ai-pipelines"><b>Architecture</b></a> ·
@@ -125,15 +125,15 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 <a id="download"></a>
 ## Download
 
-### 1st Public F-Droid Release (`v0.0.1` · Build `1`)
+### Latest F-Droid Release (`v0.0.2` · Build `2`)
 
 | Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `118.43 MB` (`124,179,164` B)<br>`5F68C8115E4E78693F16B1C388BA361DC4C480CE9FCE65D3CD9CCA599FF8D155` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
+| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `119.33 MiB` (`125.12 MB`, `125,124,651` B)<br>`2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
 | **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
-- **Distribution Focus:** Current `v0.0.1` release packaging focuses exclusively on the open-source **`vedic-fdroid-release.apk`** build (Google Play Store `.aab`/`.apk` distribution will follow separately).
+- **Distribution Focus:** Current `v0.0.2` release packaging focuses on the open-source **`vedic-fdroid-release.apk`** build (Google Play Store `.aab`/`.apk` distribution targets remain configured in Gradle).
 - **Unsigned CI / F-Droid Buildserver:** Building `:app:assembleFdroidRelease` without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk`.
 
 <a id="verifying-authenticity"></a>
@@ -149,15 +149,23 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
-### `v0.0.1` — 1st F-Droid Release APK (`2026-12-09`)
+### `v0.0.2` — Vedic Browser, Default Keyless Cloud AI & Inline Controls (`2026-12-11`)
 
-> This marks Vedic's **1st signed F-Droid FOSS public release** (`vedic-fdroid-release.apk`).
+> This marks Vedic's **2nd signed F-Droid FOSS public release** (`vedic-fdroid-release.apk`, `versionCode = 2`).
 
-- **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD English + `701` MIT Hindi translations + `13` classical commentators) paired with streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v8.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
-- **13-Mode Immersive Reader, Compact Today's Verse & Bilingual Glosses:** Tightened Today's Verse Devanagari & transliteration typography on Home, 3-tier `OfflineWordMeaningResolver` (`984` bilingual EN/HI terms across classical Sanskrit, Vedic, Odia, and Awadhi + sandhi breakdown), 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
-- **Sanskrit Academy & Google Keep-Style Notes Vault:** 2-column Sanskrit Learning Academy (`6` lessons, `48`-letter Varṇamālā, `12` Sandhi rules, Vibhakti/Lakāra tables, SM-2 flashcards, quizzes, inline AI Guru) and 13-section Vedic Notes (`10` adaptive colours, photo attachments, `[[WikiLinks]]`, knowledge graph, inline AI Formatter, AES-256-GCM `.vedicbackup`).
-- **Verified-Key Privacy-First AI & Native Research Browser (Powered by Eddy Browser):** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`, defaulting cleanly to `nvidia/nemotron-3-ultra-550b-a55b` after API key verification — model names stay hidden across AI screens until API keys are entered and verified), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing, plus the **Research Browser** natively powered by open-source **Eddy Browser** (`Apache-2.0`, `:feature:research-browser`) with Material 3 Expressive UI, live Vedic Appearance & 13-palette/AMOLED synchronization, ad/tracker/cosmetic/cookie-banner filtering, private/incognito tabs, bookmarks, history, encrypted password vault, downloads, reader mode, page capture, DevTools, and centralized **`Settings → Browser Settings`**.
-- **Aether Prism UI, Default Minimal Vedic Palette, Licence Registry & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, **13 WCAG-AA palettes** with **`Minimal Vedic`** (`#AC4A12`) now set as the default fresh-install theme aligned with the default launcher icon, AMOLED Dark, redesigned About/Licences/Changelog screens linked to [`LICENCE.md`](LICENCE.md) & [`vedicc.netlify.app`](https://vedicc.netlify.app/), Glance widgets, and GitHub Releases update checker.
+- **Zero-Setup Free Keyless Cloud AI Gateways:** Added built-in keyless cloud gateways (**Pollinations AI** as the new default active provider replacing unconfigured NVIDIA, **LLM7.io Gateway**, and **AI Horde** + **`+ Custom Free Gateway`**) with `"Free · No Key"` badges, unlocked model switching, optional API token support, explicit cloud-consent privacy notices, HTTP `402`/`429` cooldown feedback, and strict enforcement of **Local-Only Privacy Mode** — while preserving existing BYOK keys and local Ollama/`llama.cpp`/LiteRT-LM models.
+- **Native Vedic Browser Enabled by Default + Toggleable Inline Scripture Check:** Integrated open-source **Eddy Browser** (`Apache-2.0`, `:feature:research-browser`) enabled by default on the bottom navigation bar (toggleable in **Settings → Design & Navigation**), sporting dynamic app icon branding, visible nav bar insets, live Vedic theme/AMOLED sync, centralized **`Settings → Browser Settings`**, and an inline **Vedic AI** research sheet with a persistent **Cross-check with Scriptures (Reader)** switch.
+- **Restored Hindi Corpus Parity & Packaging:** Restored all **`701` MIT Hindi Bhagavad Gita translations** inside `vedic_corpus.db`, restored `vedic` APK naming and `fdroid`/`playstore` product flavors, resolved all Vedic Detekt issues cleanly, and published updated `fastlane` & `fdroiddata` release metadata.
+
+<details>
+<summary><b>Previous Release (`v0.0.1` · 2026-12-09)</b></summary>
+<br>
+
+- **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus paired with streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v8.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
+- **13-Mode Immersive Reader, 3-Tier Bilingual Glosses & Sanskrit Academy:** Tightened Today's Verse layout, 3-tier `OfflineWordMeaningResolver` (`984` bilingual EN/HI terms + sandhi breakdown), 11-script transliteration, 23 sacred paintings, Media3/TTS audio, 2-column Sanskrit Academy (`Study` tab), Google Keep-style Notes vault, and AES-256-GCM `.vedicbackup`.
+- **Aether Prism UI, Minimal Vedic Palette & Verified-Key BYOK AI:** Decoupled **Aether Prism**, **Vedic Silk**, and **Himalayan Mist**, scroll-hidden Modern Floating Pill bar, `13` WCAG-AA palettes with **`Minimal Vedic`** default, AMOLED Dark, Glance widgets, `LICENCE.md`, and GitHub Releases updater.
+
+</details>
 
 See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under **Settings → About Vedic → Changelog**.
 
@@ -197,7 +205,7 @@ See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under *
     <td width="50%" valign="top">
       <h3>Grounded AI, Privacy &amp; Personalisation</h3>
       <ul>
-        <li><strong>Zero built-in telemetry or API keys</strong> — connect your own Tink-encrypted cloud keys, local Ollama/llama.cpp server, or offline <code>.litertlm</code> bundles.</li>
+        <li><strong>Zero-setup free keyless cloud AI</strong> (Pollinations AI default, LLM7.io &amp; AI Horde) alongside Tink-encrypted BYOK cloud keys, local Ollama/llama.cpp, or offline <code>.litertlm</code> bundles.</li>
         <li>Biometric lock, <code>FLAG_SECURE</code> screen protection, zip-slip protection, Local-Only AI transport interceptor, and Glance home widgets.</li>
         <li><strong>3 decoupled design engines</strong> (Aether Prism, Vedic Silk, Himalayan Mist), Classic/Modern nav chrome, 13 WCAG-AA palettes (incl. dedicated Minimal Vedic), AMOLED Dark, 6 Odia sacred motifs, and 10 adaptive icons.</li>
       </ul>
@@ -373,5 +381,5 @@ See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`
 
 <div align="center">
   <strong>Crafted with devotion &amp; engineering precision by <a href="https://github.com/jmm1112">Jagamohan Mahapatra</a></strong><br>
-  <sub><a href="https://vedicc.netlify.app/">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">1st F-Droid Release APK</a></sub>
+  <sub><a href="https://vedicc.netlify.app/">Website</a> · <a href="https://github.com/jmm1112/Vedic">GitHub Repository</a> · <a href="https://github.com/jmm1112/Vedic/releases">Latest F-Droid Release APK</a></sub>
 </div>

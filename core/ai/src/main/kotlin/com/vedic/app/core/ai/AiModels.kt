@@ -125,6 +125,20 @@ enum class AiProviderKind(
         defaultModel = "gpt-4o-mini",
         requiresApiKey = true,
     ),
+    KEYLESS_CLOUD(
+        displayName = "Free Keyless AI / Gateway",
+        isLocal = false,
+        defaultBaseUrl = "https://text.pollinations.ai/openai",
+        defaultModel = "openai-fast",
+        requiresApiKey = false,
+    ),
+    AI_HORDE(
+        displayName = "AI Horde (Volunteer Grid)",
+        isLocal = false,
+        defaultBaseUrl = "https://aihorde.net/api",
+        defaultModel = "auto",
+        requiresApiKey = false,
+    ),
     ANTHROPIC(
         displayName = "Anthropic Claude",
         isLocal = false,
@@ -181,6 +195,10 @@ data class AiProviderProfile(
     val requiresAuthKey: Boolean
         get() = kind.requiresApiKey && !isLocal
 
+    /** True for zero-key community cloud gateways (e.g., Pollinations AI, LLM7.io, AI Horde). */
+    val isFreeKeylessCloud: Boolean
+        get() = !isLocal && !requiresAuthKey
+
     /**
      * Active model IDs for key-authenticated cloud providers remain hidden until a valid
      * API key is entered and verified against the provider endpoint.
@@ -195,6 +213,7 @@ data class AiProviderProfile(
         kind == AiProviderKind.LITERT_LM ->
             if (!localReadyModelName.isNullOrBlank()) "$displayName · $localReadyModelName"
             else "$displayName · No .litertlm model"
+        isFreeKeylessCloud -> "$displayName · $defaultModel (Free)"
         !requiresAuthKey -> "$displayName · $defaultModel"
         !hasApiKeyConfigured -> "$displayName · Enter & verify API key"
         !isApiKeyVerified -> "$displayName · Verify API key"

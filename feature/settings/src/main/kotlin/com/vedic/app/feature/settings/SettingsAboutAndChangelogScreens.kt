@@ -668,6 +668,28 @@ private val GitHubBrandIcon: ImageVector by lazy {
 
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
+        version = "0.0.2",
+        dateLabel = "December 11, 2026 · v0.0.2 Release",
+        preRelease = false,
+        badgeLabel = "Latest",
+        sections = listOf(
+            VedicChangelogSection(
+                title = "Vedic Browser (Powered by Eddy) & Inline AI",
+                items = listOf(
+                    "Integrated native Eddy Browser (0.6.44-beta, Apache-2.0) as Vedic Browser (:feature:research-browser) with its bottom navigation bar tab now enabled by default, dynamic app logo sync, Picture-in-Picture support, ad/tracker/cookie filtering, biometric Saved Passwords, and centralized Settings → Browser Settings.",
+                    "Added a Cross-check with Scriptures (Reader) toggle in inline Browser AI so users can switch cleanly between scripture-verified citations and pure webpage-only summarization or Q&A.",
+                ),
+            ),
+            VedicChangelogSection(
+                title = "Free Keyless Cloud AI & Corpus Restoration",
+                items = listOf(
+                    "Added zero-key cloud AI support with Pollinations AI (openai-fast) as the default out-of-the-box assistant alongside LLM7.io Gateway, AI Horde volunteer grid, and Custom Free Gateways — keeping BYOK keys, Ollama, LiteRT-LM, Local-Only mode, and explicit cloud consent intact.",
+                    "Upgraded to v0.0.2 (versionCode 2), restored vedic APK naming and fdroid/playstore flavors, and restored all 701 MIT Hindi Bhagavad Gita translations inside the pre-populated SQLite corpus.",
+                ),
+            ),
+        ),
+    ),
+    VedicChangelogRelease(
         version = "0.0.1",
         dateLabel = "December 9, 2026 · 1st Release APK",
         preRelease = false,

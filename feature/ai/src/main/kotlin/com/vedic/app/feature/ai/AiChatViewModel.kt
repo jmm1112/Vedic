@@ -85,7 +85,7 @@ data class AiChatUiState(
             return when (active.kind) {
                 AiProviderKind.LITERT_LM -> localModels.any { it.isReady }
                 AiProviderKind.OLLAMA -> active.baseUrl.isNotBlank()
-                else -> !localOnlyAiMode && active.hasApiKeyConfigured
+                else -> !localOnlyAiMode && (!active.requiresAuthKey || active.hasApiKeyConfigured)
             }
         }
 }

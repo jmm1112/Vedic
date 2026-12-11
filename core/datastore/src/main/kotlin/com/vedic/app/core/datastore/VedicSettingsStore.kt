@@ -254,6 +254,26 @@ class VedicSettingsStore @Inject constructor(
         }
     }
 
+    /**
+     * One-time v0.0.2 upgrade enabling the Vedic Browser navigation bar tab by default
+     * while permanently preserving any subsequent user toggle in Design & Navigation.
+     */
+    suspend fun migrateDefaultsForBrowserTabOnV002Once() {
+        context.vedicSettingsDataStore.edit { prefs ->
+            if (prefs[KEY_BROWSER_TAB_DEFAULT_V002_MIGRATED] == true) return@edit
+            val raw = prefs[KEY_THEME_CONFIG]
+            if (!raw.isNullOrBlank()) {
+                val current = migrateLegacyThemeConfigJson(raw, json)
+                if (!current.showResearchBrowserInNavBar) {
+                    prefs[KEY_THEME_CONFIG] = json.encodeToString(
+                        current.copy(showResearchBrowserInNavBar = true),
+                    )
+                }
+            }
+            prefs[KEY_BROWSER_TAB_DEFAULT_V002_MIGRATED] = true
+        }
+    }
+
     suspend fun setDesignStyle(style: DesignStyle) =
         updateThemeConfig { it.copy(designStyle = style) }
 
@@ -387,6 +407,7 @@ class VedicSettingsStore @Inject constructor(
         val KEY_AI_INFERENCE_PREFS = stringPreferencesKey("ai_inference_prefs_json")
         val KEY_CORPUS_BOOTSTRAP_VERSION = stringPreferencesKey("corpus_bootstrap_version")
         val KEY_AETHER_MODERN_DEFAULT_MIGRATED = booleanPreferencesKey("aether_modern_default_migrated_v1")
+        val KEY_BROWSER_TAB_DEFAULT_V002_MIGRATED = booleanPreferencesKey("browser_tab_default_v002_migrated")
         val KEY_APP_UPDATE_PREFS = stringPreferencesKey("app_update_prefs_json")
     }
 }

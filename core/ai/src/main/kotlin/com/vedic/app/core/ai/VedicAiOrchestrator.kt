@@ -31,6 +31,7 @@ data class AiAskRequest(
     val responseLanguageName: String = "English",
     val conversationHistory: List<Pair<String, String>> = emptyList(),
     val attachments: List<AiAttachmentPayload> = emptyList(),
+    val systemPromptOverride: String? = null,
 )
 
 @Singleton
@@ -76,7 +77,7 @@ class VedicAiOrchestrator @Inject constructor(
             emptyList()
         }
 
-        val systemPrompt = buildGroundedSystemPrompt(
+        val systemPrompt = request.systemPromptOverride ?: buildGroundedSystemPrompt(
             mode = request.mode,
             responseLanguageName = request.responseLanguageName,
             conciseResponses = inferencePrefs.conciseResponses,
@@ -137,11 +138,9 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val apiKey = if (request.provider.requiresAuthKey) {
-                    credentialStore.getApiKey(request.provider.id)
-                        ?: throw AiClientException.AuthenticationFailed(401, request.provider.displayName)
-                } else {
-                    null
+                val apiKey = credentialStore.getApiKey(request.provider.id)
+                if (request.provider.requiresAuthKey && apiKey.isNullOrBlank()) {
+                    throw AiClientException.AuthenticationFailed(401, request.provider.displayName)
                 }
                 remoteClient.streamCompletion(
                     profile = request.provider,
@@ -362,11 +361,9 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val key = if (provider.requiresAuthKey) {
-                    credentialStore.getApiKey(provider.id)
-                        ?: throw AiClientException.AuthenticationFailed(401, provider.displayName)
-                } else {
-                    null
+                val key = credentialStore.getApiKey(provider.id)
+                if (provider.requiresAuthKey && key.isNullOrBlank()) {
+                    throw AiClientException.AuthenticationFailed(401, provider.displayName)
                 }
                 remoteClient.streamCompletion(
                     profile = provider,
@@ -406,11 +403,9 @@ class VedicAiOrchestrator @Inject constructor(
                 )
             }
             else -> {
-                val key = if (provider.requiresAuthKey) {
-                    credentialStore.getApiKey(provider.id)
-                        ?: throw AiClientException.AuthenticationFailed(401, provider.displayName)
-                } else {
-                    null
+                val key = credentialStore.getApiKey(provider.id)
+                if (provider.requiresAuthKey && key.isNullOrBlank()) {
+                    throw AiClientException.AuthenticationFailed(401, provider.displayName)
                 }
                 remoteClient.streamCompletion(
                     profile = provider,

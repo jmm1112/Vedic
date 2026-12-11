@@ -212,4 +212,20 @@ class AiChatViewModelTest {
             aiRepository.appendMessage("conv-edit", "ASSISTANT", "Nishkama Karma means selfless action.", emptyList(), emptyList(), true)
         }
     }
+
+    @Test
+    fun keylessCloudProviderIsImmediatelyReadyUnlessLocalOnlyIsEnabled() {
+        val keyless = AiProviderProfile(
+            id = "pollinations-free",
+            kind = AiProviderKind.KEYLESS_CLOUD,
+            displayName = "Pollinations AI (Free · No Key)",
+            baseUrl = "https://text.pollinations.ai/openai",
+            defaultModel = "openai-fast",
+            isLocal = false,
+            isActive = true,
+            hasApiKeyConfigured = false,
+        )
+        assertThat(AiChatUiState(activeProvider = keyless, localOnlyAiMode = false).hasConfiguredBackend).isTrue()
+        assertThat(AiChatUiState(activeProvider = keyless, localOnlyAiMode = true).hasConfiguredBackend).isFalse()
+    }
 }

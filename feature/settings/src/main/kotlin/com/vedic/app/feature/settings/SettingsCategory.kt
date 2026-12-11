@@ -52,9 +52,9 @@ enum class SettingsCategory(
     ),
     VEDIC_AI(
         title = "Vedic AI",
-        description = "Providers, API keys, LiteRT-LM, local servers & RAG",
+        description = "Free keyless AI, BYOK providers, LiteRT-LM, local servers & RAG",
         group = SettingsGroupSection.INTELLIGENCE_REMINDERS,
-        keywords = listOf("ai", "local", "offline", "ollama", "llama.cpp", "gemini", "openai", "claude", "anthropic", "litert", "model", "provider", "api key", "temperature", "rag", "inference"),
+        keywords = listOf("ai", "free", "keyless", "pollinations", "llm7", "ai horde", "gateway", "local", "offline", "ollama", "llama.cpp", "gemini", "openai", "claude", "anthropic", "litert", "model", "provider", "api key", "temperature", "rag", "inference"),
     ),
     APP_ICON(
         title = "App Icon",
@@ -134,6 +134,7 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Sanskrit & Translation Font Size", "Global reader text scale & line spacing", SettingsCategory.READING_PREFERENCES, listOf("font", "size", "typography", "spacing", "serif")),
         SettingsSearchEntry("Language & Script Support", "7-way language controls, 11-script preview & offline coverage status", SettingsCategory.LANGUAGE_SCRIPT, ScriptOption.entries.map { it.displayName } + listOf("odia", "hindi", "english", "coverage")),
         SettingsSearchEntry("Local-Only Offline AI Mode", "Block remote AI calls and run exclusively offline", SettingsCategory.VEDIC_AI, listOf("offline", "local", "privacy")),
+        SettingsSearchEntry("Free Keyless Cloud AI", "Pollinations AI, LLM7.io Gateway & AI Horde with zero API key setup", SettingsCategory.VEDIC_AI, listOf("free", "keyless", "pollinations", "llm7", "ai horde", "gateway", "no key")),
         SettingsSearchEntry("AI Providers & API Keys", "Configure Gemini, OpenAI-compatible, Claude & Tink-encrypted keys", SettingsCategory.VEDIC_AI, listOf("gemini", "openai", "claude", "api key", "provider")),
         SettingsSearchEntry("Local Servers (Ollama / llama.cpp)", "Connect to localhost or LAN inference servers", SettingsCategory.VEDIC_AI, listOf("ollama", "llama.cpp", "lan", "server", "local")),
         SettingsSearchEntry("On-Device LiteRT-LM Models", "Import, load/unload, switch CPU/GPU & inspect device RAM", SettingsCategory.VEDIC_AI, listOf("litert", "model", "on-device", "gpu", "cpu", "ram")),

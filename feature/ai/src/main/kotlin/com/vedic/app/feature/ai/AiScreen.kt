@@ -697,12 +697,17 @@ fun AiRouteScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "Sending this question and retrieved scripture snippets to external provider '${consent.provider.displayName}' (${consent.provider.baseUrl})." +
+                        buildString {
+                            append("Sending this question and retrieved scripture snippets to external provider '${consent.provider.displayName}' (${consent.provider.baseUrl}).")
+                            if (consent.provider.isFreeKeylessCloud) {
+                                append("\n\nFree Keyless Public Gateway: No account or API key is required, though public nodes process prompts externally — avoid including personal secrets.")
+                            }
                             if (consent.includesNotes) {
-                                "\n\nNote: 'My Notes' is enabled, so matching personal study notes will also be included in the prompt."
+                                append("\n\nNote: 'My Notes' is enabled, so matching personal study notes will also be included in the prompt.")
                             } else {
-                                "\n\nPersonal notes are NOT included. You can switch to Local-Only AI anytime in Settings → Vedic AI."
-                            },
+                                append("\n\nPersonal notes are NOT included. You can switch to Local-Only AI anytime in Settings → Vedic AI.")
+                            }
+                        },
                     )
                     Surface(
                         shape = RoundedCornerShape(12.dp),

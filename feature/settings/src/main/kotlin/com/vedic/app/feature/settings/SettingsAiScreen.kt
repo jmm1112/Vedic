@@ -118,6 +118,8 @@ fun SettingsAiRouteScreen(
     var showModelDropdownMenu by remember { mutableStateOf(false) }
     var modelSearchQuery by remember { mutableStateOf("") }
     var showApiKeyPlaintext by remember { mutableStateOf(false) }
+    var showOptionalKeyField by remember(active?.id, creatingCustomProvider) { mutableStateOf(false) }
+    var preferredCustomKind by remember { mutableStateOf(AiProviderKind.OPENAI_COMPATIBLE) }
     var showEndpointField by remember(active?.id, creatingCustomProvider) {
         mutableStateOf(
             creatingCustomProvider ||
@@ -126,18 +128,22 @@ fun SettingsAiRouteScreen(
                 active?.id == "llamacpp-local",
         )
     }
-    var editKind by remember(active?.id, creatingCustomProvider) {
-        mutableStateOf(if (creatingCustomProvider) AiProviderKind.OPENAI_COMPATIBLE else active?.kind ?: AiProviderKind.NVIDIA)
+    var editKind by remember(active?.id, creatingCustomProvider, preferredCustomKind) {
+        mutableStateOf(if (creatingCustomProvider) preferredCustomKind else active?.kind ?: AiProviderKind.NVIDIA)
     }
-    var editName by remember(active?.id, creatingCustomProvider) {
+    var editName by remember(active?.id, creatingCustomProvider, preferredCustomKind) {
         mutableStateOf(if (creatingCustomProvider) "" else active?.displayName.orEmpty())
     }
-    var editBaseUrl by remember(active?.id, creatingCustomProvider) {
-        mutableStateOf(if (creatingCustomProvider) AiProviderKind.OPENAI_COMPATIBLE.defaultBaseUrl else active?.baseUrl.orEmpty())
+    var editBaseUrl by remember(active?.id, creatingCustomProvider, preferredCustomKind) {
+        mutableStateOf(if (creatingCustomProvider) preferredCustomKind.defaultBaseUrl else active?.baseUrl.orEmpty())
     }
-    var editModel by remember(active?.id, active?.defaultModel, active?.isApiKeyVerified, creatingCustomProvider) {
+    var editModel by remember(active?.id, active?.defaultModel, active?.isApiKeyVerified, creatingCustomProvider, preferredCustomKind) {
         mutableStateOf(
-            if (creatingCustomProvider) "" else active?.visibleActiveModelOrNull().orEmpty(),
+            if (creatingCustomProvider) {
+                if (preferredCustomKind.requiresApiKey) "" else preferredCustomKind.defaultModel
+            } else {
+                active?.visibleActiveModelOrNull().orEmpty()
+            },
         )
     }
     var apiKeyInput by remember(active?.id, creatingCustomProvider) { mutableStateOf("") }
@@ -256,7 +262,10 @@ fun SettingsAiRouteScreen(
                 ) {
                     VedicSettingsSectionHeader("AI Provider, API Key & Model")
                     TextButton(
-                        onClick = { creatingCustomProvider = !creatingCustomProvider },
+                        onClick = {
+                            if (!creatingCustomProvider) preferredCustomKind = AiProviderKind.OPENAI_COMPATIBLE
+                            creatingCustomProvider = !creatingCustomProvider
+                        },
                         modifier = Modifier.testTag("settings_ai_add_provider_button"),
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -324,11 +333,12 @@ fun SettingsAiRouteScreen(
                                             text = active?.let { provider ->
                                                 val model = provider.visibleActiveModelOrNull()
                                                 when {
+                                                    provider.isFreeKeylessCloud -> "Free Keyless · ${model ?: provider.defaultModel}"
                                                     model != null -> "${provider.kind.displayName} · $model"
                                                     provider.hasApiKeyConfigured -> "${provider.kind.displayName} · Tap Verify Key to load model"
                                                     else -> "${provider.kind.displayName} · Enter & verify API key"
                                                 }
-                                            } ?: "Tap to choose NVIDIA AI, Gemini, OpenAI, Claude, or Local AI",
+                                            } ?: "Tap to choose Pollinations, LLM7, AI Horde, NVIDIA, Gemini, or Local AI",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -423,19 +433,54 @@ fun SettingsAiRouteScreen(
                             } else {
                                 active?.requiresAuthKey ?: editKind.requiresApiKey
                             }
+                            val effectiveIsFreeKeyless = if (creatingCustomProvider) {
+                                !editKind.requiresApiKey && !editKind.isLocal
+                            } else {
+                                active?.isFreeKeylessCloud ?: (!editKind.requiresApiKey && !editKind.isLocal)
+                            }
                             val modelUnlocked = !effectiveRequiresAuth || (
                                 !creatingCustomProvider &&
                                     active?.isModelReadyForDisplay == true &&
                                     apiKeyInput.isBlank()
                                 )
 
-                            if (effectiveRequiresAuth) {
+                            if (effectiveIsFreeKeyless) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = "Free Keyless Cloud AI · Ready immediately with zero API key required.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        TextButton(
+                                            onClick = { showOptionalKeyField = !showOptionalKeyField },
+                                            contentPadding = PaddingValues(0.dp),
+                                        ) {
+                                            Text(
+                                                text = if (showOptionalKeyField) "Hide optional token field" else "Optional: add personal quota token",
+                                                style = MaterialTheme.typography.labelMedium,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (effectiveRequiresAuth || (effectiveIsFreeKeyless && showOptionalKeyField)) {
                                 OutlinedTextField(
                                     value = apiKeyInput,
                                     onValueChange = { apiKeyInput = it },
                                     label = {
                                         Text(
                                             when {
+                                                effectiveIsFreeKeyless -> "Optional Token (leave blank for free anonymous mode)"
                                                 !creatingCustomProvider && active?.isApiKeyVerified == true ->
                                                     "API Key verified (enter new key to replace)"
                                                 !creatingCustomProvider && active?.hasApiKeyConfigured == true ->
@@ -452,6 +497,7 @@ fun SettingsAiRouteScreen(
                                                 AiProviderKind.OPENAI_COMPATIBLE -> "sk-..."
                                                 AiProviderKind.ANTHROPIC -> "sk-ant-..."
                                                 AiProviderKind.GEMINI -> "AIza..."
+                                                AiProviderKind.KEYLESS_CLOUD, AiProviderKind.AI_HORDE -> "Optional (leave blank)"
                                                 else -> "API key"
                                             },
                                         )
@@ -511,7 +557,7 @@ fun SettingsAiRouteScreen(
                                     } else {
                                         Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Verify Key & Fetch Models")
+                                        Text(if (effectiveRequiresAuth) "Verify Key & Fetch Models" else "Fetch Live Models")
                                     }
                                 }
                             }
@@ -721,6 +767,94 @@ fun SettingsAiRouteScreen(
                                         Text("Clear Key")
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "keyless_cloud_header") {
+                VedicSettingsSectionHeader("Free Keyless Cloud Gateways (Zero Setup)")
+            }
+
+            item(key = "keyless_cloud_card") {
+                VedicSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Outlined.Cloud, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("1-Tap Free AI Gateways", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(
+                            text = "Start asking AI immediately with no account or API key needed. Switch anytime if one public gateway hits a cooldown.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    creatingCustomProvider = false
+                                    viewModel.saveProviderProfile(
+                                        providerId = "pollinations-free",
+                                        kind = AiProviderKind.KEYLESS_CLOUD,
+                                        displayName = "Pollinations AI (Free · No Key)",
+                                        baseUrl = "https://text.pollinations.ai/openai",
+                                        defaultModel = "openai-fast",
+                                        apiKey = null,
+                                        activate = true,
+                                    )
+                                },
+                                modifier = Modifier.testTag("settings_ai_preset_pollinations"),
+                            ) {
+                                Text("Use Pollinations AI (Default)")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    creatingCustomProvider = false
+                                    viewModel.saveProviderProfile(
+                                        providerId = "llm7-free",
+                                        kind = AiProviderKind.KEYLESS_CLOUD,
+                                        displayName = "LLM7.io Gateway (Free · No Key)",
+                                        baseUrl = "https://api.llm7.io/v1",
+                                        defaultModel = "gpt-oss:20b",
+                                        apiKey = null,
+                                        activate = true,
+                                    )
+                                },
+                                modifier = Modifier.testTag("settings_ai_preset_llm7"),
+                            ) {
+                                Text("Use LLM7.io Gateway")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    creatingCustomProvider = false
+                                    viewModel.saveProviderProfile(
+                                        providerId = "ai-horde-free",
+                                        kind = AiProviderKind.AI_HORDE,
+                                        displayName = "AI Horde (Free Volunteer Grid)",
+                                        baseUrl = "https://aihorde.net/api",
+                                        defaultModel = "auto",
+                                        apiKey = null,
+                                        activate = true,
+                                    )
+                                },
+                                modifier = Modifier.testTag("settings_ai_preset_horde"),
+                            ) {
+                                Text("Use AI Horde")
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    preferredCustomKind = AiProviderKind.KEYLESS_CLOUD
+                                    creatingCustomProvider = true
+                                },
+                                modifier = Modifier.testTag("settings_ai_preset_custom_gateway"),
+                            ) {
+                                Text("+ Custom Free Gateway")
                             }
                         }
                     }
@@ -1392,7 +1526,9 @@ private fun ProviderPickerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = profile.visibleActiveModelOrNull()
+                    text = profile.visibleActiveModelOrNull()?.let { model ->
+                        if (profile.isFreeKeylessCloud) "Free Keyless · $model" else model
+                    }
                         ?: if (profile.hasApiKeyConfigured) {
                             "Verify API key to view active model"
                         } else {
@@ -1425,6 +1561,7 @@ private fun ProviderStatusPill(
         provider == null -> Triple("None", MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant)
         provider.kind == AiProviderKind.LITERT_LM && hasLoadedLiteRt -> Triple("Loaded", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         provider.isLocal -> Triple("Local", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+        !provider.requiresAuthKey -> Triple("Free · No Key", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         provider.isApiKeyVerified -> Triple("Verified ✓", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         provider.hasApiKeyConfigured -> Triple("Needs verify", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
         else -> Triple("Needs key", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)

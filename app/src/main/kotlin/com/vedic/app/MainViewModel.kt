@@ -53,6 +53,7 @@ class MainViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             settingsStore.migrateDefaultsToAetherPrismAndModernNavOnce()
+            settingsStore.migrateDefaultsForBrowserTabOnV002Once()
             corpusBootstrapper.ensureBundledScripturesReady()
         }
         viewModelScope.launch {

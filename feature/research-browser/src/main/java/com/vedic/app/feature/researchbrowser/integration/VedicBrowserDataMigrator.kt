@@ -195,9 +195,8 @@ object VedicBrowserDataMigrator {
                 val name = item.optString("name").trim()
                 val rawTemplate = item.optString("searchUrlTemplate").trim()
                 val template = rawTemplate.replace("{query}", "%s")
-                if (id.isNotBlank() && name.isNotBlank() && "%s" in template &&
-                    (template.startsWith("https://") || template.startsWith("http://"))
-                ) {
+                val hasValidScheme = template.startsWith("https://") || template.startsWith("http://")
+                if (id.isNotBlank() && name.isNotBlank() && "%s" in template && hasValidScheme) {
                     add(
                         SearchEngine(
                             id = "migrated-$id",

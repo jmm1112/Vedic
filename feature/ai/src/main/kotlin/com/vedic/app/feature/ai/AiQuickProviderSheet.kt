@@ -163,6 +163,7 @@ internal fun AiQuickProviderAndModelSheet(
                         label = {
                             val badge = when {
                                 profile.isLocal -> ""
+                                profile.isFreeKeylessCloud -> " · Free"
                                 profile.isApiKeyVerified -> " ✓"
                                 profile.hasApiKeyConfigured -> " •"
                                 else -> ""
@@ -218,6 +219,19 @@ internal fun AiQuickProviderAndModelSheet(
                             .fillMaxWidth()
                             .testTag("ai_sheet_api_key_input"),
                     )
+                } else if (active.isFreeKeylessCloud) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Free Keyless Cloud AI · Ready immediately with zero API key setup. Configure an optional token in Settings → Vedic AI for higher quotas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
                 }
 
                 // Fetch live active models against the API key

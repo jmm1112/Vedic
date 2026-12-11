@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BrowserViewModel.kt$BrowserViewModel$tab.id != tabs.selectedId || !tapped || prompts.any { it is Prompt.Paste } || (!origin.startsWith("http://") &amp;&amp; !origin.startsWith("https://"))</ID>
+    <ID>ComplexCondition:ContentBlocker.kt$ContentBlocker.Companion$l.isEmpty() || l[0] == '#' || l[0] == '!' || l[0] == '[' || l.startsWith("@@") || l.contains("##")</ID>
+    <ID>ComplexCondition:DownloadRanges.kt$DownloadRanges$start != offset || end &lt; start || end == Long.MAX_VALUE || (total >= 0 &amp;&amp; end >= total) || (contentLength >= 0 &amp;&amp; end - start + 1 != contentLength)</ID>
+    <ID>ComplexCondition:NetworkRule.kt$NetworkRule.Companion$text.isEmpty() || text.startsWith('!') || text.startsWith('#') || text.contains("##") || text.contains("#@#")</ID>
+    <ID>CyclomaticComplexMethod:SettingsStore.kt$SettingsStore$private fun Preferences.toSettings(): Settings</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:SourceScreen.kt$LogEntry.Companion$val (time, level, rawTag, message) = LINE.matchEntire(line)?.destructured ?: continue</ID>
+    <ID>EmptyFunctionBlock:VoiceInput.kt$&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:WebViewFactory.kt$WebViewFactory.&lt;no name provided>${}</ID>
+    <ID>LargeClass:BrowserViewModel.kt$BrowserViewModel : AndroidViewModelBrowserHostEddySettingsController</ID>
+    <ID>NestedBlockDepth:DownloadEngine.kt$DownloadEngine$private suspend fun copyStream(conn: HttpURLConnection, d: DownloadEntity, part: File, offset: Long)</ID>
+    <ID>ThrowsCount:DownloadEngine.kt$DownloadEngine$private suspend fun transfer(start: DownloadEntity, part: File): DownloadEntity</ID>
+    <ID>UnusedParameter:Omnibox.kt$engineName: String</ID>
+    <ID>WildcardImport:SettingsSearch.kt$import app.eddy.browser.settings.SettingsPage.*</ID>
+    <ID>WildcardImport:SettingsStore.kt$import app.eddy.browser.data.models.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

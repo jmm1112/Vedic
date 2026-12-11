@@ -231,4 +231,5 @@ data class AiInferencePreferences(
     val strictCitationVerification: Boolean = true,
     val conciseResponses: Boolean = false,
     val includePersonalNotesByDefault: Boolean = false,
+    val browserAiCrossCheckScriptures: Boolean = true,
 )

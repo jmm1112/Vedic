@@ -9,18 +9,30 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+
+private const val VEDIC_HTTP_USER_AGENT = "VedicAndroid/0.0.2 (https://github.com/jmm1112/Vedic)"
+private const val AI_HORDE_CLIENT_AGENT = "VedicAndroid:0.0.2:github.com/jmm1112/Vedic"
+private const val AI_HORDE_ANONYMOUS_KEY = "0000000000"
 
 data class AiPromptPayload(
     val systemPrompt: String,
@@ -35,6 +47,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun checkConnection(
         profile: AiProviderProfile,
@@ -50,28 +63,43 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 )
             }
             val requestBuilder = when (profile.kind) {
-                AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
+                AiProviderKind.NVIDIA,
+                AiProviderKind.OPENAI_COMPATIBLE,
+                AiProviderKind.KEYLESS_CLOUD, -> {
                     val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/models")
-                    Request.Builder().url(url).get().apply {
-                        if (!apiKey.isNullOrBlank()) header("Authorization", "Bearer $apiKey")
-                    }
+                    Request.Builder().url(url).get()
+                        .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+                        .apply {
+                            if (!apiKey.isNullOrBlank()) header("Authorization", "Bearer $apiKey")
+                        }
+                }
+                AiProviderKind.AI_HORDE -> {
+                    val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v2/status/models?type=text")
+                    Request.Builder().url(url).get()
+                        .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+                        .header("Client-Agent", AI_HORDE_CLIENT_AGENT)
                 }
                 AiProviderKind.GEMINI -> {
                     val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v1beta/models")
-                    Request.Builder().url(url).get().apply {
-                        if (!apiKey.isNullOrBlank()) header("x-goog-api-key", apiKey)
-                    }
+                    Request.Builder().url(url).get()
+                        .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+                        .apply {
+                            if (!apiKey.isNullOrBlank()) header("x-goog-api-key", apiKey)
+                        }
                 }
                 AiProviderKind.ANTHROPIC -> {
                     val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v1/models")
-                    Request.Builder().url(url).get().apply {
-                        if (!apiKey.isNullOrBlank()) header("x-api-key", apiKey)
-                        header("anthropic-version", "2023-06-01")
-                    }
+                    Request.Builder().url(url).get()
+                        .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+                        .apply {
+                            if (!apiKey.isNullOrBlank()) header("x-api-key", apiKey)
+                            header("anthropic-version", "2023-06-01")
+                        }
                 }
                 AiProviderKind.OLLAMA -> {
                     val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/api/tags")
                     Request.Builder().url(url).get()
+                        .header("User-Agent", VEDIC_HTTP_USER_AGENT)
                 }
                 AiProviderKind.LITERT_LM -> return@withContext ProviderConnectionCheckResult(
                     success = true,
@@ -92,7 +120,10 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                     )
                 }
                 val models = when (profile.kind) {
-                    AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
+                    AiProviderKind.NVIDIA,
+                    AiProviderKind.OPENAI_COMPATIBLE,
+                    AiProviderKind.KEYLESS_CLOUD, -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
+                    AiProviderKind.AI_HORDE -> SseAndNdjsonStreams.parseAiHordeModelsResponse(body)
                     AiProviderKind.GEMINI -> SseAndNdjsonStreams.parseGeminiModelsResponse(body)
                     AiProviderKind.OLLAMA -> SseAndNdjsonStreams.parseOllamaTagsResponse(body)
                     AiProviderKind.ANTHROPIC -> SseAndNdjsonStreams.parseOpenAiModelsResponse(body)
@@ -102,7 +133,11 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                     success = true,
                     discoveredModels = models.take(200),
                     message = if (models.isNotEmpty()) {
-                        "Verified key · ${models.size} active model(s) loaded into selector."
+                        if (profile.isFreeKeylessCloud) {
+                            "Free keyless gateway online · ${models.size} active model(s) loaded."
+                        } else {
+                            "Verified key · ${models.size} active model(s) loaded into selector."
+                        }
                     } else {
                         "Connected cleanly (no model list returned by endpoint; you can enter a model ID manually)."
                     },
@@ -124,6 +159,11 @@ class RemoteAndOllamaProviderClient @Inject constructor(
         apiKey: String?,
         payload: AiPromptPayload,
     ): Flow<String> = flow {
+        if (profile.kind == AiProviderKind.AI_HORDE) {
+            val generated = executeAiHordeCompletion(profile, modelId, apiKey, payload)
+            if (generated.isNotEmpty()) emit(generated)
+            return@flow
+        }
         val request = buildCompletionRequest(profile, modelId, apiKey, payload)
         okHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
@@ -138,11 +178,21 @@ class RemoteAndOllamaProviderClient @Inject constructor(
             }
             val bodyStream = response.body.byteStream()
             BufferedReader(InputStreamReader(bodyStream, Charsets.UTF_8)).use { reader ->
+                val nonSseBuffer = StringBuilder()
+                var sawSseLine = false
                 while (currentCoroutineContext().isActive) {
                     val line = reader.readLine() ?: break
                     val delta = when (profile.kind) {
-                        AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
-                            if (line.startsWith("data:")) SseAndNdjsonStreams.extractOpenAiDelta(line) else null
+                        AiProviderKind.NVIDIA,
+                        AiProviderKind.OPENAI_COMPATIBLE,
+                        AiProviderKind.KEYLESS_CLOUD, -> {
+                            if (line.startsWith("data:")) {
+                                sawSseLine = true
+                                SseAndNdjsonStreams.extractOpenAiDelta(line)
+                            } else {
+                                if (!sawSseLine && line.isNotBlank()) nonSseBuffer.appendLine(line)
+                                null
+                            }
                         }
                         AiProviderKind.GEMINI -> {
                             if (line.startsWith("data:")) SseAndNdjsonStreams.extractGeminiDelta(line) else null
@@ -151,15 +201,149 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                             if (line.startsWith("data:")) SseAndNdjsonStreams.extractAnthropicDelta(line) else null
                         }
                         AiProviderKind.OLLAMA -> SseAndNdjsonStreams.extractOllamaDelta(line)
-                        AiProviderKind.LITERT_LM -> null
+                        AiProviderKind.AI_HORDE, AiProviderKind.LITERT_LM -> null
                     }
                     if (!delta.isNullOrEmpty()) {
                         emit(delta)
                     }
                 }
+                if (!sawSseLine && nonSseBuffer.isNotEmpty()) {
+                    val fallbackText = SseAndNdjsonStreams.extractOpenAiDelta(nonSseBuffer.toString())
+                    if (!fallbackText.isNullOrEmpty()) {
+                        emit(fallbackText)
+                    }
+                }
             }
         }
     }.flowOn(Dispatchers.IO)
+
+    private suspend fun executeAiHordeCompletion(
+        profile: AiProviderProfile,
+        modelId: String,
+        apiKey: String?,
+        payload: AiPromptPayload,
+    ): String {
+        val base = normalizeProviderBaseUrl(profile.kind, profile.baseUrl)
+        val jobId = submitAiHordeJob(base, profile, modelId, apiKey, payload)
+        return pollAiHordeJob(base, profile, jobId)
+    }
+
+    private fun submitAiHordeJob(
+        base: String,
+        profile: AiProviderProfile,
+        modelId: String,
+        apiKey: String?,
+        payload: AiPromptPayload,
+    ): String {
+        val submitUrl = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v2/generate/text/async")
+        val hordeKey = apiKey?.trim()?.takeIf { it.isNotEmpty() } ?: AI_HORDE_ANONYMOUS_KEY
+        val formattedPrompt = buildString {
+            appendLine(payload.systemPrompt.trim())
+            appendLine()
+            payload.history.takeLast(4).forEach { (role, text) ->
+                val prefix = if (role.equals("USER", ignoreCase = true)) "User" else "Assistant"
+                appendLine("$prefix: ${text.take(800)}")
+            }
+            appendLine("User: ${payload.userPrompt}")
+            append("Assistant:")
+        }
+        val cleanModel = modelId.trim()
+        val submitBody = buildJsonObject {
+            put("prompt", formattedPrompt)
+            put(
+                "params",
+                buildJsonObject {
+                    put("max_context_length", 4096)
+                    put("max_length", 512)
+                    put("temperature", payload.temperature)
+                    put(
+                        "stop_sequence",
+                        buildJsonArray {
+                            listOf("\nUser:", "\nHuman:", "<|im_end|>", "<|eot_id|>", "</s>").forEach {
+                                add(kotlinx.serialization.json.JsonPrimitive(it))
+                            }
+                        },
+                    )
+                },
+            )
+            if (cleanModel.isNotEmpty() && !cleanModel.equals("auto", ignoreCase = true)) {
+                put(
+                    "models",
+                    buildJsonArray {
+                        add(kotlinx.serialization.json.JsonPrimitive(cleanModel))
+                    },
+                )
+            }
+        }.toString()
+
+        val submitRequest = Request.Builder()
+            .url(submitUrl)
+            .post(submitBody.toRequestBody(jsonMediaType))
+            .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+            .header("Client-Agent", AI_HORDE_CLIENT_AGENT)
+            .header("apikey", hordeKey)
+            .build()
+
+        return okHttpClient.newCall(submitRequest).execute().use { response ->
+            val body = response.body.string()
+            if (!response.isSuccessful) {
+                throw AiNetworkErrors.mapHttpFailure(
+                    statusCode = response.code,
+                    providerName = profile.displayName,
+                    safeUrl = submitRequest.url.toString(),
+                    retryAfterHeader = response.header("Retry-After"),
+                    responseExcerpt = body,
+                )
+            }
+            runCatching {
+                json.parseToJsonElement(body).jsonObject["id"]?.jsonPrimitive?.contentOrNull
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: throw AiClientException.ServerError(502, "AI Horde did not return a request ID.")
+        }
+    }
+
+    private suspend fun pollAiHordeJob(
+        base: String,
+        profile: AiProviderProfile,
+        jobId: String,
+    ): String {
+        val statusUrl = NetworkSecurityPolicy.validateAiEndpointUrl("$base/v2/generate/text/status/$jobId")
+        for (attempt in 0 until 45) {
+            if (!currentCoroutineContext().isActive) break
+            delay(if (attempt == 0) 1_200L else 1_800L)
+            val statusRequest = Request.Builder()
+                .url(statusUrl)
+                .get()
+                .header("User-Agent", VEDIC_HTTP_USER_AGENT)
+                .header("Client-Agent", AI_HORDE_CLIENT_AGENT)
+                .build()
+            okHttpClient.newCall(statusRequest).execute().use { response ->
+                val body = response.body.string()
+                if (!response.isSuccessful) {
+                    throw AiNetworkErrors.mapHttpFailure(
+                        statusCode = response.code,
+                        providerName = profile.displayName,
+                        safeUrl = statusRequest.url.toString(),
+                        retryAfterHeader = response.header("Retry-After"),
+                        responseExcerpt = body,
+                    )
+                }
+                val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    ?: return@use
+                if (root["faulted"]?.jsonPrimitive?.contentOrNull == "true") {
+                    throw AiClientException.ServerError(502, "AI Horde volunteer worker failed to complete this prompt. Try again or switch provider.")
+                }
+                if (root["done"]?.jsonPrimitive?.contentOrNull == "true") {
+                    val generations = root["generations"] as? JsonArray
+                    val firstText = (generations?.firstOrNull() as? JsonObject)
+                        ?.get("text")?.jsonPrimitive?.contentOrNull
+                        .orEmpty()
+                    return SseAndNdjsonStreams.cleanAiHordeGenerationText(firstText)
+                }
+            }
+        }
+        throw AiClientException.ConnectivityError("AI Horde volunteer queue timed out. Try Pollinations AI or retry shortly.")
+    }
 
     private fun buildCompletionRequest(
         profile: AiProviderProfile,
@@ -169,7 +353,9 @@ class RemoteAndOllamaProviderClient @Inject constructor(
     ): Request {
         val base = normalizeProviderBaseUrl(profile.kind, profile.baseUrl)
         return when (profile.kind) {
-            AiProviderKind.NVIDIA, AiProviderKind.OPENAI_COMPATIBLE -> {
+            AiProviderKind.NVIDIA,
+            AiProviderKind.OPENAI_COMPATIBLE,
+            AiProviderKind.KEYLESS_CLOUD, -> {
                 val url = NetworkSecurityPolicy.validateAiEndpointUrl("$base/chat/completions")
                 val omitTemperature = profile.kind == AiProviderKind.OPENAI_COMPATIBLE &&
                     (modelId.startsWith("o1") || modelId.startsWith("o3") || modelId.startsWith("o4"))
@@ -238,6 +424,7 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                 }.toString()
                 Request.Builder()
                     .url(url)
+                    .header("User-Agent", VEDIC_HTTP_USER_AGENT)
                     .post(jsonBody.toRequestBody(jsonMediaType))
                     .apply {
                         if (!apiKey.isNullOrBlank()) header("Authorization", "Bearer $apiKey")
@@ -439,8 +626,9 @@ class RemoteAndOllamaProviderClient @Inject constructor(
                     .build()
             }
 
-            AiProviderKind.LITERT_LM -> throw AiClientException.ConnectivityError(
-                "This provider does not use direct OkHttp REST requests.",
+            AiProviderKind.AI_HORDE,
+            AiProviderKind.LITERT_LM, -> throw AiClientException.ConnectivityError(
+                "This provider does not use direct single-shot SSE requests.",
             )
         }
     }
@@ -498,7 +686,32 @@ fun normalizeProviderBaseUrl(kind: AiProviderKind, rawBaseUrl: String): String {
                 cleaned.equals("https://api.deepseek.com", ignoreCase = true) -> "$cleaned/v1"
                 cleaned.equals("https://api.mistral.ai", ignoreCase = true) -> "$cleaned/v1"
                 cleaned.equals("https://api.x.ai", ignoreCase = true) -> "$cleaned/v1"
+                cleaned.equals("https://api.llm7.io", ignoreCase = true) -> "$cleaned/v1"
                 else -> cleaned
+            }
+        }
+        AiProviderKind.KEYLESS_CLOUD -> {
+            val cleaned = trimmed
+                .removeSuffix("/chat/completions")
+                .removeSuffix("/models")
+                .trimEnd('/')
+            when {
+                cleaned.equals("https://text.pollinations.ai", ignoreCase = true) -> "$cleaned/openai"
+                cleaned.equals("https://api.llm7.io", ignoreCase = true) -> "$cleaned/v1"
+                else -> cleaned
+            }
+        }
+        AiProviderKind.AI_HORDE -> {
+            val cleaned = trimmed
+                .replace("stablehorde.net", "aihorde.net", ignoreCase = true)
+                .replace(Regex("/v2/status/models/?$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v2/generate/text/.*$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("/v2/?$", RegexOption.IGNORE_CASE), "")
+                .trimEnd('/')
+            if (cleaned.equals("https://aihorde.net", ignoreCase = true)) {
+                "$cleaned/api"
+            } else {
+                cleaned
             }
         }
         AiProviderKind.OLLAMA -> {

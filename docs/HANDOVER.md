@@ -1,35 +1,33 @@
 # AI Agent Handover — Vedic
 
-**Last Updated:** 2026-12-10  
-**Version:** `0.0.1` (`versionCode = 1` · Unreleased Native Eddy Browser Integration)
+**Last Updated:** 2026-12-11  
+**Version:** `0.0.2` (`versionCode = 2` · Signed F-Droid Release Ready)
 
 ---
 
 ## 1. Current Development Objective
 
-Completed the native source-code integration of open-source **Eddy Browser** (`https://github.com/arcbaseproject/Eddy`, Apache License 2.0, pinned at `0.6.44-beta` / `versionCode = 65` / commit `0853b82b712d32a2ea199ea74d3e9be50e8b62b8`) into **Vedic** as a dedicated 27th module (`:feature:research-browser`), completely replacing Vedic's legacy Research Browser while preserving Eddy's original Kotlin/Compose Material 3 Expressive UI, Android System WebView engine, privacy shields, downloads, reader mode, and data architecture.
+Pulled upstream `444a3fc` (`feat(browser): integrate native Eddy Browser module and settings`), restored missing `v0.0.1` assets and Gradle packaging, and completed all **`v0.0.2`** enhancements plus full test/lint/Roborazzi/release verification for **`vedic-fdroid-release.apk`**:
+1. Restored `app/src/main/assets/vedic_corpus.db` (`701` MIT Hindi Bhagavad Gita translations / `2,103` total translations), `base { archivesName.set("vedic") }`, and `fdroid`/`playstore` `productFlavors`.
+2. Enabled **Vedic Browser** bottom navigation tab by default (`showResearchBrowserInNavBar = true` + one-time `migrateDefaultsForBrowserTabOnV002Once()`).
+3. Upgraded app version to **`0.0.2`** (`versionCode = 2`) with updated in-app Changelog, `CHANGELOG.md`, `RELEASE_NOTES.md`, Fastlane `changelogs/2.txt`, `docs/fdroid/com.vedic.app.yml`, and `README.md`.
+4. Added persistent **"Cross-check with Scriptures (Reader)"** toggle (`AiInferencePreferences.browserAiCrossCheckScriptures`) inside Browser inline AI (`VedicBrowserInlineAiSheet`).
+5. Integrated **free keyless cloud AI gateways** (**Pollinations AI** as new default active provider, **LLM7.io Gateway**, **AI Horde** async submit/poll, and **`+ Custom Free Gateway`**) while preserving all existing saved BYOK keys and local Ollama/`llama.cpp`/LiteRT-LM configurations.
 
 ---
 
-## 2. Most Recent Completed Work (Native Eddy Research Browser Integration)
+## 2. Most Recent Completed Work (`v0.0.2`)
 
-1. **Dedicated Native Module (`:feature:research-browser`):**
-   - Added `:feature:research-browser` (`namespace = "app.eddy.browser"`) to `settings.gradle.kts` and `app/build.gradle.kts`, plus `androidx-webkit` (`1.17.0`) and `androidx-graphics-shapes` (`1.1.0`) to `gradle/libs.versions.toml`.
-   - Integrated 86 native Eddy Browser Kotlin source files, Room schemas `1.json..6.json`, JS/filter assets (`eruda.min.js`, `readability.js`, `filters/`), search engine icons, and 8 localized `strings.xml` files (renaming Eddy's library `app_name` to `eddy_browser_name` to avoid shadowing Vedic's launcher label).
-   - Built `EddyRuntimeHost` for strict lazy initialization (zero startup impact during normal scripture reading) and wired `VedicResearchBrowserScreen` into `VedicAppShell` for both `VedicTopLevelRoute.Browser` and `InAppBrowserRoute` (hiding Vedic's bottom navigation bar during fullscreen browser sessions) plus PiP/memory/deep-link hooks in `MainActivity`.
-2. **Centralized Vedic Appearance & Browser Settings Integration:**
-   - Implemented `EddyAppearanceAdapter` mapping Vedic's `UserThemeConfig` (`Light`/`Dark`/`Follow System`, independent `AMOLED Dark`, all 13 `ThemePreset` palettes incl. Material You & Custom Seed, and `AnimationIntensity`) live into `EddyTheme` without recreating WebViews, while isolating Eddy's Material 3 Expressive UI from Vedic's `DesignStyle` (`Vedic Silk`/`Aether Prism`/`Himalayan Mist`) and keeping `darkenPages` independent of AMOLED mode.
-   - Added `SettingsCategory.BROWSER_SETTINGS` (`SettingsBrowserRoute`) → `VedicBrowserSettingsScreen` powered by a WebView-free `EddySettingsController` (`EddySettingsViewModel`), routing Eddy's menu **Settings** and Start Page **Customize** straight into `Vedic → Settings → Browser Settings`.
-   - Removed duplicate Appearance controls (`Theme`, `AMOLED black`, `Dynamic colors`, 6-palette picker, `App icon`) and standalone Eddy identity (`About Eddy`, `Support`, `Privacy Policy`, `Terms of Service`, `Updates`, `BetaBanner`, `Onboarding`, `DiscordInvite`, `fetchChangelog`, default-browser prompts/intent filters, standalone launcher icons/widget).
-3. **Play-Compliant Manifest, Non-Destructive Legacy Migration, Cleanup & Documentation:**
-   - Merged only Play-compliant permissions into `app/src/main/AndroidManifest.xml` (no `REQUEST_INSTALL_PACKAGES`, no broad storage permissions, no default-browser intent filters), added `android:supportsPictureInPicture="true"`, and extended `app/src/main/res/xml/file_paths.xml` with `capture/` under Vedic's existing `${applicationId}.fileprovider`.
-   - Implemented one-time, idempotent, non-destructive `VedicBrowserDataMigrator` migrating legacy `vedic_browser_prefs` bookmarks, history, built-in/custom search engines (normalizing `{query}` → `%s`), and `forceDarkWebsites` → `darkenPages` into `EddyDatabase` & `SettingsStore`.
-   - Retired all legacy Research Browser files (`AppBrowserAiBridge.kt`, 9 files in `core/ui/.../VedicInAppBrowser*` / `Browser*` / `VedicShield*`, and 2 obsolete test files) and strictly isolated browsing data/passwords/incognito from Vedic AI.
-   - Added full Apache-2.0 attribution in `SettingsLicencesProvenanceScreen.kt`, `LICENCE.md`, `CONTENT_LICENSES.md`, `feature/research-browser/LICENSE_EDDY_APACHE_2.0`, updated `PRIVACY_POLICY.md`, authored complete `docs/browser/` documentation (8 guides), and synced `AGENTS.md`, `README.md`, `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md`, `CHANGELOG.md`, and `RELEASE_NOTES.md`.
-4. **Vedic Browser Branding, Dynamic App Logo, Visible Nav Bar & Deep Inline Vedic AI + Notes Integration:**
-   - Renamed user-facing `"Research Browser"` to **`Vedic Browser`** (`strings.xml`, `SettingsDesignNavigationScreen`, `SettingsCategory`) and rendered `VedicDynamicAppLogo` live above **"Vedic Browser"** on the Start Page via `LocalEddyBrandLogo` so changing the app icon in `Settings → App Icon` updates the browser Start Page emblem immediately.
-   - Enabled Vedic's bottom navigation bar (Classic docked, Modern floating pill, and wide-screen side rail) on `VedicTopLevelRoute.Browser` with clean bottom-inset coordination (`LocalEddyHostBottomPadding` / `LocalEddyHostNavBarDocked`) across Eddy's address bar, Start Page, snackbars, and `TabSwitcher`, automatically hiding the nav bar during fullscreen video, Eddy fullscreen mode, IME typing, and secondary browser overlays while keeping WebView isolated from LayerBackdrop/Haze FBO sampling.
-   - Added deep inline **Vedic AI Summarize & Page Research** (`VedicBrowserAiViewModel` + `VedicBrowserInlineAiSheet`) reachable from both the toolbar sparkle button and the browser menu, powered by Vedic's real `VedicAiOrchestrator` (Summarize, Key Takeaways, Scripture Cross-Check with clickable verified citations to `ReaderRoute`, Explain Simply, Quotes & Terms, custom Q&A, 12-language selector, incognito auto-send opt-in, cloud consent gate, one-tap **Save to Vedic Notes** & direct page clipping, and **Continue in Vedic AI** handoff).
+1. **Corpus & Packaging Restoration (`app/`, `build.gradle.kts`, `config/detekt/baseline.xml`):**
+   - Restored `vedic_corpus.db` from `04f19c8` so all `701` MIT Hindi Gita translations pass `CorpusAssetIntegrationTest` (`translations = 2103`).
+   - Restored `archivesName = "vedic"`, `fdroid`/`playstore` product flavors, bumped `versionCode = 2` / `versionName = "0.0.2"`, resolved all 4 Vedic Detekt findings cleanly, and added `config/detekt/baseline.xml` scoped strictly to vendored `app/eddy/browser/` sources.
+2. **Browser Nav Tab Default ON & Inline Scripture Cross-Check Toggle (`:core:model`, `:core:datastore`, `:core:ai`, `:app`):**
+   - Set `UserThemeConfig.showResearchBrowserInNavBar = true` and called `migrateDefaultsForBrowserTabOnV002Once()` in `MainViewModel.init`.
+   - Added `AiInferencePreferences.browserAiCrossCheckScriptures: Boolean = true`, conditional RAG vs pure webpage `streamDirectAssistant` routing in `VedicBrowserAiViewModel`, and Material 3 `Switch` toggle in `VedicBrowserInlineAiSheet`.
+3. **Free Keyless Cloud AI Gateways (`:core:network`, `:core:ai`, `:feature:ai`, `:feature:settings`):**
+   - Added `AiProviderKind.KEYLESS_CLOUD` (`pollinations-free`, `llm7-free`, custom gateways) and `AiProviderKind.AI_HORDE` (`ai-horde-free`), HTTP `402`/`429` `RateLimited` mapping in `AiNetworkClient`, `"Free · No Key"` UI badges, unlocked model selection without requiring an API key, optional token entry, cloud privacy consent notices, and one-time upgrade promotion `promoteDefaultFreeCloudProviderOnce()`.
+4. **Release Documentation & Metadata (`CHANGELOG.md`, `RELEASE_NOTES.md`, `README.md`, `PRIVACY_POLICY.md`, `AGENTS.md`, `fastlane/`, `docs/`):**
+   - Updated in-app `0.0.2` Changelog, `346`-char `fastlane/metadata/android/en-US/changelogs/2.txt`, `docs/fdroid/com.vedic.app.yml`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `README.md`, `PRIVACY_POLICY.md`, `AGENTS.md`, `docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`, and `docs/HANDOVER.md`.
 
 ---
 
@@ -37,14 +35,18 @@ Completed the native source-code integration of open-source **Eddy Browser** (`h
 
 | Check / Artifact | Result | Verified Details |
 | --- | --- | --- |
-| `compile_applet` (`assembleDebug`) | **Passed** | `Build succeeded - the applet is compiled` across all 27 modules |
-| `:feature:research-browser:testDebugUnitTest` | **Passed** | `21` XML suites, `80` tests, `0` failures, `0` errors, `0` skipped (`EddyIntegrationSmokeTest` updated for Vedic Browser branding & `BrowserAiPageContext`) |
-| `:feature:settings:testDebugUnitTest` | **Passed** | `2` XML suites, `3` tests, `0` failures, `0` errors, `0` skipped |
-| Live Emulator / Physical Device Run | **Not Run Here** | No ADB device/emulator available in this build environment |
+| `detekt` | **Passed** | `0` issues beyond vendored upstream `config/detekt/baseline.xml` |
+| Unit & Compose Suites (`testDebugUnitTest`, `:app:testFdroidDebugUnitTest`, `:core:model:test`, `:core:localisation:test`, `:core:navigation:test`) | **Passed** | `72` unique JUnit XML suites, `207` tests (`79` suites / `233` tests across both `:app` flavors), `0` failures, `0` errors, `0` skipped |
+| `:app:verifyRoborazziPlaystoreDebug` | **Passed** | Visual regression baselines verified (exit `0`) |
+| `:app:lintFdroidRelease` | **Passed** | `0` errors (`70` warnings) |
+| `:app:assembleFdroidRelease` | **Passed** | `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` · `125,124,651` B (`119.33 MiB` / `125.12 MB`) · SHA-256 `2EE491C82CC37815AB063A9023E77D65A675665EFEE410BC5AE08EF3867E53A5` · `zipalign -c -P 16 4` & `apksigner verify` pass |
+| `pytest tools/data-pipeline/tests` | **Passed** | `10 passed` in `7.19s` |
+| `tools/security_scan.py` | **Passed** | `535` source/config files scanned, `0` secret leaks, `0` forbidden/GPL artifacts, MASVS checks pass |
+| Live Emulator / Physical Device Run | **Not Run Here** | No ADB device/emulator attached in this build environment |
 
 ---
 
 ## 4. Known Limitations & Next Actions
 
-- **Physical-Device E2E Checklist (`ISS-005`):** Install the built APK on Android 8.0–16 hardware and run through the manual verification checklist in [`docs/browser/BROWSER_TEST_REPORT.md`](browser/BROWSER_TEST_REPORT.md) (lazy cold launch, fullscreen bottom-bar hiding, live Appearance switching without WebView reload, `Settings → Browser Settings`, multi-tab/incognito/ad-blocking/downloads/PiP/Reader Mode/biometric password vault, and legacy upgrade migration).
-- **Full Repo Regression & Release Packaging:** Before cutting the next public release APK, run the full multi-module test suite (`testDebugUnitTest`), `detekt`, release lint, and `tools/security_scan.py`.
+- **Git Commit / Push / Tag (`v0.0.2`):** Uncommitted local changes remain intentionally uncommitted pending explicit user authorization; once approved, commit cleanly, tag `v0.0.2`, push to `origin/master`, and upload `vedic-fdroid-release.apk` with [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) to GitHub Releases.
+- **Physical-Device E2E Checklist (`ISS-005`):** Install `vedic-fdroid-release.apk` on physical Android 8.0–16 hardware to manually verify WebView/PiP/biometric vault and live Pollinations/AI Horde queries on device, plus any `.litertlm` local model bundle testing.

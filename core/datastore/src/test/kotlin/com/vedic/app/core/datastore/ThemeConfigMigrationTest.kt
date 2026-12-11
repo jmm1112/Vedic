@@ -62,6 +62,7 @@ class ThemeConfigMigrationTest {
             amoledDarkEnabled = true,
             navBarHideOnScroll = false,
             navBarSelectedLabelBesideIcon = true,
+            showResearchBrowserInNavBar = false,
         )
 
         val encoded = json.encodeToString(original)
@@ -77,5 +78,6 @@ class ThemeConfigMigrationTest {
         assertThat(fresh.navigationBarStyle).isEqualTo(NavigationBarStyle.MODERN)
         assertThat(fresh.themePreset).isEqualTo(ThemePreset.MINIMAL_VEDIC)
         assertThat(fresh.customSeedArgb).isEqualTo(0xFFAC4A12)
+        assertThat(fresh.showResearchBrowserInNavBar).isTrue()
     }
 }

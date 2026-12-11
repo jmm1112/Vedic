@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.aboutlibraries.android)
 }
 
+base {
+    archivesName.set("vedic")
+}
+
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
@@ -34,9 +38,20 @@ android {
 
     defaultConfig {
         applicationId = "com.vedic.app"
-        versionCode = 1
-        versionName = "0.0.1"
-        buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"fdroid\"")
+        versionCode = 2
+        versionName = "0.0.2"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"fdroid\"")
+        }
+        create("playstore") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"playstore\"")
+        }
     }
 
     if (hasReleaseSigning) {
@@ -132,6 +147,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
+    testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)

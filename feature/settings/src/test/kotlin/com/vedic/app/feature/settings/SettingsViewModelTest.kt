@@ -141,6 +141,11 @@ class SettingsViewModelTest {
         val aiHits = SettingsSearchIndex.filterEntries("LiteRT-LM")
         assertThat(aiHits.map { it.category }).contains(SettingsCategory.VEDIC_AI)
 
+        val keylessHits = SettingsSearchIndex.filterEntries("Pollinations")
+        assertThat(keylessHits.map { it.category }).contains(SettingsCategory.VEDIC_AI)
+        val hordeHits = SettingsSearchIndex.filterEntries("AI Horde")
+        assertThat(hordeHits.map { it.category }).contains(SettingsCategory.VEDIC_AI)
+
         val mandalaHits = SettingsSearchIndex.filterEntries("Odia")
         assertThat(mandalaHits.map { it.category }).contains(SettingsCategory.APPEARANCE)
 
