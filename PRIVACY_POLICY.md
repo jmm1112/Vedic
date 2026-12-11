@@ -1,10 +1,10 @@
-# Privacy Policy (Draft) — Vedic
+# Privacy Policy — Vedic
 
-**Effective Date:** Draft (Pre-Release)  
+**Effective Date:** 2026  
 **Application:** Vedic (`com.vedic.app`)
 
 ## 1. Core Privacy Commitment
-Vedic is engineered as a **local-first, account-free** application. We do **not** require account registration, do **not** run third-party advertising SDKs, and do **not** collect or sell your reading history, religious preferences, notes, highlights, flashcards, or AI conversations.
+Vedic is engineered as a **local-first, account-free** application. We do **not** require account registration, do **not** run third-party advertising SDKs or analytics trackers, and do **not** collect or sell your reading history, religious preferences, notes, highlights, flashcards, browsing history, saved passwords, or AI conversations.
 
 ## 2. Data Stored Locally on Your Device
 All of the following stay solely on your device unless you explicitly export or share them:
@@ -14,19 +14,31 @@ All of the following stay solely on your device unless you explicitly export or 
 - AI conversation history and drafts
 - Downloaded scripture packs, artwork packs, audio packs, and local `.litertlm` AI models
 - API keys you add (encrypted on-device using Android Keystore & Google Tink)
+- **Integrated Research Browser Data (Powered by Eddy Browser):** Bookmarks, browsing history, open tabs, download records, site permissions, filter-list caches, and saved logins (encrypted with Android Keystore AES-256-GCM and gated behind device screen lock) are stored locally in the browser's private Room database and DataStore.
 
-## 3. Optional Network & AI Communications
+## 3. Integrated Research Browser Privacy & AI Isolation
+- **Strict Isolation from Vedic AI:** Your Research Browser history, bookmarks, open tabs, cookies, site storage, incognito tabs, and saved passwords are **never** automatically read by, indexed into, or sent to Vedic AI or any cloud AI provider.
+- **On-Device Content Blocking:** Ad blocking, tracker blocking, and URL tracking-parameter stripping run locally using bundled and optional user-enabled filter lists.
+- **Incognito Sessions:** Incognito tabs use isolated WebView storage profiles where supported by Android System WebView, never persist browsing history, and apply `FLAG_SECURE` screenshot/recents protection by default (configurable in **Settings → Browser Settings → Privacy & security**).
+- **Zero Telemetry:** Standalone browser update checks, remote changelogs, and third-party telemetry are disabled inside Vedic.
+
+## 4. Optional Network & AI Communications
 Vedic connects to external servers **only when you explicitly initiate** one of the following:
+- **Browsing the Web in Research Browser:** Direct requests from Android System WebView to websites you visit, search suggestions sent to your selected search engine (toggleable off in **Settings → Browser Settings → General**), and optional filter-list updates you enable or trigger.
 - **Downloading Optional Content / Artwork / Audio / Local AI Models:** Standard HTTPS requests to configured open-access mirrors/CDNs to fetch packs you choose.
 - **Using Cloud AI Providers (BYOK):** When you select a third-party cloud provider (OpenAI, Google Gemini, Anthropic, DeepSeek, Groq, OpenRouter, Mistral, or custom endpoint) and send a query, only your prompt and the specific scripture context or selected note passages (after your explicit consent) are transmitted directly from your device to that provider under that provider's privacy terms.
 - **Using Local-Only AI Mode:** When Local-Only Privacy Mode is enabled, Vedic blocks all outbound cloud AI requests; only on-device (`LiteRT-LM`) or your local network server (Ollama / `llama.cpp`) is permitted.
+- **Checking for Vedic App Updates:** Optional manual or toggleable GitHub Releases check for Vedic (`jmm1112/Vedic`).
 
-## 4. Permissions (Least Privilege)
-- `INTERNET` & `ACCESS_NETWORK_STATE`: Requested only for optional pack/model downloads, optional open-access artwork loading, and user-initiated cloud/LAN AI requests.
-- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: For background Sanskrit audio recitation with notification controls.
-- `POST_NOTIFICATIONS` (Android 13+, optional): Only if you opt in to daily verse, reading goal, or vocabulary reminders.
-- `USE_BIOMETRIC` (optional): Only if you enable Biometric App Lock.
+## 5. Permissions (Least Privilege)
+- `INTERNET` & `ACCESS_NETWORK_STATE`: For Research Browser web navigation, optional pack/model downloads, optional update checks, and user-initiated cloud/LAN AI requests.
+- `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` & `FOREGROUND_SERVICE_DATA_SYNC`: For background Sanskrit audio recitation, browser background media playback controls, and active browser downloads.
+- `POST_NOTIFICATIONS` (Android 13+, runtime): Optional — only for daily verse reminders or active download/media progress notifications.
+- `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `ACCESS_FINE_LOCATION` & `ACCESS_COARSE_LOCATION` (runtime, never requested at startup): Requested only on demand when you explicitly grant a specific website permission inside the Research Browser (e.g., web camera upload, voice search, or site geolocation), and controllable per-site in **Settings → Browser Settings → Privacy & security → Site permissions**.
+- `USE_BIOMETRIC` (optional): Only if you enable Biometric App Lock or unlock Saved Passwords via your device screen lock.
+- `VIBRATE`: For tactile haptic feedback when enabled.
 
-## 5. Data Control & Deletion
-- You can export all personal notes, highlights, bookmarks, and preferences at any time via JSON, Markdown, HTML, or encrypted `.vedicbackup` archives (`Storage Access Framework`).
-- You can manage or remove downloaded expansion packs in **Library**, clear local AI models or stored API keys in **Vedic AI -> Configure Models / API Keys**, or wipe all application storage through Android System App Info settings.
+## 6. Data Control & Deletion
+- You can export personal notes, highlights, bookmarks, and Vedic preferences at any time via JSON, Markdown, HTML, or encrypted `.vedicbackup` archives (`Storage Access Framework`).
+- You can clear Research Browser history, cookies, cache, downloads, site permissions, or saved passwords selectively — or enable **Clear when I leave** — under **Settings → Browser Settings → Privacy & security**.
+- You can manage or remove downloaded expansion packs in **Library**, clear local AI models or stored API keys in **Settings → Vedic AI**, or wipe all application storage through Android System App Info settings.

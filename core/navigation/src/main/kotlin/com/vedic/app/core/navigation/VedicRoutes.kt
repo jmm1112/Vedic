@@ -61,6 +61,7 @@ data class NoteEditorRoute(
 data class InAppBrowserRoute(
     val url: String,
     val title: String? = null,
+    val openDownloads: Boolean = false,
 ) : NavKey
 
 @Serializable
@@ -74,6 +75,11 @@ data object SettingsAppearanceRoute : NavKey
 
 @Serializable
 data object SettingsDesignNavigationRoute : NavKey
+
+@Serializable
+data class SettingsBrowserRoute(
+    val initialPage: String? = null,
+) : NavKey
 
 @Serializable
 data object SettingsReadingPreferencesRoute : NavKey

@@ -219,8 +219,8 @@ fun SettingsDesignNavigationScreen(
                     VedicSettingsDivider()
                     VedicSettingsSwitchRow(
                         icon = Icons.Outlined.Public,
-                        title = "Vedic Research Browser Tab",
-                        subtitle = "Pin the built-in Vedic Research Browser directly inside the main navigation bar",
+                        title = "Vedic Browser Tab",
+                        subtitle = "Pin the built-in Vedic Browser directly inside the main navigation bar",
                         checked = uiState.themeConfig.showResearchBrowserInNavBar,
                         onCheckedChange = onToggleShowResearchBrowserInNavBar,
                     )

@@ -20,10 +20,14 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,7 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -42,6 +49,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -73,6 +82,7 @@ import com.vedic.app.core.navigation.SettingsAiRoute
 import com.vedic.app.core.navigation.SettingsAppIconRoute
 import com.vedic.app.core.navigation.SettingsAppearanceRoute
 import com.vedic.app.core.navigation.SettingsBackupRestoreRoute
+import com.vedic.app.core.navigation.SettingsBrowserRoute
 import com.vedic.app.core.navigation.SettingsChangelogRoute
 import com.vedic.app.core.navigation.SettingsDesignNavigationRoute
 import com.vedic.app.core.navigation.SettingsDownloadsStorageRoute
@@ -87,12 +97,10 @@ import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.core.navigation.VedicTopLevelRoute
 import com.vedic.app.core.network.update.VedicAppRelease
 import com.vedic.app.core.network.update.VedicSemanticVersion
-import com.vedic.app.core.ui.BrowserAiBridge
 import com.vedic.app.core.ui.LocalVedicNavigationScrollState
 import com.vedic.app.core.ui.VedicDynamicAppLogo
 import com.vedic.app.core.ui.VedicFloatingGlassBottomBar
 import com.vedic.app.core.ui.VedicFloatingGlassSideRail
-import com.vedic.app.core.ui.VedicInAppBrowserScreen
 import com.vedic.app.core.ui.VedicNavItem
 import com.vedic.app.core.ui.rememberVedicNavigationScrollState
 import com.vedic.app.feature.ai.AiRouteScreen
@@ -103,6 +111,10 @@ import com.vedic.app.feature.library.ScriptureDetailsRouteScreen
 import com.vedic.app.feature.notes.NoteEditorRouteScreen
 import com.vedic.app.feature.notes.NotesHomeRouteScreen
 import com.vedic.app.feature.reader.ReaderRouteScreen
+import com.vedic.app.ai.VedicBrowserAiViewModel
+import com.vedic.app.feature.researchbrowser.integration.BrowserAiPageContext
+import com.vedic.app.feature.researchbrowser.integration.VedicBrowserSettingsScreen
+import com.vedic.app.feature.researchbrowser.integration.VedicResearchBrowserScreen
 import com.vedic.app.feature.search.SearchRouteScreen
 import com.vedic.app.feature.settings.SettingsAppMetadata
 import com.vedic.app.feature.settings.SettingsCategory
@@ -112,6 +124,7 @@ import com.vedic.app.feature.settings.SettingsDashboardRouteScreen
 import com.vedic.app.feature.settings.SettingsLicencesProvenanceRouteScreen
 import com.vedic.app.feature.settings.SettingsUpdateRouteScreen
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.launch
 
 private data class TopLevelTabSpec(
     val id: String,
@@ -134,13 +147,8 @@ private val topLevelTabSpecs = listOf(
 fun VedicAppShell(
     navigator: VedicNavigator,
     modifier: Modifier = Modifier,
-    browserAiBridge: BrowserAiBridge = BrowserAiBridge.Unconfigured,
-    hasDeviceSecurityAvailable: () -> Boolean = { true },
-    onAuthenticateDevice: (title: String, subtitle: String, onSuccess: () -> Unit, onFailure: () -> Unit) -> Unit = { _, _, onSuccess, _ ->
-        onSuccess()
-    },
     onIncognitoSecurityChanged: (Boolean) -> Unit = {},
-    onSaveWebPageToNote: (title: String, url: String, excerpt: String, onSaved: (String) -> Unit) -> Unit = { _, _, _, onSaved -> onSaved("") },
+    onFullscreenVideoActiveChanged: (Boolean) -> Unit = {},
     availableStartupUpdate: VedicAppRelease? = null,
     onDismissStartupUpdate: () -> Unit = {},
     onSkipStartupUpdate: (String) -> Unit = {},
@@ -190,10 +198,47 @@ fun VedicAppShell(
         }
     }
 
+    val browserAiViewModel: VedicBrowserAiViewModel = hiltViewModel()
+    val browserAiState by browserAiViewModel.uiState.collectAsStateWithLifecycle()
+    var isBrowserFullscreen by remember { mutableStateOf(false) }
+    val shellSnackbarHostState = remember { SnackbarHostState() }
+    val shellScope = rememberCoroutineScope()
+
+    LaunchedEffect(navigator.currentTab) {
+        if (navigator.currentTab != VedicTopLevelRoute.Browser) {
+            isBrowserFullscreen = false
+        }
+    }
+
     val selectedTabId = visibleTabSpecs.firstOrNull { it.route == navigator.currentTab }?.id ?: "home"
     val navItems = visibleTabSpecs.map { VedicNavItem(it.id, stringResource(it.labelRes), it.icon) }
     val showTopLevelChrome = navigator.activeBackStack.size <= 1 &&
-        navigator.activeBackStack.lastOrNull() is VedicTopLevelRoute
+        navigator.activeBackStack.lastOrNull() is VedicTopLevelRoute &&
+        !(navigator.currentTab == VedicTopLevelRoute.Browser && isBrowserFullscreen)
+
+    val browserBrandLogo: @Composable () -> Unit = {
+        VedicDynamicAppLogo(
+            size = 68.dp,
+            appIcon = themeConfig.selectedAppIcon,
+            shape = RoundedCornerShape(20.dp),
+            contentDescription = "Vedic Browser logo",
+        )
+    }
+
+    val handleSaveBrowserPageToNotes: (BrowserAiPageContext) -> Unit = { pageCtx ->
+        browserAiViewModel.savePageDirectlyToNotes(pageCtx) { noteId, title ->
+            shellScope.launch {
+                shellSnackbarHostState.currentSnackbarData?.dismiss()
+                val result = shellSnackbarHostState.showSnackbar(
+                    message = "Saved \"$title\" to Vedic Notes",
+                    actionLabel = "Open",
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
+                }
+            }
+        }
+    }
 
     val appMetadata = remember {
         SettingsAppMetadata(
@@ -387,42 +432,37 @@ fun VedicAppShell(
                         )
                     }
                     entry<VedicTopLevelRoute.Browser> {
-                        VedicInAppBrowserScreen(
-                            initialUrl = "",
-                            isEmbeddedTopLevelTab = true,
-                            aiBridge = browserAiBridge,
-                            hasDeviceSecurityAvailable = hasDeviceSecurityAvailable,
-                            onAuthenticateDevice = onAuthenticateDevice,
-                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
-                            onBack = { navigator.selectTab(VedicTopLevelRoute.Home) },
-                            onSavePageToNote = onSaveWebPageToNote,
-                            onOpenSavedNote = { noteId ->
-                                if (noteId.isNotBlank()) {
-                                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
-                                }
+                        VedicResearchBrowserScreen(
+                            initialUrl = null,
+                            onOpenBrowserSettings = { initialPage ->
+                                navigator.navigateTo(SettingsBrowserRoute(initialPage = initialPage))
                             },
-                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
-                            onOpenScriptureCitation = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onExitBrowser = { navigator.selectTab(VedicTopLevelRoute.Home) },
+                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
+                            onFullscreenVideoActiveChanged = onFullscreenVideoActiveChanged,
+                            onBrowserFullscreenChanged = { isBrowserFullscreen = it },
+                            brandLogo = browserBrandLogo,
+                            hostBottomPadding = LocalVedicFloatingNavBottomPadding.current,
+                            hostNavBarDocked = LocalVedicNavBarIsDocked.current,
+                            onOpenVedicAi = { pageCtx -> browserAiViewModel.openForPage(pageCtx) },
+                            onSavePageToNotes = handleSaveBrowserPageToNotes,
                         )
                     }
                     entry<InAppBrowserRoute> { route ->
-                        VedicInAppBrowserScreen(
-                            initialUrl = route.url,
-                            initialTitle = route.title,
-                            isEmbeddedTopLevelTab = false,
-                            aiBridge = browserAiBridge,
-                            hasDeviceSecurityAvailable = hasDeviceSecurityAvailable,
-                            onAuthenticateDevice = onAuthenticateDevice,
-                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
-                            onBack = { navigator.goBack() },
-                            onSavePageToNote = onSaveWebPageToNote,
-                            onOpenSavedNote = { noteId ->
-                                if (noteId.isNotBlank()) {
-                                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
-                                }
+                        VedicResearchBrowserScreen(
+                            initialUrl = route.url.ifBlank { null },
+                            openDownloadsOnLaunch = route.openDownloads,
+                            onOpenBrowserSettings = { initialPage ->
+                                navigator.navigateTo(SettingsBrowserRoute(initialPage = initialPage))
                             },
-                            onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
-                            onOpenScriptureCitation = { scId, urn -> navigator.navigateTo(ReaderRoute(scId, urn)) },
+                            onExitBrowser = { navigator.goBack() },
+                            onIncognitoSecurityChanged = onIncognitoSecurityChanged,
+                            onFullscreenVideoActiveChanged = onFullscreenVideoActiveChanged,
+                            brandLogo = browserBrandLogo,
+                            hostBottomPadding = 0.dp,
+                            hostNavBarDocked = false,
+                            onOpenVedicAi = { pageCtx -> browserAiViewModel.openForPage(pageCtx) },
+                            onSavePageToNotes = handleSaveBrowserPageToNotes,
                         )
                     }
                     entry<SettingsRoute> {
@@ -448,6 +488,17 @@ fun VedicAppShell(
                             onBack = { navigator.goBack() },
                             onOpenCategory = navigateToSettingsCategory,
                             onOpenAiWorkspace = { navigator.selectTab(VedicTopLevelRoute.Ai) },
+                        )
+                    }
+                    entry<SettingsBrowserRoute> { route ->
+                        VedicBrowserSettingsScreen(
+                            initialPageName = route.initialPage,
+                            onBack = { navigator.goBack() },
+                            onOpenVedicAppearance = { navigator.navigateTo(SettingsAppearanceRoute) },
+                            onOpenSiteInBrowser = { url ->
+                                navigator.navigateTo(InAppBrowserRoute(url = url))
+                            },
+                            onSecureScreenChanged = onIncognitoSecurityChanged,
                         )
                     }
                     entry<SettingsReadingPreferencesRoute> {
@@ -631,7 +682,7 @@ fun VedicAppShell(
         // Keep WebView/Browser free of LayerBackdrop/Haze offscreen FBO sampling to prevent GPU/RenderNode crashes.
         CompositionLocalProvider(
             LocalVedicFloatingNavBottomPadding provides bottomOverlapPadding,
-            LocalVedicNavBarIsDocked provides useDockedM3eClassicLayout,
+            LocalVedicNavBarIsDocked provides (useDockedM3eClassicLayout && showBottomNavChrome),
             LocalVedicNavigationScrollState provides navScrollState,
             LocalVedicLayerBackdrop provides if (isBrowserDestination) null else chromeBackdrop,
             LocalVedicHazeState provides if (isBrowserDestination) null else chromeHazeState,
@@ -722,12 +773,48 @@ fun VedicAppShell(
                 },
             )
         }
+        SnackbarHost(
+            hostState = shellSnackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomOverlapPadding + 72.dp),
+        )
+
+        if (browserAiState.pageContext != null) {
+            VedicBrowserInlineAiSheet(
+                state = browserAiState,
+                onDismiss = { browserAiViewModel.dismiss() },
+                onSelectPreset = { browserAiViewModel.runPreset(it) },
+                onAskQuestion = { browserAiViewModel.askCustomQuestion(it) },
+                onStop = { browserAiViewModel.stopStreaming() },
+                onClear = { browserAiViewModel.clearOutput() },
+                onGrantCloudConsent = { browserAiViewModel.grantCloudConsentAndRun() },
+                onSelectLanguage = { browserAiViewModel.setResponseLanguage(it) },
+                onOpenAiSettings = {
+                    browserAiViewModel.dismiss()
+                    navigator.navigateTo(SettingsAiRoute)
+                },
+                onSaveToNotes = { browserAiViewModel.saveCurrentSummaryToNotes() },
+                onOpenSavedNote = { noteId ->
+                    navigator.navigateTo(NoteEditorRoute(noteId = noteId))
+                },
+                onOpenVerseInReader = { scriptureId, urn ->
+                    navigator.navigateTo(ReaderRoute(scriptureId, urn))
+                },
+                onContinueInVedicAi = {
+                    browserAiViewModel.buildContinueInAiContext()?.let { launchContext ->
+                        navigator.openAiWithContext(launchContext)
+                    }
+                },
+            )
+        }
     }
 }
 
 private fun SettingsCategory.toRoute(): NavKey = when (this) {
     SettingsCategory.APPEARANCE -> SettingsAppearanceRoute
     SettingsCategory.DESIGN_NAVIGATION -> SettingsDesignNavigationRoute
+    SettingsCategory.BROWSER_SETTINGS -> SettingsBrowserRoute()
     SettingsCategory.READING_PREFERENCES -> SettingsReadingPreferencesRoute
     SettingsCategory.LANGUAGE_SCRIPT -> SettingsLanguageScriptRoute
     SettingsCategory.VEDIC_AI -> SettingsAiRoute

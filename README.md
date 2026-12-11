@@ -156,7 +156,7 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 - **41-Edition Offline Corpus (`143,997` Passages):** Pre-populated 701-verse *Bhagavad Gita* SQLite corpus (`1,402` PD English + `701` MIT Hindi translations + `13` classical commentators) paired with streaming `.vpack` bootstrap (`BundledCorpusBootstrapper v8.0.0`) spanning Vedas, Upanishads, Epics, Puranas, *Odia Bhagabata* (52,899 verses), *Ramcharitmanas*, *Shri Hanuman Chalisa*, *Chanakya Niti*, Darshanas, Smritis, Jyotisha, and Ayurveda.
 - **13-Mode Immersive Reader, Compact Today's Verse & Bilingual Glosses:** Tightened Today's Verse Devanagari & transliteration typography on Home, 3-tier `OfflineWordMeaningResolver` (`984` bilingual EN/HI terms across classical Sanskrit, Vedic, Odia, and Awadhi + sandhi breakdown), 11-script Indic transliteration, untruncated chapter navigation, 23 unique sacred paintings, and Media3/TTS audio recitation.
 - **Sanskrit Academy & Google Keep-Style Notes Vault:** 2-column Sanskrit Learning Academy (`6` lessons, `48`-letter Varṇamālā, `12` Sandhi rules, Vibhakti/Lakāra tables, SM-2 flashcards, quizzes, inline AI Guru) and 13-section Vedic Notes (`10` adaptive colours, photo attachments, `[[WikiLinks]]`, knowledge graph, inline AI Formatter, AES-256-GCM `.vedicbackup`).
-- **Verified-Key Privacy-First AI & Optimized Vedic Research Browser:** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`, defaulting cleanly to `nvidia/nemotron-3-ultra-550b-a55b` after API key verification — model names stay hidden across AI screens until API keys are entered and verified), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing, plus the optional Navigation Bar **Vedic Research Browser** (**Vedic Shield & Privacy**, custom vector brand icons for DuckDuckGo, Google, Google AI Mode, Startpage, Brave, Wikipedia & Qwant, Clean/Minimal/Research Hub home layouts, `+` tab button with edge swipe-to-close + 5s Undo, Chrome-style Incognito Lock with Fingerprint/Face/`KeyguardManager` or custom passcode auto-prompting on entry, OkHttp Download Manager + Media/PDF/Office viewers, crash-isolated WebView lifecycle, and **Web Rendering & AMOLED Dark (Beta)**).
+- **Verified-Key Privacy-First AI & Native Research Browser (Powered by Eddy Browser):** Supports NVIDIA NIM (`https://integrate.api.nvidia.com/v1`, defaulting cleanly to `nvidia/nemotron-3-ultra-550b-a55b` after API key verification — model names stay hidden across AI screens until API keys are entered and verified), Gemini, OpenAI, Anthropic, Groq, OpenRouter (Hardware Keystore + Tink AEAD), local LAN Ollama/`llama.cpp`, on-device LiteRT-LM (`0.18.0`), Gemini/ChatGPT-style inline prompt editing, plus the **Research Browser** natively powered by open-source **Eddy Browser** (`Apache-2.0`, `:feature:research-browser`) with Material 3 Expressive UI, live Vedic Appearance & 13-palette/AMOLED synchronization, ad/tracker/cosmetic/cookie-banner filtering, private/incognito tabs, bookmarks, history, encrypted password vault, downloads, reader mode, page capture, DevTools, and centralized **`Settings → Browser Settings`**.
 - **Aether Prism UI, Default Minimal Vedic Palette, Licence Registry & GitHub Updater:** Decoupled **Aether Prism** (default), **Vedic Silk** (M3E), and **Himalayan Mist** visual systems, scroll-hidden Modern Floating Pill bar, **13 WCAG-AA palettes** with **`Minimal Vedic`** (`#AC4A12`) now set as the default fresh-install theme aligned with the default launcher icon, AMOLED Dark, redesigned About/Licences/Changelog screens linked to [`LICENCE.md`](LICENCE.md) & [`vedicc.netlify.app`](https://vedicc.netlify.app/), Glance widgets, and GitHub Releases update checker.
 
 See the full details in [`CHANGELOG.md`](CHANGELOG.md) or inside the app under **Settings → About Vedic → Changelog**.
@@ -263,7 +263,7 @@ pie showData
 <a id="architecture--ai-pipelines"></a>
 ## Architecture & Build
 
-Vedic follows a **26-module Clean MVVM + Unidirectional Data Flow** architecture powered by Kotlin `2.4.21`, AGP `9.1.1` (built-in Kotlin), Gradle `9.3.1`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, Room `2.8.5` (WAL + FTS4/FTS5), DataStore `1.3.0` + Tink `1.24.0`, Backdrop `2.0.1`, Haze `2.1.0`, Media3 `1.11.1`, Glance `1.2.0`, and LiteRT-LM `0.18.0`.
+Vedic follows a **27-module Clean MVVM + Unidirectional Data Flow** architecture powered by Kotlin `2.4.21`, AGP `9.1.1` (built-in Kotlin), Gradle `9.3.1`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, Room `2.8.5` (WAL + FTS4/FTS5), DataStore `1.3.0` + Tink `1.24.0`, Backdrop `2.0.1`, Haze `2.1.0`, Media3 `1.11.1`, Glance `1.2.0`, LiteRT-LM `0.18.0`, and AndroidX WebKit `1.17.0` (`:feature:research-browser`).
 
 <details>
 <summary><strong>View Architecture &amp; Grounded RAG Pipeline Diagrams</strong></summary>
@@ -279,7 +279,7 @@ flowchart TD
     classDef core fill:#F4ECE4,stroke:#8B7562,stroke-width:1.5px,color:#2A1C12
 
     App[":app Shell · MainActivity · NavDisplay · Hilt Root"]:::app
-    Features[":feature:* (home, library, reader, learning, notes, ai, search, settings, widgets)"]:::feature
+    Features[":feature:* (home, library, reader, learning, notes, ai, search, settings, research-browser, widgets)"]:::feature
     Presentation[":core:ui · :core:designsystem · :core:navigation · :core:artwork · :core:audio"]:::ui
     DomainData[":data:scripture · :data:notes · :data:learning"]:::data
     Intelligence[":core:ai · :core:rag · :core:network"]:::ai
@@ -352,6 +352,7 @@ Vedic maintains clear separation between application source code, third-party op
 | **[Google Noto Fonts](https://fonts.google.com/noto)** | Bundled `Noto Sans / Serif Devanagari` & `Noto Sans / Serif Oriya` variable fonts | `SIL OFL 1.1` |
 | **[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · [Smithsonian](https://www.si.edu/openaccess) · [Wikimedia Commons](https://commons.wikimedia.org)** | Open-access museum miniatures & Odisha temple architectural heritage | `CC0 1.0` · `CC BY-SA 4.0` |
 | **[AndroidX](https://developer.android.com/jetpack) · [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) · [Haze](https://github.com/chrisbanes/haze)** | Compose UI, Material 3 Expressive, Aether Prism liquid glass & Himalayan Mist frosted glass | `Apache-2.0` |
+| **[Eddy Browser](https://github.com/arcbaseproject/Eddy)** | Native source-code Research Browser (`:feature:research-browser`) with Material 3 Expressive UI, Android System WebView, privacy shields, downloads, and reader mode | `Apache-2.0` |
 
 See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
 
@@ -364,6 +365,7 @@ See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`
 | --- | --- |
 | **Engineering & Status** | [`AGENTS.md`](AGENTS.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) · [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md) · [`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md) |
 | **Design & Navigation** | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) · [`docs/THEME_ARCHITECTURE.md`](docs/THEME_ARCHITECTURE.md) · [`docs/NAVIGATION_ARCHITECTURE.md`](docs/NAVIGATION_ARCHITECTURE.md) |
+| **Research Browser (Eddy)** | [`docs/browser/BROWSER_ARCHITECTURE.md`](docs/browser/BROWSER_ARCHITECTURE.md) · [`docs/browser/EDDY_INTEGRATION.md`](docs/browser/EDDY_INTEGRATION.md) · [`docs/browser/BROWSER_SETTINGS.md`](docs/browser/BROWSER_SETTINGS.md) · [`docs/browser/APPEARANCE_INTEGRATION.md`](docs/browser/APPEARANCE_INTEGRATION.md) · [`docs/browser/BROWSER_SECURITY.md`](docs/browser/BROWSER_SECURITY.md) |
 | **Corpus & Provenance** | [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) · [`SCRIPTURE_CATALOG.md`](SCRIPTURE_CATALOG.md) · [`DATA_SOURCES.md`](DATA_SOURCES.md) · [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md) · [`TRANSLATION_COVERAGE.md`](TRANSLATION_COVERAGE.md) |
 | **AI, Security & Releases** | [`AI_ARCHITECTURE.md`](AI_ARCHITECTURE.md) · [`RAG_ARCHITECTURE.md`](RAG_ARCHITECTURE.md) · [`LOCAL_AI_GUIDE.md`](LOCAL_AI_GUIDE.md) · [`SECURITY.md`](SECURITY.md) · [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`docs/FDROID_PUBLISHING_GUIDE.md`](docs/FDROID_PUBLISHING_GUIDE.md) |
 

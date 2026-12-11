@@ -117,6 +117,10 @@ fun SettingsCategoryRouteScreen(
             onToggleShowResearchBrowserInNavBar = viewModel::setShowResearchBrowserInNavBar,
             modifier = modifier,
         )
+        SettingsCategory.BROWSER_SETTINGS -> {
+            // Hosted by `:app` via `SettingsBrowserRoute` -> `VedicBrowserSettingsScreen`.
+            onBack()
+        }
         SettingsCategory.READING_PREFERENCES -> SettingsReadingPreferencesScreen(
             uiState = uiState,
             onBack = onBack,

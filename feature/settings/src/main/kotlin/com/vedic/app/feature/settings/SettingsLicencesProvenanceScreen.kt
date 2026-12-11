@@ -221,6 +221,15 @@ internal val VEDIC_DATA_CREDITS: List<DataAttributionCredit> = listOf(
         url = "https://github.com/Kyant0/AndroidLiquidGlass",
         category = CreditCategory.ARCHITECTURE_UI,
     ),
+    DataAttributionCredit(
+        id = "eddy-browser",
+        title = "Eddy Browser (Integrated Research Browser)",
+        contributor = "Arcbase Project (arcbaseproject/Eddy)",
+        licenseBadge = "Apache-2.0",
+        description = "Native Android System WebView browser engine integrated into Vedic as the Research Browser — providing floating Material 3 Expressive chrome, multi-tab management, ad & tracker filtering, HTTPS-only mode, site permissions, encrypted password vault, downloads, PDF/reader mode, and Mozilla Readability. Modified solely for Vedic host integration, centralized Appearance theming, and Vedic Settings hosting under Apache License 2.0.",
+        url = "https://github.com/arcbaseproject/Eddy",
+        category = CreditCategory.ARCHITECTURE_UI,
+    ),
 )
 
 /**

@@ -1,10 +1,12 @@
 package com.vedic.app
 
 import android.app.KeyguardManager
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -44,12 +46,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vedic.app.ai.AppBrowserAiBridge
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
+import com.vedic.app.core.navigation.InAppBrowserRoute
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.SettingsUpdateRoute
 import com.vedic.app.core.navigation.VedicNavigator
+import com.vedic.app.feature.researchbrowser.integration.EddyRuntimeHost
 import com.vedic.app.feature.widgets.WidgetNavigationExtras
 import com.vedic.app.ui.VedicAnimatedSplashOverlay
 import com.vedic.app.ui.VedicAppShell
@@ -62,10 +65,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var navigator: VedicNavigator
 
-    @Inject
-    lateinit var browserAiBridge: AppBrowserAiBridge
-
     private val mainViewModel: MainViewModel by viewModels()
+
+    private var browserFullscreenVideoActive = false
 
     private var pendingCredentialSuccess: (() -> Unit)? = null
     private var pendingCredentialFailure: (() -> Unit)? = null
@@ -193,6 +195,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        EddyRuntimeHost.hostActivityClassName = MainActivity::class.java.name
         enableEdgeToEdge()
         if (savedInstanceState == null) {
             handleDeepLinkIntent(intent)
@@ -282,11 +285,8 @@ class MainActivity : FragmentActivity() {
                     } else {
                         VedicAppShell(
                             navigator = navigator,
-                            browserAiBridge = browserAiBridge,
-                            hasDeviceSecurityAvailable = ::hasSystemDeviceLock,
-                            onAuthenticateDevice = ::authenticateDevicePrompt,
                             onIncognitoSecurityChanged = { protected -> incognitoFlagSecureActive = protected },
-                            onSaveWebPageToNote = mainViewModel::saveWebPageToNote,
+                            onFullscreenVideoActiveChanged = { active -> browserFullscreenVideoActive = active },
                             availableStartupUpdate = shellState.availableStartupUpdate,
                             onDismissStartupUpdate = mainViewModel::dismissStartupUpdatePrompt,
                             onSkipStartupUpdate = mainViewModel::skipStartupUpdate,
@@ -303,6 +303,24 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (browserFullscreenVideoActive) {
+            runCatching {
+                enterPictureInPictureMode(
+                    PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(16, 9))
+                        .build(),
+                )
+            }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        EddyRuntimeHost.onTrimMemory(level)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -310,6 +328,15 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
+        if (intent?.action == EddyRuntimeHost.ACTION_OPEN_BROWSER_DOWNLOADS) {
+            navigator.navigateTo(InAppBrowserRoute(url = "", openDownloads = true))
+            return
+        }
+        val browserUrl = intent?.getStringExtra(EddyRuntimeHost.EXTRA_OPEN_BROWSER_URL)
+        if (!browserUrl.isNullOrBlank()) {
+            navigator.navigateTo(InAppBrowserRoute(url = browserUrl))
+            return
+        }
         if (intent?.getBooleanExtra(WidgetNavigationExtras.EXTRA_OPEN_UPDATE_SCREEN, false) == true) {
             navigator.navigateTo(SettingsUpdateRoute)
             return

@@ -130,7 +130,10 @@ class SettingsViewModelTest {
         assertThat(navHits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
 
         val browserHits = SettingsSearchIndex.filterEntries("browser")
-        assertThat(browserHits.map { it.category }).contains(SettingsCategory.DESIGN_NAVIGATION)
+        assertThat(browserHits.map { it.category }).containsAtLeast(
+            SettingsCategory.DESIGN_NAVIGATION,
+            SettingsCategory.BROWSER_SETTINGS,
+        )
 
         val backupHits = SettingsSearchIndex.filterEntries("Encrypted Vault")
         assertThat(backupHits.map { it.category }).contains(SettingsCategory.BACKUP_RESTORE)
@@ -158,6 +161,7 @@ class SettingsViewModelTest {
             "chanakya-niti-mit",
             "hanuman-chalisa-apache",
             "noto-indic-fonts",
+            "eddy-browser",
             "met-smithsonian",
             "wikimedia-commons",
             "core-oss-engines",

@@ -3,6 +3,9 @@
     <cache-path
         name="ai_captures"
         path="ai_captures/" />
+    <cache-path
+        name="capture"
+        path="capture/" />
     <files-path
         name="note_images"
         path="note_images/" />

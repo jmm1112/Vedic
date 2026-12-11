@@ -32,6 +32,12 @@ enum class SettingsCategory(
         group = SettingsGroupSection.PERSONALISATION,
         keywords = listOf("vedic silk", "aether prism", "himalayan mist", "material 3 expressive", "liquid glass", "frosted glass", "navigation bar", "classic", "modern", "pill", "floating", "scroll", "label", "scrub", "browser", "research", "incognito"),
     ),
+    BROWSER_SETTINGS(
+        title = "Browser Settings",
+        description = "Search engine, start page, toolbar, privacy, tabs & advanced",
+        group = SettingsGroupSection.PERSONALISATION,
+        keywords = listOf("browser", "vedic browser", "research browser", "eddy", "search engine", "start page", "wallpaper", "toolbar", "ad block", "tracker", "filter list", "cookies", "https", "incognito", "passwords", "site permissions", "tabs", "downloads", "user agent", "darken websites", "clear browsing data"),
+    ),
     READING_PREFERENCES(
         title = "Reading Preferences",
         description = "Paper tone, typography & spacing",
@@ -119,7 +125,11 @@ object SettingsSearchIndex {
         SettingsSearchEntry("Modern Navigation Bar", "Use a floating pill-shaped navigation bar with fluid animations.", SettingsCategory.DESIGN_NAVIGATION, listOf("classic", "modern", "pill", "floating", "navigation")),
         SettingsSearchEntry("Hide Navigation Bar on Scroll", "Glides the bottom navigation bar away while scrolling down", SettingsCategory.DESIGN_NAVIGATION, listOf("hide", "scroll", "floating", "classic", "modern")),
         SettingsSearchEntry("Selected Tab Label Beside Icon", "Expand selected pill tab to display icon and label side-by-side", SettingsCategory.DESIGN_NAVIGATION, listOf("label", "beside", "pill")),
-        SettingsSearchEntry("Vedic Research Browser Tab", "Show or hide the Vedic Research Browser tab in the bottom navigation bar", SettingsCategory.DESIGN_NAVIGATION, listOf("browser", "research", "web", "incognito", "tab", "navbar")),
+        SettingsSearchEntry("Vedic Browser Tab", "Show or hide the Vedic Browser tab in the bottom navigation bar", SettingsCategory.DESIGN_NAVIGATION, listOf("browser", "vedic browser", "research", "web", "incognito", "tab", "navbar")),
+        SettingsSearchEntry("Browser Settings", "Search engine, start page, toolbar, privacy, tabs & advanced", SettingsCategory.BROWSER_SETTINGS, listOf("browser", "vedic browser", "research browser", "eddy", "search engine", "homepage", "downloads")),
+        SettingsSearchEntry("Browser Interface & Start Page", "Toolbar position, shortcuts, wallpaper, page text size & darken websites", SettingsCategory.BROWSER_SETTINGS, listOf("toolbar", "start page", "wallpaper", "shortcuts", "darken websites", "text size", "browser interface")),
+        SettingsSearchEntry("Browser Privacy, Ad Blocking & Passwords", "Ad & tracker blocking, filter lists, cookies, HTTPS-only, site permissions & saved passwords", SettingsCategory.BROWSER_SETTINGS, listOf("ad block", "tracker", "filter list", "cookies", "https", "passwords", "site permissions", "incognito", "clear browsing data")),
+        SettingsSearchEntry("Browser Tabs & Advanced", "Tab restore, switcher layout, custom user agent, settings backup & web debugging", SettingsCategory.BROWSER_SETTINGS, listOf("tabs", "restore tabs", "user agent", "web debugging", "browser backup")),
         SettingsSearchEntry("Reading Paper Theme", "Paper White, Warm Parchment, Sepia, Slate, AMOLED Ink", SettingsCategory.READING_PREFERENCES, listOf("paper", "parchment", "sepia", "slate")),
         SettingsSearchEntry("Sanskrit & Translation Font Size", "Global reader text scale & line spacing", SettingsCategory.READING_PREFERENCES, listOf("font", "size", "typography", "spacing", "serif")),
         SettingsSearchEntry("Language & Script Support", "7-way language controls, 11-script preview & offline coverage status", SettingsCategory.LANGUAGE_SCRIPT, ScriptOption.entries.map { it.displayName } + listOf("odia", "hindi", "english", "coverage")),
@@ -165,6 +175,8 @@ fun SettingsCategory.summaryFor(uiState: SettingsUiState, appMetadata: SettingsA
     }
     SettingsCategory.DESIGN_NAVIGATION ->
         "${uiState.themeConfig.designStyle.displayName} · ${uiState.themeConfig.navigationBarStyle.displayName} bar"
+    SettingsCategory.BROWSER_SETTINGS ->
+        "Search, start page, toolbar, privacy, tabs & advanced"
     SettingsCategory.READING_PREFERENCES ->
         "${uiState.themeConfig.readingSurfaceTheme.displayName} · ${uiState.readerPreferences.sanskritFontSizeSp.toInt()}sp"
     SettingsCategory.LANGUAGE_SCRIPT -> {

@@ -23,6 +23,7 @@
 ## 2. Software, Fonts & Assets Licenses
 
 - **App Source Code:** Original Kotlin/Compose/Python code authored for Vedic. Zero GPL-3.0 code copied from `BhagavadGitaApp`.
-- **Gradle Dependencies:** Apache-2.0 (`AndroidLiquidGlass`, `Haze`, `Compose`, `AndroidX`, `Hilt`, `Room`, `OkHttp`, `Retrofit`, `Coil`, `Media3`, `Tink`, `LiteRT-LM`). Tracked automatically in Phase 12 via **AboutLibraries** (`com.mikepenz.aboutlibraries.plugin`) + **CycloneDX SBOM** (`org.cyclonedx.bom`).
+- **Integrated Research Browser (`:feature:research-browser`):** **Eddy Browser** (`https://github.com/arcbaseproject/Eddy`, Arcbase Project, `Apache-2.0`, full license notice preserved at `feature/research-browser/LICENSE_EDDY_APACHE_2.0`), with bundled `readability.js` (`Apache-2.0`) and `eruda.min.js` (`MIT`) assets.
+- **Gradle Dependencies:** Apache-2.0 (`AndroidLiquidGlass`, `Haze`, `Compose`, `AndroidX`, `AndroidX WebKit`, `Hilt`, `Room`, `OkHttp`, `Retrofit`, `Coil`, `Media3`, `Tink`, `LiteRT-LM`). Tracked automatically in Phase 12 via **AboutLibraries** (`com.mikepenz.aboutlibraries.plugin`) + **CycloneDX SBOM** (`org.cyclonedx.bom`).
 - **Fonts:** `NotoSansDevanagari`, `NotoSerifDevanagari`, `NotoSansOriya`, `NotoSerifOriya` under `SIL OFL 1.1`.
 - **Artwork:** Metropolitan Museum of Art (`CC0 1.0`), Wikimedia Commons (`PD` / `CC0` / `CC BY-SA` per-file verified), Smithsonian (`CC0 1.0`).

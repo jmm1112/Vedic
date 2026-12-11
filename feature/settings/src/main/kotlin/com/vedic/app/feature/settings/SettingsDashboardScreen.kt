@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Style
@@ -341,6 +342,7 @@ private fun PaletteMiniatureBadge(
 internal fun SettingsCategory.icon(): ImageVector = when (this) {
     SettingsCategory.APPEARANCE -> Icons.Outlined.ColorLens
     SettingsCategory.DESIGN_NAVIGATION -> Icons.Outlined.Style
+    SettingsCategory.BROWSER_SETTINGS -> Icons.Outlined.Public
     SettingsCategory.READING_PREFERENCES -> Icons.AutoMirrored.Outlined.MenuBook
     SettingsCategory.LANGUAGE_SCRIPT -> Icons.Outlined.Translate
     SettingsCategory.VEDIC_AI -> Icons.Outlined.AutoAwesome

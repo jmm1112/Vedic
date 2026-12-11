@@ -87,11 +87,11 @@ Authoritative version definitions live in [`gradle/libs.versions.toml`](gradle/l
 
 ## 5. Architecture Overview
 
-Vedic uses a **26-module Clean MVVM + Unidirectional Data Flow (UDF)** architecture (`settings.gradle.kts`):
+Vedic uses a **27-module Clean MVVM + Unidirectional Data Flow (UDF)** architecture (`settings.gradle.kts`):
 
 ```mermaid
 flowchart TD
-    App[":app (Shell, DI, MainActivity, NavDisplay)"] --> Features[":feature:* (home, library, reader, search, notes, settings, ai, learning, widgets)"]
+    App[":app (Shell, DI, MainActivity, NavDisplay)"] --> Features[":feature:* (home, library, reader, search, notes, settings, ai, learning, research-browser, widgets)"]
     Features --> CoreUI[":core:ui & :core:designsystem & :core:navigation"]
     Features --> Data[":data:scripture, :data:notes, :data:learning"]
     Features --> CoreAI[":core:ai, :core:rag, :core:audio, :core:artwork"]
@@ -127,7 +127,8 @@ Full details: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/CODEBASE_MAP.md`](doc
 | **Notes, Bookmarks & Graph** | `feature/notes/src/main/kotlin/com/vedic/app/feature/notes/NotesHomeScreen.kt`, `NoteEditorScreen.kt`, `KnowledgeGraphCanvas.kt` |
 | **Search** | `feature/search/src/main/kotlin/com/vedic/app/feature/search/SearchScreen.kt`, `SearchViewModel.kt` |
 | **AI Chat & Providers** | `feature/ai/src/main/kotlin/com/vedic/app/feature/ai/AiScreen.kt`, `AiChatViewModel.kt`, `core/ai/.../VedicAiOrchestrator.kt` |
-| **Settings (Dashboard + 13 Screens)** | `feature/settings/src/main/kotlin/com/vedic/app/feature/settings/SettingsDashboardScreen.kt`, `SettingsCategory.kt`, `SettingsViewModel.kt` |
+| **Research Browser (Native Eddy)** | `feature/research-browser/src/main/java/com/vedic/app/feature/researchbrowser/integration/VedicResearchBrowserScreen.kt`, `VedicBrowserSettingsScreen.kt`, `EddyRuntimeHost.kt`, `EddyAppearanceAdapter.kt` |
+| **Settings (Dashboard + 14 Screens)** | `feature/settings/src/main/kotlin/com/vedic/app/feature/settings/SettingsDashboardScreen.kt`, `SettingsCategory.kt`, `SettingsViewModel.kt` |
 | **Theme Resolver & Palettes** | `core/designsystem/src/main/kotlin/com/vedic/app/core/designsystem/VedicTheme.kt`, `VedicPalettes.kt` |
 | **Render Capabilities & Fallbacks** | `core/designsystem/src/main/kotlin/com/vedic/app/core/designsystem/VedicRenderCapabilities.kt` |
 | **Classic & Modern Navigation Bars** | `core/ui/src/main/kotlin/com/vedic/app/core/ui/VedicNavigationChrome.kt` |
@@ -194,4 +195,5 @@ Master index: [`docs/INDEX.md`](docs/INDEX.md).
 | **Database & Scripture Corpus** | [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), [`SCRIPTURE_DATA_SCHEMA.md`](SCRIPTURE_DATA_SCHEMA.md), [`SCRIPTURE_CATALOG.md`](SCRIPTURE_CATALOG.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md) |
 | **Security & Privacy** | [`SECURITY.md`](SECURITY.md), [`THREAT_MODEL.md`](THREAT_MODEL.md), [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) |
 | **Build, Tests, Bugs, Debt** | [`docs/BUILD_AND_SETUP.md`](docs/BUILD_AND_SETUP.md), [`TEST_PLAN.md`](TEST_PLAN.md), [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md), [`docs/TECHNICAL_DEBT.md`](docs/TECHNICAL_DEBT.md), [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) |
+| **Research Browser (Eddy)** | [`docs/browser/BROWSER_ARCHITECTURE.md`](docs/browser/BROWSER_ARCHITECTURE.md), [`docs/browser/EDDY_INTEGRATION.md`](docs/browser/EDDY_INTEGRATION.md), [`docs/browser/BROWSER_SETTINGS.md`](docs/browser/BROWSER_SETTINGS.md), [`docs/browser/APPEARANCE_INTEGRATION.md`](docs/browser/APPEARANCE_INTEGRATION.md), [`docs/browser/UPSTREAM_TRACKING.md`](docs/browser/UPSTREAM_TRACKING.md) |
 | **Feature Deep Dives & ADRs** | [`docs/features/`](docs/features/), [`docs/adr/`](docs/adr/), [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md), [`docs/EXTERNAL_REFERENCES.md`](docs/EXTERNAL_REFERENCES.md) |
