@@ -20,6 +20,8 @@ data class PendingAiLaunchContext(
     val noteId: String? = null,
     val noteTitle: String? = null,
     val includeNotes: Boolean = false,
+    val conversationId: String? = null,
+    val openHistory: Boolean = false,
 )
 
 /**
@@ -63,12 +65,16 @@ class VedicNavigator @Inject constructor() {
 
     fun selectTab(tab: VedicTopLevelRoute) {
         if (currentTab == tab) {
-            val stack = checkNotNull(tabStacks[tab])
-            while (stack.size > 1) {
-                stack.removeAt(stack.lastIndex)
-            }
+            returnToTabRoot()
         } else {
             currentTab = tab
+        }
+    }
+
+    private fun returnToTabRoot() {
+        val stack = activeBackStack
+        while (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
         }
     }
 
@@ -93,6 +99,7 @@ class VedicNavigator @Inject constructor() {
     fun openAiWithContext(context: PendingAiLaunchContext) {
         pendingAiContext = context
         selectTab(VedicTopLevelRoute.Ai)
+        if (context.openHistory || context.conversationId != null) returnToTabRoot()
     }
 
     fun consumePendingAiContext(): PendingAiLaunchContext? {

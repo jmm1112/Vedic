@@ -22,7 +22,7 @@ flowchart TD
 - **WebView-Free Browser Settings:** `VedicBrowserSettingsScreen` uses `EddySettingsViewModel` implementing `EddySettingsController`, sharing the singleton `AppContainer` (`SettingsStore`, `EddyDatabase`, `ContentBlocker`, `SitePermissions`, `PasswordManager`) without ever constructing `WebViewFactory`, `TabManager`, or any `WebView`.
 
 ## 3. Navigation & Entry Points
-- **Top-Level Tab (`VedicTopLevelRoute.Browser`):** Optional Research Browser tab controlled by `Settings → Design & Navigation → Vedic Research Browser Tab`. When active, Vedic's bottom navigation bar is hidden so Eddy renders in unobstructed native full-screen mode with its original floating toolbar. Pressing Back when Eddy's internal back stack is empty returns cleanly to Vedic Home.
+- **Top-Level Tab (`VedicTopLevelRoute.Browser`):** Optional Research Browser tab controlled by `Settings → Design & Navigation → Vedic Research Browser Tab`. Browser defaults the Eddy toolbar to Top. Vedic's bottom navigation stays available in the main Browser tab and can hide on scroll. Fullscreen and selected browser overlays hide the host bar. The shell clamps each animated visibility sample before passing padding to Eddy's WebView and start page. Pressing Back when Eddy's internal back stack is empty returns cleanly to Vedic Home.
 - **Direct Link Route (`InAppBrowserRoute(url, title, openDownloads)`):** Opened from Notes, Vedic AI citations/links, Saved Passwords ("Open site"), and download notifications (`EddyRuntimeHost.ACTION_OPEN_BROWSER_DOWNLOADS`).
 - **Centralized Browser Settings (`SettingsBrowserRoute(initialPage)`):** Opened from `Vedic → Settings → Browser Settings`, Eddy's menu **Settings** action, and Eddy's Start Page **Customize** button (landing directly on `START_PAGE`).
 
@@ -35,3 +35,11 @@ flowchart TD
 | `EddySettingsController` / `EddySettingsViewModel` | `feature/research-browser/.../settings/EddySettingsController.kt` | WebView-free settings controller shared between `BrowserViewModel` and `VedicBrowserSettingsScreen` |
 | `VedicResearchBrowserScreen` | `feature/research-browser/.../integration/VedicResearchBrowserScreen.kt` | Activity-scoped host composable wiring `BrowserRoot`, file picker, camera capture, fullscreen video/PiP, permissions, print, and `FLAG_SECURE` |
 | `VedicBrowserSettingsScreen` | `feature/research-browser/.../integration/VedicBrowserSettingsScreen.kt` | Hosts Eddy's `SettingsScreen`, `PasswordsScreenContent`, and `SourceScreenContent` (App Logs) inside Vedic Settings |
+
+## 5. Vedic AI Page Chat
+
+Open Vedic AI from the browser toolbar or menu on a loaded page. The sheet shows the page identity, quick actions, a scrollable transcript, and a pinned follow-up composer. Regular pages summarize when opened if a provider is ready and any required cloud consent is already saved. Select a quick action or ask a question directly after granting consent. **Use scripture references** enables corpus retrieval for summaries and follow-up questions, and cited passages have Reader shortcuts.
+
+`VedicBrowserAiViewModel` captures the selected page, bounds and escapes webpage text before sending it as an untrusted source, and supplies up to three previous answered turns for follow-ups. Explicit preset requests and typed questions use the same transcript. The app retains the open regular page's chat while the sheet is closed. **Chat history** opens Vedic AI's Threads sheet, and **Continue in Vedic AI** opens the existing conversation by ID.
+
+The existing `AiRepository` stores each regular page thread under the **Browser** folder. Its page title, sent questions, completed replies and scripture citations live in the Vedic user database. Raw page extracts stay in memory. Incognito requires an explicit request, discards the transcript on dismissal, and skips chat history. Save to Notes is an explicit user action.

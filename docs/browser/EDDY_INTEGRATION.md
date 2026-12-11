@@ -33,6 +33,7 @@ The following standalone-app files were intentionally excluded because Vedic is 
 | --- | --- |
 | `ui/theme/Theme.kt` | Added `LocalVedicEddyThemeOverride` (live Vedic palette/mode/AMOLED/reduced-motion bridge) and `LocalEddySecureScreenCallback` |
 | `AppContainer.kt` | Routed download notification intents via `EddyRuntimeHost.hostLaunchIntent` |
+| `data/models/Models.kt` | Defaults the browser toolbar to Top. An existing saved Top or Bottom selection is retained. |
 | `browser/BrowserViewModel.kt` | Implemented `EddySettingsController`, wired `EddyRuntimeHost.ensureBrowserSessionStarted`, added `openHostSettings`, `openUrlFromHost`, `openDownloadsFromHost` |
 | `browser/BrowserScreen.kt` | Removed standalone `OnboardingScreen`, `DiscordInvite`, and `fetchChangelog()`; wired `LocalEddySecureScreenCallback` |
 | `browser/MenuSheet.kt` | Routed Settings tap to `vm.openHostSettings()` (`Vedic → Settings → Browser Settings`) |

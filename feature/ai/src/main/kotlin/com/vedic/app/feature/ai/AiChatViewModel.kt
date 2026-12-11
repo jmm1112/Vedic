@@ -218,6 +218,10 @@ class AiChatViewModel @Inject constructor(
     }
 
     fun applyPendingContext(context: PendingAiLaunchContext) {
+        context.conversationId?.let { conversationId ->
+            selectConversation(conversationId)
+            return
+        }
         val passageUrn = context.focusPassageUrn
         if (!passageUrn.isNullOrBlank()) {
             focusPassageUrn.value = passageUrn

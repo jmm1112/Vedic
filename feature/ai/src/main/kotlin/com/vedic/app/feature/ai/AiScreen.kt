@@ -211,13 +211,6 @@ fun AiRouteScreen(
             onConsumeInitialPassage()
         }
     }
-    LaunchedEffect(pendingContext) {
-        if (pendingContext != null) {
-            viewModel.applyPendingContext(pendingContext)
-            onConsumePendingContext()
-        }
-    }
-
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -227,6 +220,13 @@ fun AiRouteScreen(
     var editingMessageId by rememberSaveable(uiState.activeConversationId) { mutableStateOf<String?>(null) }
     var editingDraftText by rememberSaveable(uiState.activeConversationId) { mutableStateOf("") }
     var showHistorySheet by remember { mutableStateOf(false) }
+    LaunchedEffect(pendingContext) {
+        if (pendingContext != null) {
+            if (pendingContext.openHistory) showHistorySheet = true
+            viewModel.applyPendingContext(pendingContext)
+            onConsumePendingContext()
+        }
+    }
     var showModeSheet by remember { mutableStateOf(false) }
     var showProviderModelSheet by remember { mutableStateOf(false) }
     var showAttachmentSheet by remember { mutableStateOf(false) }

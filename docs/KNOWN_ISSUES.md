@@ -13,6 +13,7 @@
 | `ISS-003` | No verified PD/CC0 human Odia *Bhagavad Gita* translation | Medium | Multilingual / Odia | **OPEN** | `0%` PD human Odia Gita coverage. Currently mitigated by Odia script transliteration (`IndicTransliterator`) and optional labeled AI. |
 | `ISS-004` | On-device `.litertlm` inference unbenchmarked on physical hardware | Low | Vedic AI (Local) | **PENDING VERIFICATION** | `LiteRtLmLocalEngine` (`0.18.0`) compiles and passes unit/contract tests, but requires a physical device + downloaded `.litertlm` model for live GPU/CPU latency profiling. |
 | `ISS-005` | Native Eddy Research Browser live WebView, PiP, download service, and biometric password vault flows pending physical-device E2E run | Low | Research Browser (`:feature:research-browser`) | **PENDING VERIFICATION** | Module compiles and JVM/Robolectric unit tests pass; run interactive manual checklist in `docs/browser/BROWSER_TEST_REPORT.md` on Android 8–16 hardware. |
+| `ISS-006` | Vedic can close when the Browser navigation bar hides on a fast scroll | High | Browser / host navigation | **PADDING GUARD ADDED** | The host spring can overshoot and deliver negative overlap padding. The sampled fraction is now clamped. Use the Unreleased checklist in `docs/browser/BROWSER_TEST_REPORT.md` to confirm the reported sequence on affected hardware. |
 
 ---
 

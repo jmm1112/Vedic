@@ -5,6 +5,16 @@
 
 ---
 
+## Unreleased Browser Update (2026-12-11)
+
+- **Base commit:** `6e9ce64` (`v0.0.2`, versionCode `2`). The browser update is in the working tree.
+- **Crash diagnosis:** A connected API 37 Samsung Galaxy A55 recorded repeated main-thread `IllegalArgumentException: Padding must be non-negative` crashes in the existing Vedic build. `VedicAppShell` clamps the sampled spring value before calculating host overlap padding. The regression test exercises overshoot in both directions.
+- **Browser & AI changes:** `Settings.toolbarPosition` now defaults to Top. `VedicBrowserAiViewModel`, `VedicBrowserInlineAiSheet`, and `VedicAiOrchestrator` manage the page transcript and bounded follow-up context. Regular threads persist through `AiRepository` under **Browser** in Vedic AI. The navigation handoff opens the existing conversation or Threads. Incognito remains temporary. See [Browser Architecture](browser/BROWSER_ARCHITECTURE.md#5-vedic-ai-page-chat).
+- **Focused verification:** `.\gradlew.bat :app:testFdroidDebugUnitTest --tests com.vedic.app.VedicBrowserInlineAiTest` passed all three tests. They cover the overshoot bounds, the page chat layout and verified citation links, and persistence and follow-up context in regular chat with history disabled in incognito. `python tools/security_scan.py` passed across 535 files.
+- **F-Droid APK:** `.\gradlew.bat :app:assembleFdroidRelease` produced `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, version `0.0.2`, versionCode `2`, 125,141,035 bytes). SHA-256 is `0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB`. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` passed. Release lint reported 0 errors and 70 warnings.
+- **Final Gradle verification:** `.\gradlew.bat :app:assembleFdroidRelease :app:lintFdroidRelease :feature:research-browser:testDebugUnitTest :core:navigation:test :core:ai:testDebugUnitTest :feature:ai:testDebugUnitTest :app:testFdroidDebugUnitTest detekt --continue` passed. The five test suites by module reported 122 tests across 31 XML reports, with zero failures, errors, or skips (Browser 81, navigation 5, core AI 6, AI feature 3, F-Droid app 27). Detekt reported zero findings.
+- **Device follow-up:** The previous APK's crash was confirmed via `adb logcat -b crash -d`. The updated APK still needs the immediate-fling and live-provider walkthrough from [the test report](browser/BROWSER_TEST_REPORT.md#4-manual-physical-device--emulator-checks-still-required).
+
 ## 1. Current Development Objective
 
 Pulled upstream `444a3fc` (`feat(browser): integrate native Eddy Browser module and settings`), restored missing `v0.0.1` assets and Gradle packaging, and completed all **`v0.0.2`** enhancements plus full test/lint/Roborazzi/release verification for **`vedic-fdroid-release.apk`**:

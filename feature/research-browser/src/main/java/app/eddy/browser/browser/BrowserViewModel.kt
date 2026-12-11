@@ -138,7 +138,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     /** Host callback wired by Vedic to open `Vedic -> Settings -> Browser Settings`. */
     var onOpenHostSettingsCallback: ((SettingsPage?) -> Unit)? = null
 
-    /** Host callback wired by Vedic to open the inline Vedic AI Research & Summarize sheet. */
+    /** Host callback wired by Vedic to open page chat. */
     var onOpenVedicAiCallback: ((url: String, title: String, extractedText: String, isIncognito: Boolean) -> Unit)? = null
 
     /** Host callback wired by Vedic to clip the current webpage into Vedic Notes. */
@@ -153,9 +153,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     fun triggerVedicAiForCurrentPage() {
         val callback = onOpenVedicAiCallback ?: return
         val tab = tabs.selected ?: return
-        if (!UrlUtils.isWebUrl(tab.url)) return
+        val url = tab.url
+        if (!UrlUtils.isWebUrl(url)) return
+        val webView = tab.webView
         extractCurrentPageText(tab) { text ->
-            callback(tab.url, tab.displayTitle(tab.host.ifBlank { tab.url }), text, tab.incognito)
+            if (tabs.selected === tab && tab.url == url && tab.webView === webView &&
+                onOpenVedicAiCallback === callback
+            ) {
+                callback(url, tab.displayTitle(tab.host.ifBlank { url }), text, tab.incognito)
+            }
         }
     }
 

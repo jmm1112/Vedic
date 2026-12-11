@@ -69,6 +69,11 @@ All automated build and JVM/Robolectric unit test checks below were executed aft
 
 ## 4. Manual Physical-Device / Emulator Checks Still Required
 
+For the Unreleased update, open Browser and immediately fling the start page upward, then scroll back down. Repeat after opening a long webpage and with the toolbar at Top and Bottom. Verify the host navigation hides and returns while Vedic stays foregrounded. In page chat, run a summary and two follow-ups, check that the earlier turns remain visible, then reopen the conversation from **Chat history** after restarting. Also verify that an incognito question is absent from Threads.
+
+The automated update checks passed for toolbar preferences, padding overshoot, the page chat transcript and inference context, regular and incognito history handling, and history navigation. See [Handover](../HANDOVER.md#unreleased-browser-update-2026-12-11) for the exact Gradle command and APK verification.
+
+
 Because this build environment does not provide an Android Emulator or ADB runtime, the following interactive end-to-end checks **have not been executed on a live device yet** and should be run on Android 8.0–16 hardware:
 
 1. **Cold Launch & Lazy Initialization:** Launch Vedic into `Home` / `Library` / `Reader` and confirm zero WebView initialization lag or memory growth before opening Research Browser.

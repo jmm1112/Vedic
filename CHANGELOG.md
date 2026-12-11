@@ -4,6 +4,19 @@ All notable changes for official public releases of Vedic are documented in this
 
 ## [Unreleased]
 
+### Added
+
+- Vedic Browser page chat keeps the summary and follow-up replies in one scrollable transcript. Continue the same thread in Vedic AI or reopen it through **Chat history** under **Browser**.
+- The page chat composer stays below the transcript. **Use scripture references** links relevant verified passages to Reader.
+
+### Changed
+
+- The browser toolbar defaults to the top on fresh installations and when browser settings are reset. The toolbar position remains configurable in **Browser Settings → Browser interface**.
+
+### Fixed
+
+- Constrained the browser's bottom navigation clearance throughout scroll-to-hide animations to prevent invalid layout padding during fast scrolls.
+
 ## [0.0.2] — Vedic Browser Integration, Default Keyless Cloud AI & Inline Controls (2026-12-11)
 
 *Second public signed F-Droid release (`versionCode = 2`) promoting the native Eddy-powered Vedic Browser (with bottom tab enabled by default and toggleable inline scripture cross-checking), introducing zero-setup free keyless cloud AI gateways (**Pollinations AI** as default), and restoring the full 701-verse MIT Hindi Bhagavad Gita corpus and APK flavor packaging.*

@@ -28,3 +28,7 @@ Vedic AI provides a unified, provider-agnostic conversational & contextual knowl
 - API keys stored strictly in `datastore-tink` backed by Android Keystore AES-256-GCM; displayed masked (`sk-••••1234`).
 - OkHttp logging interceptor redacts `Authorization`, `x-api-key`, and query `key=` parameters.
 - Explicit typed handling for HTTP 401/403 (auth error), 429 (rate-limit backoff + retry-after), timeouts, network loss, and cancellation (Stop Generation).
+
+## 5. Browser Page Chat
+
+Page chat uses the configured Vedic AI provider and supplies recent answered turns as context for follow-ups. The **Use scripture references** switch enables local corpus lookup and verified Reader links. Regular page chats use the existing AI conversation store under **Browser** and can be reopened in Vedic AI Threads. See [the browser architecture](docs/browser/BROWSER_ARCHITECTURE.md#5-vedic-ai-page-chat) for session boundaries and privacy behavior.

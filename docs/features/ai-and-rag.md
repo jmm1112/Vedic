@@ -20,3 +20,9 @@
 
 ## Testing
 - Verified by `AiStreamsAndOrchestratorTest`, `CitationValidatorAndGuardTest`, `ScriptureRagRetrieverTest`, `NetworkPrivacyPolicyTest`, and `AiChatViewModelTest`.
+
+## Vedic Browser Page Chat
+
+The Browser toolbar's Vedic AI action opens a webpage summary and conversational follow-ups with the question field below the transcript. **Use scripture references** enables local passage lookup and verified Reader links. Regular page conversations are saved under **Browser** in Vedic AI Threads. The page chat menu opens history, and **Continue in Vedic AI** opens that exact thread. Incognito chats are temporary and run only on explicit requests.
+
+See [Browser Architecture](../browser/BROWSER_ARCHITECTURE.md#5-vedic-ai-page-chat) for privacy, lifecycle, and persistence details.

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -662,7 +663,7 @@ fun VedicAppShell(
             themeConfig.navigationBarStyle == NavigationBarStyle.MODERN -> 92.dp
             else -> 80.dp
         }
-        val bottomOverlapPadding = (baseBottomOverlapPadding.value * (1f - animatedHideFraction)).dp
+        val bottomOverlapPadding = bottomNavigationOverlapPadding(baseBottomOverlapPadding, animatedHideFraction)
         val startRailPadding = if (isWideWindow && showTopLevelChrome) 98.dp else 0.dp
         val onSelectId: (String) -> Unit = { id ->
             visibleTabSpecs.firstOrNull { it.id == id }?.let {
@@ -780,15 +781,15 @@ fun VedicAppShell(
                 .padding(bottom = bottomOverlapPadding + 72.dp),
         )
 
-        if (browserAiState.pageContext != null) {
+        if (browserAiState.isSheetVisible) {
             VedicBrowserInlineAiSheet(
                 state = browserAiState,
                 onDismiss = { browserAiViewModel.dismiss() },
                 onSelectPreset = { browserAiViewModel.runPreset(it) },
                 onAskQuestion = { browserAiViewModel.askCustomQuestion(it) },
                 onStop = { browserAiViewModel.stopStreaming() },
-                onClear = { browserAiViewModel.clearOutput() },
-                onGrantCloudConsent = { browserAiViewModel.grantCloudConsentAndRun() },
+                onNewChat = { browserAiViewModel.startNewChat() },
+                onGrantCloudConsent = { browserAiViewModel.grantCloudConsent() },
                 onSelectLanguage = { browserAiViewModel.setResponseLanguage(it) },
                 onToggleCrossCheckScriptures = { browserAiViewModel.setCrossCheckScripturesEnabled(it) },
                 onOpenAiSettings = {
@@ -804,13 +805,22 @@ fun VedicAppShell(
                 },
                 onContinueInVedicAi = {
                     browserAiViewModel.buildContinueInAiContext()?.let { launchContext ->
+                        browserAiViewModel.closeForHistory()
                         navigator.openAiWithContext(launchContext)
                     }
+                },
+                onOpenHistory = {
+                    browserAiViewModel.closeForHistory()
+                    navigator.openAiWithContext(PendingAiLaunchContext(openHistory = true))
                 },
             )
         }
     }
 }
+
+// The sampled spring value can overshoot even though its targets are in 0..1.
+internal fun bottomNavigationOverlapPadding(basePadding: Dp, hiddenFraction: Float): Dp =
+    basePadding * (1f - hiddenFraction).coerceIn(0f, 1f)
 
 private fun SettingsCategory.toRoute(): NavKey = when (this) {
     SettingsCategory.APPEARANCE -> SettingsAppearanceRoute

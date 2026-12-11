@@ -32,6 +32,7 @@ data class AiAskRequest(
     val conversationHistory: List<Pair<String, String>> = emptyList(),
     val attachments: List<AiAttachmentPayload> = emptyList(),
     val systemPromptOverride: String? = null,
+    val scriptureSearchQuery: String = query,
 )
 
 @Singleton
@@ -64,7 +65,7 @@ class VedicAiOrchestrator @Inject constructor(
 
         val inferencePrefs = settingsStore.aiInferencePreferences.first()
         val bundle: RagContextBundle = ragRetriever.retrieveContext(
-            query = request.query,
+            query = request.scriptureSearchQuery,
             focusPassageUrn = request.focusPassageUrn,
             includeUserNotes = request.includeUserNotes,
             maxPassages = inferencePrefs.ragTopK.coerceIn(2, 12),
@@ -131,7 +132,7 @@ class VedicAiOrchestrator @Inject constructor(
                     modelPath = localModel.filePath,
                     preferredBackend = localModel.preferredBackend,
                     systemPrompt = systemPrompt,
-                    userPrompt = userPrompt,
+                    userPrompt = withLocalConversationHistory(userPrompt, request.conversationHistory),
                     topK = inferencePrefs.topK,
                     topP = inferencePrefs.topP.toDouble(),
                     temperature = inferencePrefs.temperature.toDouble(),
@@ -341,6 +342,7 @@ class VedicAiOrchestrator @Inject constructor(
         systemPrompt: String,
         userPrompt: String,
         temperature: Double = 0.35,
+        conversationHistory: List<Pair<String, String>> = emptyList(),
     ): Flow<String> = flow {
         val localOnly = settingsStore.localOnlyAiMode.first()
         if (!provider.isLocal && localOnly) {
@@ -356,7 +358,7 @@ class VedicAiOrchestrator @Inject constructor(
                     modelPath = model.filePath,
                     preferredBackend = model.preferredBackend,
                     systemPrompt = systemPrompt,
-                    userPrompt = userPrompt,
+                    userPrompt = withLocalConversationHistory(userPrompt, conversationHistory),
                     temperature = temperature,
                 )
             }
@@ -372,12 +374,26 @@ class VedicAiOrchestrator @Inject constructor(
                     payload = AiPromptPayload(
                         systemPrompt = systemPrompt,
                         userPrompt = userPrompt,
+                        history = conversationHistory,
                         temperature = temperature,
                     ),
                 )
             }
         }
         stream.collect { emit(it) }
+    }
+
+    private fun withLocalConversationHistory(prompt: String, history: List<Pair<String, String>>): String {
+        if (history.isEmpty()) return prompt
+        return buildString {
+            appendLine("Previous conversation for context:")
+            history.takeLast(6).forEach { (role, text) ->
+                appendLine("$role: ${PromptInjectionGuard.sanitizeUntrustedText(text.take(2_000))}")
+            }
+            appendLine()
+            appendLine("Current request:")
+            append(prompt)
+        }
     }
 
     private suspend fun collectProviderText(

@@ -61,6 +61,8 @@ All routes are `@Serializable` `NavKey` objects/data classes:
 
 ---
 
+The Browser's bottom clearance uses the sampled spring value. Clamp the resulting visible fraction before turning it into Compose padding because a rapid swipe can make the spring overshoot.
+
 ## 5. Deep Links (`MainActivity.kt`)
 
 `MainActivity.handleDeepLinkIntent(intent)` reads widget/notification extras (`WidgetNavigationExtras`) and pushes `ReaderRoute(scriptureId, passageUrn)` onto the navigator on cold start.

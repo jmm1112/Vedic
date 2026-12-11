@@ -3,6 +3,7 @@ package com.vedic.app.feature.researchbrowser.integration
 import android.content.Context
 import androidx.room.Room
 import app.eddy.browser.data.database.EddyDatabase
+import app.eddy.browser.data.models.ToolbarPosition
 import app.eddy.browser.data.preferences.SettingsStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,6 +41,14 @@ class VedicBrowserDataMigratorTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun toolbarDefaultsToTopAndRespectsSavedBottomChoice() = runBlocking {
+        assertEquals(ToolbarPosition.TOP, settingsStore.settings.first().toolbarPosition)
+        settingsStore.update { it.copy(toolbarPosition = ToolbarPosition.BOTTOM) }
+        settingsStore.update { it.copy(darkenPages = true) }
+        assertEquals(ToolbarPosition.BOTTOM, settingsStore.settings.first().toolbarPosition)
     }
 
     @Test

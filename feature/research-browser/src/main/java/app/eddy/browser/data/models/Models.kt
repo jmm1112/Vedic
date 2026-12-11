@@ -68,7 +68,7 @@ data class Settings(
     val showNewTabButton: Boolean = true,
     val showBlockingBadge: Boolean = false,
     val menuHalfHeight: Boolean = false,
-    val toolbarPosition: ToolbarPosition = ToolbarPosition.BOTTOM,
+    val toolbarPosition: ToolbarPosition = ToolbarPosition.TOP,
     val homeDensity: HomeDensity = HomeDensity.COMFORTABLE,
     val motion: MotionPref = MotionPref.FULL,
     val shortcutStyle: ShortcutStyle = ShortcutStyle.MIXED,

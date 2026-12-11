@@ -76,6 +76,24 @@ class VedicNavigatorTest {
     }
 
     @Test
+    fun browserChatHistoryAndThreadHandoffsOpenTheAiRoot() {
+        val navigator = VedicNavigator()
+        listOf(
+            PendingAiLaunchContext(openHistory = true),
+            PendingAiLaunchContext(conversationId = "browser-chat"),
+        ).forEach { context ->
+            navigator.selectTab(VedicTopLevelRoute.Ai)
+            navigator.navigateTo(SettingsAiRoute)
+            navigator.selectTab(VedicTopLevelRoute.Browser)
+
+            navigator.openAiWithContext(context)
+
+            assertThat(navigator.currentDestination).isEqualTo(VedicTopLevelRoute.Ai)
+            assertThat(navigator.consumePendingAiContext()).isEqualTo(context)
+        }
+    }
+
+    @Test
     fun visibleTopLevelTabsExposeBrowserOnlyWhenEnabledAndMaintainStack() {
         val navigator = VedicNavigator()
         assertThat(navigator.visibleTopLevelTabs(includeBrowser = false)).hasSize(5)

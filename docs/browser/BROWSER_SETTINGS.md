@@ -11,10 +11,12 @@ All Research Browser settings live inside **`Vedic → Settings → Browser Sett
 | Section | Settings Included |
 | --- | --- |
 | **General** | Default search engine (`Search engines` subpage + custom engines), Search suggestions, New tab opens (Start page / Custom page), Open links in other apps, Download location, Download with another app |
-| **Browser interface** | Quick link to `Vedic → Settings → Appearance`, Start page customization (`Start page` subpage: title, clock, shortcuts, wallpaper, columns), Toolbar position (Bottom / Top), Show back button, Show new tab button, Show blocking badge, Menu half-height, Animations, Haptic feedback, Page text size (`50%–200%`), Darken websites (`darkenPages`) |
+| **Browser interface** | Quick link to `Vedic → Settings → Appearance`, Start page customization (`Start page` subpage: title, clock, shortcuts, wallpaper, columns), Toolbar position (Top by default / Bottom), Show back button, Show new tab button, Show blocking badge, Menu half-height, Animations, Haptic feedback, Page text size (`50%–200%`), Darken websites (`darkenPages`) |
 | **Privacy & security** | Protection level (Balanced / Strict / Custom), Privacy report, Ad blocking, Tracker protection, Filter lists (`Filter lists` subpage + custom HTTPS lists), Do Not Track & GPC, HTTPS-only mode, Always open incognito, Allow incognito screenshots, Offer to save passwords, Autofill passwords, Saved passwords (screen-lock gated + CSV import/export), Cookies, JavaScript, Site permissions (`Site permissions` subpage), Clear browsing data (selective + time range), Clear when I leave |
 | **Tabs** | Restore tabs on launch, Switch to tabs opened by links, Tab switcher layout (Grid / List / Compact), After closing a tab show (Adjacent / Most recently used) |
 | **Advanced** | User agent (Mobile / Desktop / Custom), Export/Import browser settings JSON, Web debugging, App logs viewer, Reset all browser settings |
+
+A stored toolbar position is respected on upgrade. For an existing installation, select **Top** in **Browser interface → Toolbar position** to move the toolbar. **Reset all browser settings** also restores the Top default.
 
 ## 3. Intentionally Removed Duplicate / Standalone Items
 - **Removed (Centralized in Vedic Appearance / App Icon):** Theme mode, Pure black dark mode (AMOLED), Dynamic colour, Eddy 6-colour swatch picker, Browser App Icon picker.
