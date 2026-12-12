@@ -9,6 +9,39 @@ from pathlib import Path
 from pipeline.build_sqlite import build_sqlite_database
 
 
+def test_shipped_gita_asset_includes_hindi_translations_and_search() -> None:
+    repo_root = Path(__file__).resolve().parents[3]
+    asset = repo_root / "app" / "src" / "main" / "assets" / "vedic_corpus.db"
+    conn = sqlite3.connect(f"{asset.as_uri()}?mode=ro", uri=True)
+    try:
+        gita_verses = conn.execute("SELECT COUNT(*) FROM verses WHERE scripture_id = 'bhagavad-gita'").fetchone()
+        assert gita_verses == (701,)
+
+        untranslated = conn.execute(
+            """
+            SELECT v.passage_urn
+            FROM verses v
+            LEFT JOIN translations t ON t.passage_urn = v.passage_urn
+                AND t.language_code = 'hi' AND t.translator_id = 'deepak-rakshit-mit-hi'
+            WHERE v.scripture_id = 'bhagavad-gita'
+            GROUP BY v.passage_urn
+            HAVING COUNT(t.id) != 1
+            """
+        ).fetchall()
+        assert len(untranslated) == 0, f"Incorrect Hindi translation coverage on {len(untranslated)} verses"
+
+        hindi_hit = conn.execute(
+            """
+            SELECT 1 FROM verses v JOIN verses_fts f ON v.rowid = f.rowid
+            WHERE verses_fts MATCH ? AND v.passage_urn = 'vedic:bg:2.47'
+            """,
+            ("अधिकार",),
+        ).fetchone()
+        assert hindi_hit == (1,)
+    finally:
+        conn.close()
+
+
 def test_build_sqlite_from_normalized_gita_and_room_schema(tmp_path: Path) -> None:
     repo_root = Path(__file__).resolve().parents[3]
     meta_path = repo_root / "datasets" / "normalised" / "bhagavad-gita" / "bhagavad_gita_meta.json"

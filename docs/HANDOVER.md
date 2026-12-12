@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-12 — Bundled Bhagavad Gita Corpus CI Fix
+
+- Commit `41b5072` replaced the packaged SQLite database with a snapshot that lacked all 701 licensed Hindi Bhagavad Gita translations. The F-Droid Room integration test failed while checking the translators for verse 2.47. [GitHub Actions run #23](https://github.com/jmm1112/Vedic/actions/runs/48980779036/job/150653001257#step:5:1)
+- Restored the Hindi rows, source, license, and indexed translation text from the verified `e7ad386` asset. Rebuilt the full-text index on the pulled database, which preserves its seven IAST corrections. `test_shipped_gita_asset_includes_hindi_translations_and_search` checks the packaged database in the Python gate.
+- The first local Android run passed all four corpus tests and exposed a timeout in the bottom-toolbar and bookmark dialog test. The test now opens a home tab explicitly for its rendering assertions.
+- **Verification:** `.\gradlew.bat detekt testFdroidDebugUnitTest testPlaystoreDebugUnitTest :core:model:test :core:localisation:test :app:verifyRoborazziPlaystoreDebug --no-daemon --continue` passed, including 33 app tests in each flavor. `python -m pytest tools/data-pipeline/tests -q` passed all 11 tests in a Python 3.13 environment. `python tools/security_scan.py` passed across 544 files.
+- `.\gradlew.bat :app:assembleFdroidRelease` built the signed `0.0.3` APK (version code `3`) at `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk`. The APK is 125,093,415 bytes with SHA-256 `b0f56f8b662f3672feb0022968567c571f48c763f80118820365476cb362aef4`. The packaged database matches the repaired source asset. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` passed.
+
 ## 2026-12-12 — Vedic Browser Rendering/Slow-Network Fixes & Eddy `0.6.45-beta` Update (`v0.0.3` Dev Build)
 
 - **Root Causes Fixed:**
@@ -26,7 +34,7 @@
     - `app/build/outputs/apk/fdroid/debug/vedic-fdroid-debug.apk`: `154M`, SHA-256 `818f1a383ccdff797497f60fbcc6dcb7cc1d6d747c24a5d295c13d1bfcc563fa`
     - `app/build/outputs/apk/playstore/debug/vedic-playstore-debug.apk`: `154M`, SHA-256 `e551c3347a3790332d474efb7736e9e08506eac712ffbd091c41a4b225d22214`
   - `python3 tools/security_scan.py`: Scanned `531` files cleanly across all Vedic/browser sources (flagged only untouched pre-existing `app/google-services.json` placeholder).
-  - **Pre-existing snapshot note:** `CorpusAssetIntegrationTest` in `:app` fails against the pre-existing `app/src/main/assets/vedic_corpus.db` binary asset in this environment (untouched by browser changes).
+  - **Corpus snapshot note:** GitHub Actions reproduced the separate corpus failure on `41b5072`. See the corpus fix above.
 - **Pending Next Actions:** No Android emulator or ADB device is available in this execution environment; run the manual physical-device visual & slow-network checklist in `docs/browser/BROWSER_TEST_REPORT.md` (Light, Dark, AMOLED Dark, slow network, fast fling, PiP, downloads, multi-copy bookmark removal, and `alwaysIncognito` tab close) and run signed `:app:assembleFdroidRelease` on a machine with sufficient RAM before tagging `v0.0.3`.
 
 ## Unreleased In-App Updates

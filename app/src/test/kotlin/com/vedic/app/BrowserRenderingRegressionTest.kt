@@ -262,8 +262,12 @@ class BrowserRenderingRegressionTest {
             }
         }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) { capturedVm?.tabs?.selected != null }
-        val vm = requireNotNull(capturedVm)
+        val vm = composeRule.runOnIdle {
+            requireNotNull(capturedVm).also {
+                // Exercise the toolbar and dialog with a home tab independent of session restoration.
+                it.tabs.newTab(url = "", incognito = false)
+            }
+        }
         val store = EddyRuntimeHost.container(requireNotNull(capturedActivity)).settingsStore
 
         try {
