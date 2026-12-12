@@ -668,10 +668,32 @@ private val GitHubBrandIcon: ImageVector by lazy {
 
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
+        version = "0.0.3",
+        dateLabel = "December 12, 2026 · v0.0.3 Development Build",
+        preRelease = true,
+        badgeLabel = "Latest",
+        sections = listOf(
+            VedicChangelogSection(
+                title = "Vedic Browser Rendering Fixes & Eddy 0.6.45-beta",
+                items = listOf(
+                    "Eliminated pure-white (#FFFFFF) bleed bands above and below browser content and fixed temporary blank white screens with missing toolbars during slow loads across Light, Dark, and AMOLED Dark modes.",
+                    "Introduced explicit per-tab loading lifecycle stages, clipped WebView surfaces, elevated toolbar z-ordering, main-thread non-blocking content-blocker startup, and Activity WebView resume recovery without forcibly darkening websites.",
+                    "Merged upstream Eddy Browser 0.6.45-beta (Apache-2.0): faster startup filter loading, multi-copy bookmark removal chooser, hardened private-session & redirected downloads, same-mode tab closing, and preserved Top toolbar + scroll-padding crash guard.",
+                ),
+            ),
+            VedicChangelogSection(
+                title = "In-App F-Droid Updater",
+                items = listOf(
+                    "F-Droid release builds can download, verify, cancel, retry, and hand off official Vedic APK updates directly from Settings → About Vedic → App Update.",
+                ),
+            ),
+        ),
+    ),
+    VedicChangelogRelease(
         version = "0.0.2",
         dateLabel = "December 11, 2026 · v0.0.2 Release",
         preRelease = false,
-        badgeLabel = "Latest",
+        badgeLabel = null,
         sections = listOf(
             VedicChangelogSection(
                 title = "Vedic Browser (Powered by Eddy) & Inline AI",

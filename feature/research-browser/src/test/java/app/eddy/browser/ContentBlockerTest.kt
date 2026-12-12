@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ContentBlockerTest {
+
     @Test fun parsesHostsPlainAndAdblockLines() {
         assertEquals("ads.example.com", ContentBlocker.parseLine("0.0.0.0 ads.example.com"))
         assertEquals("ads.example.com", ContentBlocker.parseLine("127.0.0.1\tAds.Example.com # comment"))
@@ -24,6 +25,11 @@ class ContentBlockerTest {
         assertNull(ContentBlocker.parseLine("example.com##.ad"))
         assertNull(ContentBlocker.parseLine("0.0.0.0 0.0.0.0"))
         assertNull(ContentBlocker.parseLine("localhost"))
+        assertNull(ContentBlocker.parseLine("10.0.0.1"))
+        for (bad in listOf("-ads.com", "ads-.com", "ads..com", ".ads.com", "ads.com.", "a_d.com")) {
+            assertNull(bad, ContentBlocker.parseLine("||$bad^"))
+        }
+        assertEquals("a-d.1x.com", ContentBlocker.parseLine("||a-d.1x.com^"))
     }
 
     @Test fun firstPartyRequestsAreNeverThirdParty() {

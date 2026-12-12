@@ -61,6 +61,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
@@ -85,18 +86,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.eddy.browser.bookmarks.BookmarksScreen
 import app.eddy.browser.data.models.Settings
@@ -157,7 +161,8 @@ fun BrowserRoot(vm: BrowserViewModel) {
 
     EddyTheme(settings, incognito) {
         val scheme = MaterialTheme.colorScheme
-        LaunchedEffect(scheme.background) { vm.setPageBackground(scheme.background.toArgb()) }
+        val backgroundArgb = scheme.background.toArgb()
+        SideEffect { vm.setPageBackground(backgroundArgb) }
         var backProgress by remember { mutableFloatStateOf(0f) }
 
         PredictiveBackHandler(enabled = vm.canHandleBack) { events ->
@@ -310,44 +315,90 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
 
     val hostBottomPadding = LocalEddyHostBottomPadding.current
     val hostNavBarDocked = LocalEddyHostNavBarDocked.current
-    Box(Modifier.fillMaxSize().onSizeChanged { pageWidth = it.width }) {
+    val surfaceBackground = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().background(surfaceBackground).onSizeChanged { pageWidth = it.width }) {
         // While typing into a page the keyboard, not the toolbar, gets the space. The editor manages its own insets.
-        Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
-            if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
+        Column(Modifier.fillMaxSize().background(surfaceBackground).then(if (vm.editing) Modifier else Modifier.imePadding())) {
+            if (atTop) {
+                Chrome(
+                    vm = vm,
+                    tab = tab,
+                    settings = settings,
+                    atTop = true,
+                    hidden = imeVisible && !vm.editing,
+                    swipe = tabSwipe,
+                    modifier = Modifier.zIndex(1f).testTag("browser_top_chrome"),
+                )
+            }
             Box(
-                Modifier.weight(1f).fillMaxWidth().then(
-                    if (atTop && !imeVisible) Modifier.eddyHostBottomInsets(hostBottomPadding, hostNavBarDocked) else Modifier,
-                ),
+                Modifier.weight(1f).fillMaxWidth()
+                    // Paint theme background before host insets so the strip behind Vedic's floating pill
+                    // always matches Light / Dark / AMOLED Dark, then clip strictly inside page bounds.
+                    .background(surfaceBackground)
+                    .then(
+                        if (atTop && !imeVisible) Modifier.eddyHostBottomInsets(hostBottomPadding, hostNavBarDocked) else Modifier,
+                    )
+                    .clipToBounds()
+                    .testTag("browser_page_container"),
             ) {
                 // Sits in the page area so the screenshot lines up with the page it replaces.
                 if (swipeDir != 0) vm.adjacentTab(-swipeDir)?.let {
                     TabPeek(vm, it, if (atTop) Modifier else Modifier.statusBarsPadding()) { swipe.value - swipeDir * pageWidth }
                 }
-                if (tab != null) Box(Modifier.fillMaxSize().graphicsLayer { translationX = swipe.value }.background(MaterialTheme.colorScheme.background)) {
-                    if (!tab.isHome) WebContent(tab, visible = browsing, modifier = if (atTop) Modifier else Modifier.statusBarsPadding())
-                    // A link from the start page keeps the start page up until the page draws, like Chrome, so no blank
-                    // frame shows between them. Same slot as before the load, so the start page does not re-animate.
-                    if (tab.isHome || (!tab.painted && tab.leftHome)) {
-                        HomeScreen(vm, settings, tab.incognito, contentPaddingFor(atTop))
-                    } else if (!tab.painted) {
-                        // Covers the new WebView's empty white until the page draws; the toolbar shows the progress.
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                if (tab != null) {
+                    val pageLayerModifier = if (swipe.value != 0f) {
+                        Modifier.graphicsLayer {
+                            translationX = swipe.value
+                            clip = true
+                        }
+                    } else {
+                        Modifier
                     }
-                    PullIndicator(tab)
-                    tab.error?.let { err ->
-                        ErrorPage(
-                            err, onRetry = vm::retry, onBack = vm::cancelSslError.takeIf { err.kind == ErrorKind.SSL } ?: vm::goBack,
-                            onProceedUnsafe = vm::proceedDespiteSslError,
-                            onContinueInsecure = vm::continueWithoutHttps,
-                            modifier = if (atTop) Modifier else Modifier.statusBarsPadding(),
-                        )
+                    Box(
+                        Modifier.fillMaxSize()
+                            .then(pageLayerModifier)
+                            .background(surfaceBackground)
+                            .clipToBounds(),
+                    ) {
+                        if (!tab.isHome) WebContent(tab, visible = browsing, modifier = if (atTop) Modifier else Modifier.statusBarsPadding())
+                        // A link from the start page keeps the start page up until the page draws, like Chrome, so no blank
+                        // frame shows between them. Same slot as before the load, so the start page does not re-animate.
+                        if (tab.isHome || (!tab.painted && tab.leftHome)) {
+                            HomeScreen(vm, settings, tab.incognito, contentPaddingFor(atTop))
+                        } else if (!tab.painted) {
+                            // Covers the unpainted WebView surface with the active theme background until visual commit.
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .background(surfaceBackground)
+                                    .testTag("browser_loading_surface"),
+                            )
+                        }
+                        PullIndicator(tab)
+                        tab.error?.let { err ->
+                            ErrorPage(
+                                err, onRetry = vm::retry, onBack = vm::cancelSslError.takeIf { err.kind == ErrorKind.SSL } ?: vm::goBack,
+                                onProceedUnsafe = vm::proceedDespiteSslError,
+                                onContinueInsecure = vm::continueWithoutHttps,
+                                modifier = if (atTop) Modifier else Modifier.statusBarsPadding(),
+                            )
+                        }
                     }
                 }
                 FindLayer(vm, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
                 AutofillLayer(vm, tab, imeVisible, Modifier.align(Alignment.BottomCenter))
                 SaveLoginLayer(vm, tab, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
             }
-            if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
+            if (!atTop) {
+                Chrome(
+                    vm = vm,
+                    tab = tab,
+                    settings = settings,
+                    atTop = false,
+                    hidden = imeVisible && !vm.editing,
+                    swipe = tabSwipe,
+                    modifier = Modifier.zIndex(1f).testTag("browser_bottom_chrome"),
+                )
+            }
         }
 
         AnimatedVisibility(vm.editing, enter = fadeIn(effectSpring()), exit = fadeOut(effectSpring())) {
@@ -395,7 +446,15 @@ private fun contentPaddingFor(atTop: Boolean): PaddingValues =
 
 /** Address pill plus toolbar. While scrolling down only a slim pill remains, so the page gets the room. */
 @Composable
-private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier) {
+private fun Chrome(
+    vm: BrowserViewModel,
+    tab: BrowserTab?,
+    settings: Settings,
+    atTop: Boolean,
+    hidden: Boolean,
+    swipe: Modifier,
+    modifier: Modifier = Modifier,
+) {
     val home = tab?.isHome != false
     val expanded = vm.chromeVisible || home
     // Full screen leaves only the page; scrolling up brings the whole toolbar back.
@@ -403,7 +462,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
     val hostBottomPadding = LocalEddyHostBottomPadding.current
     val hostNavBarDocked = LocalEddyHostNavBarDocked.current
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
             .then(if (atTop) Modifier.statusBarsPadding() else Modifier.eddyHostBottomInsets(hostBottomPadding, hostNavBarDocked))
             .padding(horizontal = 10.dp, vertical = Dimens.chromeGap),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Dimens.chromeGap),
@@ -433,7 +492,7 @@ private fun Modifier.eddyHostBottomInsets(
 ): Modifier = if (hostNavBarDocked) {
     this
 } else {
-    this.navigationBarsPadding().padding(bottom = hostBottomPadding)
+    this.navigationBarsPadding().padding(bottom = hostBottomPadding.coerceAtLeast(0.dp))
 }
 
 @Composable
@@ -449,12 +508,13 @@ private fun WebContent(tab: BrowserTab, visible: Boolean, modifier: Modifier = M
             factory = {
                 (web.parent as? ViewGroup)?.removeView(web)
                 web.attachTo(activity)
+                web.clipToOutline = true
                 // AndroidView defaults to WRAP_CONTENT, which puts WebView in wrap-content mode where 100vh/dvh resolve to 0.
                 web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 web
             },
             update = { it.visibility = if (visible) View.VISIBLE else View.INVISIBLE },
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().clipToBounds(),
         )
     }
 }

@@ -820,8 +820,11 @@ fun VedicAppShell(
 }
 
 // The sampled spring value can overshoot even though its targets are in 0..1.
-internal fun bottomNavigationOverlapPadding(basePadding: Dp, hiddenFraction: Float): Dp =
-    basePadding * (1f - hiddenFraction).coerceIn(0f, 1f)
+internal fun bottomNavigationOverlapPadding(basePadding: Dp, hiddenFraction: Float): Dp {
+    val safeBase = basePadding.coerceAtLeast(0.dp)
+    val safeHidden = if (hiddenFraction.isFinite()) hiddenFraction.coerceIn(0f, 1f) else 0f
+    return (safeBase * (1f - safeHidden)).coerceAtLeast(0.dp)
+}
 
 private fun SettingsCategory.toRoute(): NavKey = when (this) {
     SettingsCategory.APPEARANCE -> SettingsAppearanceRoute

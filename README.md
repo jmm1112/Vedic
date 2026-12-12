@@ -149,6 +149,10 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
+### `v0.0.3` (Development Build `3` — Unreleased)
+- **Vedic Browser Rendering & Slow-Network Stability:** Eliminated unintended pure-white (`#FFFFFF`) top/bottom bands and temporary full-screen white-out screens during slow-network loads across Light, Dark, and AMOLED Dark modes via explicit `BrowserLoadingStage` state transitions, theme-matched unpainted WebView surfaces, clipped chrome/inset layers, `ON_RESUME` WebView pairing, and hardened `bottomNavigationOverlapPadding`.
+- **Eddy Browser `0.6.45-beta` (`b369678`) & In-App Updater:** Ported multi-copy bookmark removal, asset-first regex-free `ContentBlocker` (non-blocking on UI thread), private-session download isolation, and same-mode/`alwaysIncognito` tab-close improvements while preserving Vedic Appearance and Top toolbar default, alongside F-Droid in-app release download & signature verification.
+
 ### `v0.0.2` — Vedic Browser Page Chat, Default Keyless Cloud AI & Inline Controls (`2026-12-11`)
 
 > This marks Vedic's **2nd signed F-Droid FOSS public release** (`vedic-fdroid-release.apk`, `versionCode = 2`).
@@ -360,7 +364,7 @@ Vedic maintains clear separation between application source code, third-party op
 | **[Google Noto Fonts](https://fonts.google.com/noto)** | Bundled `Noto Sans / Serif Devanagari` & `Noto Sans / Serif Oriya` variable fonts | `SIL OFL 1.1` |
 | **[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · [Smithsonian](https://www.si.edu/openaccess) · [Wikimedia Commons](https://commons.wikimedia.org)** | Open-access museum miniatures & Odisha temple architectural heritage | `CC0 1.0` · `CC BY-SA 4.0` |
 | **[AndroidX](https://developer.android.com/jetpack) · [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) · [Haze](https://github.com/chrisbanes/haze)** | Compose UI, Material 3 Expressive, Aether Prism liquid glass & Himalayan Mist frosted glass | `Apache-2.0` |
-| **[Eddy Browser](https://github.com/arcbaseproject/Eddy)** | Native source-code Research Browser (`:feature:research-browser`) with Material 3 Expressive UI, Android System WebView, privacy shields, downloads, and reader mode | `Apache-2.0` |
+| **[Eddy Browser](https://github.com/arcbaseproject/Eddy)** | Native source-code Research Browser (`:feature:research-browser`, synced to `0.6.45-beta`) with Material 3 Expressive UI, Android System WebView, privacy shields, downloads, and reader mode | `Apache-2.0` |
 
 See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
 

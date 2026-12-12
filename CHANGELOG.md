@@ -2,11 +2,17 @@
 
 All notable changes for official public releases of Vedic are documented in this file.
 
-## [Unreleased]
+## [0.0.3] — Vedic Browser Rendering & Slow-Network Fixes, Eddy 0.6.45-beta & In-App Updater (2026-12-12, Development Build)
 
 ### Added
+- **F-Droid In-App Updater:** F-Droid release builds download Vedic updates from **App Update**, with animated progress, cancellation, retry, and APK verification before opening Android's install confirmation.
+- **Eddy Browser `0.6.45-beta` Upstream Update (`b369678`):** Integrated multi-copy bookmark removal chooser (with 8 localized `choose_bookmark_to_remove` strings), faster asset-first `ContentBlocker` loading with regex-free domain validation and no duplicate startup reload, private-session download epoch/mutex race fixes, redirected download validator tracking, `saveDataUri` failure handling, and same-mode / `alwaysIncognito` tab-close fixes—while preserving centralized Vedic Appearance, top toolbar default, and API 26–28 compatibility.
 
-- F-Droid release builds download Vedic updates from **App Update**, with animated progress, cancellation, and retry. Vedic verifies the APK before opening Android’s install confirmation from the same screen.
+### Fixed
+- **Vedic Browser White Bands & Full-Screen White Flash (Light, Dark & AMOLED Dark):**
+  - Eliminated unintended pure-white (`#FFFFFF`) bands above the browser toolbar and behind Vedic's floating bottom navigation bar by painting theme surfaces before host insets, clipping the WebView container (`clipToBounds` + `clipToOutline`), elevating browser `Chrome` via `zIndex(1f)`, and scoping horizontal tab-swipe `graphicsLayer(clip = true)` to active drags only.
+  - Eliminated temporary blank white browser screens with missing toolbar/homepage on slow networks by introducing an explicit `BrowserLoadingStage` state machine (`navigationId` / `pendingUrl`), matching unpainted/reused/errored WebView surfaces to the live Vedic theme background until validated visual commit (restoring normal web canvas on commit without forcibly darkening websites), ignoring premature `about:blank` / `chrome-error://` / stale-WebView callbacks, pairing `ON_RESUME` `webView.onResume()`, and preventing main-thread stalls in `ContentBlocker.awaitFirstLoad()`.
+  - Hardened `bottomNavigationOverlapPadding` against `NaN`, `±Infinity`, and negative inputs alongside the existing spring overshoot fix.
 
 ## [0.0.2] — Vedic Browser Page Chat, Default Keyless Cloud AI & Inline Controls (2026-12-11)
 

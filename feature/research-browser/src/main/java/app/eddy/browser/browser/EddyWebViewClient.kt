@@ -63,9 +63,8 @@ class EddyWebViewClient(
                     tab.httpsUpgradedFrom?.let { UrlUtils.host(it) == UrlUtils.host(url) } == true
                 ) {
                     view.stopLoading()
-                    tab.error = PageError(ErrorKind.INSECURE, url, "")
-                    tab.url = url
-                    tab.isLoading = false
+                    (view as? EddyWebView)?.let(factory::applyUnpaintedBackground)
+                    tab.markError(PageError(ErrorKind.INSECURE, url, ""), url)
                     tab.security = Security.INSECURE
                     return true
                 }
@@ -149,14 +148,16 @@ class EddyWebViewClient(
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-        if (url.startsWith(ERROR_SCHEME) || (tab.popup && blockAdNavigation(view, url))) return
+        if (tab.webView !== view) return
+        if (url.startsWith(ERROR_SCHEME) || isIgnoredBlankDocument(url) || (tab.popup && blockAdNavigation(view, url))) return
         tab.pageHost = UrlUtils.host(url)
         val newPage = tab.url != url
         tab.url = url
-        tab.isLoading = true
-        tab.progress = 5
+        tab.progress = tab.progress.coerceAtLeast(5)
         tab.error?.sslHandler?.cancel()
         tab.error = null
+        tab.markPageStarted(url)
+        (view as? EddyWebView)?.let(factory::applyUnpaintedBackground)
         if (newPage) { tab.blockedRaw = 0; tab.blockedCount = 0 }
         tab.security = securityFor(url)
         tab.favicon = host.favicons.peek(UrlUtils.displayHost(url))
@@ -164,33 +165,48 @@ class EddyWebViewClient(
     }
 
     override fun onPageCommitVisible(view: WebView, url: String) {
-        tab.painted = true
+        if (tab.webView !== view) return
+        if (url.startsWith(ERROR_SCHEME) || isIgnoredBlankDocument(url)) return
+        if (tab.error != null || tab.isHome) return
+        val expectedNavId = tab.markAwaitingVisualCommit()
+        if (tab.markContentVisible(expectedNavId)) {
+            (view as? EddyWebView)?.let(factory::applyCommittedPageBackground)
+        }
     }
 
     override fun onPageFinished(view: WebView, url: String) {
-        tab.painted = true // fallback for loads that never report a visible commit
-        if (url.startsWith(ERROR_SCHEME)) return
+        if (tab.webView !== view) return
+        if (url.startsWith(ERROR_SCHEME) || isIgnoredBlankDocument(url)) return
         tab.isLoading = false
         tab.progress = 100
         tab.publishBlocked()
         host.blocker.saveStats()
         syncNav(view)
-        // The panel lives in the page, so a navigation wipes it; put it back where the user left it on.
-        if (tab.devToolsActive) DevTools.show(view.context, view)
-        // Reader mode rewrites the document, so a navigation wipes it too.
-        if (tab.readerActive) ReaderMode.show(view.context, view) { ok -> if (!ok) tab.readerActive = false }
-        if (tab.error == null) host.onPageFinished(tab)
+        if (tab.error == null && !tab.isHome) {
+            if (!tab.painted) {
+                val expectedNavId = tab.markAwaitingVisualCommit()
+                if (tab.markContentVisible(expectedNavId)) {
+                    (view as? EddyWebView)?.let(factory::applyCommittedPageBackground)
+                }
+            }
+            // The panel lives in the page, so a navigation wipes it; put it back where the user left it on.
+            if (tab.devToolsActive) DevTools.show(view.context, view)
+            // Reader mode rewrites the document, so a navigation wipes it too.
+            if (tab.readerActive) ReaderMode.show(view.context, view) { ok -> if (!ok) tab.readerActive = false }
+            host.onPageFinished(tab)
+        }
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-        if (url.startsWith(ERROR_SCHEME)) return
+        if (tab.webView !== view) return
+        if (url.startsWith(ERROR_SCHEME) || isIgnoredBlankDocument(url)) return
         tab.url = url
         if (tab.error == null) tab.security = securityFor(url)
         syncNav(view)
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (!request.isForMainFrame) return
+        if (tab.webView !== view || !request.isForMainFrame) return
         val url = request.url.toString()
         // Compare hosts, not whole URLs: WebView normalises the URL it reports (a trailing slash, for one).
         val upgradedFrom = tab.httpsUpgradedFrom?.takeIf { UrlUtils.isHttps(url) && UrlUtils.host(it) == UrlUtils.host(url) }
@@ -203,21 +219,23 @@ class EddyWebViewClient(
             error.errorCode == ERROR_FAILED_SSL_HANDSHAKE -> ErrorKind.SSL
             else -> ErrorKind.UNAVAILABLE
         }
-        tab.error?.sslHandler?.cancel()
-        tab.error = PageError(
-            kind, if (kind == ErrorKind.INSECURE) upgradedFrom!! else url,
-            error.description?.toString().orEmpty(),
+        (view as? EddyWebView)?.let(factory::applyUnpaintedBackground)
+        tab.markError(
+            PageError(
+                kind,
+                if (kind == ErrorKind.INSECURE) upgradedFrom!! else url,
+                error.description?.toString().orEmpty(),
+            ),
+            failedUrl = url,
         )
-        tab.url = url
-        tab.isLoading = false
         tab.security = if (kind == ErrorKind.SSL) Security.ERROR else securityFor(url)
     }
 
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+        if (tab.webView !== view) { handler.cancel(); return }
         val url = error.url ?: view.url.orEmpty()
         // Sub-resource certificate problems must never be waved through.
         if (url != tab.url && url != view.url) { handler.cancel(); return }
-        tab.error?.sslHandler?.cancel()
         val reason = when (error.primaryError) {
             SslError.SSL_UNTRUSTED -> str(R.string.the_certificate_is_untrusted)
             SslError.SSL_EXPIRED -> str(R.string.the_certificate_has_expired)
@@ -226,13 +244,13 @@ class EddyWebViewClient(
             SslError.SSL_DATE_INVALID -> str(R.string.the_certificate_date_is_invalid)
             else -> str(R.string.the_certificate_is_invalid)
         }
-        tab.error = PageError(ErrorKind.SSL, url, reason, handler)
-        tab.url = url
-        tab.isLoading = false
+        (view as? EddyWebView)?.let(factory::applyUnpaintedBackground)
+        tab.markError(PageError(ErrorKind.SSL, url, reason, handler), failedUrl = url)
         tab.security = Security.ERROR
     }
 
     override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+        if (tab.webView !== view) { handler.cancel(); return }
         this.host.requestHttpAuth(tab, handler, host, realm)
     }
 
@@ -250,8 +268,15 @@ class EddyWebViewClient(
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        if (tab.webView !== view) return true
         host.onRenderGone(tab)
         return true
+    }
+
+    private fun isIgnoredBlankDocument(url: String): Boolean {
+        if (!url.equals("about:blank", ignoreCase = true)) return false
+        val target = tab.pendingUrl.ifEmpty { tab.url }
+        return target.isNotEmpty() && !target.equals("about:blank", ignoreCase = true)
     }
 
     override fun onFormResubmission(view: WebView, dontResend: Message, resend: Message) = dontResend.sendToTarget()

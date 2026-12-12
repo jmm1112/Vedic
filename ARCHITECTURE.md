@@ -12,7 +12,7 @@ Vedic follows **Modular Clean MVVM with Unidirectional Data Flow (UDF)** and str
 ```
 app
  ├── feature:home, feature:library, feature:reader, feature:search
- ├── feature:notes, feature:learning, feature:ai, feature:settings
+ ├── feature:notes, feature:learning, feature:ai, feature:settings, feature:research-browser, feature:widgets
  ├── core:designsystem, core:ui, core:navigation, core:audio, core:artwork
  └── data:scripture, data:notes, data:ai
        ├── core:database (VedicCorpusDatabase + VedicUserDatabase)
@@ -30,7 +30,7 @@ All Gradle modules use `build-logic` convention plugins (`vedic.android.applicat
 
 | Layer | Technology | Target Version | Notes |
 | --- | --- | --- | --- |
-| Build | AGP / Gradle / Kotlin / KSP | `9.5.3` / `9.x` / `2.4.21` / `2.3.12` | Built-in Kotlin in AGP 9; KSP only |
+| Build | AGP / Gradle / Kotlin / KSP | `9.1.1` / `9.3.1` / `2.4.21` / `2.3.12` | Built-in Kotlin in AGP 9; KSP only |
 | UI | Jetpack Compose / Material 3 | `1.13.0` / `1.5.0` (stable) | `MaterialExpressiveTheme`, `MotionScheme`, 5-tab `NavigationBar` + custom floating capsule |
 | Adaptive | `material3-adaptive-navigation-suite` + `adaptive` | `1.5.0` / `1.3.0` | Phone, tablet rail (`>= 600dp`), secondary-screen bar hiding |
 | Glass | `io.github.kyant0:backdrop` / `dev.chrisbanes.haze` | `2.0.1` / `2.1.0` | Liquid Glass refraction + Frosted Glass blur with API fallbacks |
@@ -61,4 +61,8 @@ All three share independent `AppearanceMode` (`SYSTEM`, `LIGHT`, `DARK`), orthog
 
 ## 6. Navigation 3 & Categorized Settings Architecture
 
-Each feature defines a `@Serializable NavKey` route in `core:navigation` (or its feature API) and registers its `EntryProviderInstaller` + `BackStackMatcher` via Hilt `@IntoSet`. `VedicNavigator` owns a saveable `SnapshotStateList<NavKey>` (with duplicate-push guards and per-tab back stacks for Home, Library, Search, Notes, AI) so switching themes, design engines, or rotating screens preserves drafts. `VedicAppShell` automatically hides top-level bottom navigation/rails on secondary destinations (including `SettingsRoute`, its 13 dedicated category routes, and `OssLicensesRoute`).
+Each feature defines a `@Serializable NavKey` route in `core:navigation` (or its feature API) and registers its `EntryProviderInstaller` + `BackStackMatcher` via Hilt `@IntoSet`. `VedicNavigator` owns a saveable `SnapshotStateList<NavKey>` (with duplicate-push guards and per-tab back stacks for Home, Library, Study, Notes, AI, and Browser) so switching themes, design engines, or rotating screens preserves drafts. `VedicAppShell` automatically hides top-level bottom navigation/rails on secondary destinations (including `SettingsRoute`, its 14 dedicated category routes, and `OssLicensesRoute`) and clamps animated bottom-navigation overlap padding (`bottomNavigationOverlapPadding`) against overshoot, `NaN`, `±Infinity`, and negative values.
+
+## 7. Native Research Browser Architecture (`:feature:research-browser` · Eddy `0.6.45-beta`)
+
+`:feature:research-browser` integrates open-source Eddy Browser (`Apache-2.0`, synced to upstream `0.6.45-beta` `b369678`) with an isolated Room database (`EddyDatabase` v6), isolated `SettingsStore`, centralized Vedic appearance sync (`ProvideVedicEddyAppearance` / `EddyAppearanceAdapter`, keeping `darkenPages` independent of AMOLED Dark), and an explicit `BrowserLoadingStage` state machine (`IDLE_HOME`, `STARTING`, `LOADING_BEFORE_FIRST_PAINT`, `AWAITING_VISUAL_COMMIT`, `CONTENT_VISIBLE`, `ERROR`, `RENDERER_RECOVERY`). Unpainted WebViews use the active Vedic theme surface (`WebViewFactory.applyUnpaintedBackground`), switching to `Color.WHITE` only after validated visual commit (`applyCommittedPageBackground`). `BrowserScreen` paints theme backgrounds prior to `.eddyHostBottomInsets(...)`, clips WebView/swipe layers, enforces `zIndex(1f)` chrome ordering, and pairs `ON_RESUME` with `webView.onResume()`. See [`docs/browser/BROWSER_ARCHITECTURE.md`](docs/browser/BROWSER_ARCHITECTURE.md) and [`docs/adr/ADR-006-browser-rendering-and-eddy-upstream.md`](docs/adr/ADR-006-browser-rendering-and-eddy-upstream.md).

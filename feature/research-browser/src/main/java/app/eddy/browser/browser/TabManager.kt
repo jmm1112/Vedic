@@ -118,8 +118,7 @@ class TabManager(
 
     private fun createView(tab: BrowserTab, state: Bundle?, loadUrl: Boolean = true): EddyWebView {
         val view = factory().create(tab)
-        tab.painted = false
-        tab.leftHome = false
+        tab.beginNavigation(tab.url, fromHome = false)
         val restored = state != null && view.restoreState(state) != null
         tab.canGoBack = view.canGoBack()
         tab.canGoForward = view.canGoForward()
@@ -136,9 +135,9 @@ class TabManager(
         tab.error = null
         tab.url = url
         tab.title = ""
-        tab.isLoading = true
         val view = tab.webView ?: createView(tab, null, loadUrl = false).also { tab.webView = it }
-        tab.leftHome = fromHome
+        tab.beginNavigation(url, fromHome = fromHome)
+        factory().applyUnpaintedBackground(view)
         factory().load(tab, view, url)
         requestPersist()
     }
@@ -146,17 +145,7 @@ class TabManager(
     /** Returns a tab to the start page, releasing its WebView. */
     fun showHome(tab: BrowserTab) {
         destroyView(tab)
-        tab.error?.sslHandler?.cancel()
-        tab.error = null
-        tab.url = ""
-        tab.title = ""
-        tab.favicon = null
-        tab.isLoading = false
-        tab.progress = 0
-        tab.canGoBack = false
-        tab.canGoForward = false
-        tab.blockedRaw = 0
-        tab.blockedCount = 0
+        tab.resetToHome()
         tab.hasPersistedState = false
         tab.savedState = null
         requestPersist()
@@ -167,9 +156,13 @@ class TabManager(
         val tab = BrowserTab(incognito = parent.incognito, initialUrl = "about:blank").also { it.openerId = parent.id; it.popup = true; it.group = parent.group }
         tabs.add(tabs.indexOf(parent) + 1, tab)
         val view = factory().create(tab)
-        tab.painted = false
+        val navId = tab.beginNavigation("about:blank", fromHome = false)
         // A popup a script fills with document.write reports no load at all; show it once nothing has started loading.
-        view.postDelayed({ if (tab.progress == 0) tab.painted = true }, 500)
+        view.postDelayed({
+            if (tab.webView === view && tab.progress == 0 && tab.error == null && !tab.isHome) {
+                if (tab.markContentVisible(navId)) factory().applyCommittedPageBackground(view)
+            }
+        }, 500)
         tab.webView = view
         transport.webView = view
         resultMsg.sendToTarget()
@@ -185,8 +178,7 @@ class TabManager(
     /** The renderer died: drop the WebView and show a recoverable error instead of a blank page. */
     fun discardView(tab: BrowserTab) {
         destroyView(tab)
-        tab.isLoading = false
-        tab.error = PageError(ErrorKind.UNAVAILABLE, tab.url, str(R.string.the_page_stopped_responding))
+        tab.markRendererRecovery(PageError(ErrorKind.UNAVAILABLE, tab.url, str(R.string.the_page_stopped_responding)))
     }
 
     /** Moves [tab] into [target]'s place; tabs in between shift by one. */
@@ -222,8 +214,12 @@ class TabManager(
             sweepIncognitoProfiles()
             onPrivateSessionEnd()
         }
-        // There is always at least one normal tab; when the last one goes, a fresh new-tab page takes its place.
-        if (tabs.none { !it.incognito }) newTab(select = wasSelected || selected == null || selected?.incognito != true)
+        // When the last tab goes, replace it with a fresh tab in the default browsing mode.
+        if (settings().alwaysIncognito) {
+            if (selected == null) newTab(incognito = true)
+        } else if (tabs.none { !it.incognito }) {
+            newTab(select = wasSelected || selected == null || selected?.incognito != true)
+        }
         requestPersist()
     }
 
@@ -258,13 +254,14 @@ class TabManager(
 
     private fun selectAfterClose(index: Int, closedTab: BrowserTab) {
         val sameMode = tabs.filter { it.incognito == closedTab.incognito }
-        val next = tabs.firstOrNull { it.id == closedTab.openerId }
+        val keepPrivate = closedTab.incognito && settings().alwaysIncognito
+        val next = tabs.firstOrNull { it.id == closedTab.openerId && (!keepPrivate || it.incognito) }
             ?: when (settings().closeTabBehavior) {
                 CloseTabBehavior.RECENT -> sameMode.maxByOrNull { it.lastActive }
-                CloseTabBehavior.ADJACENT -> tabs.getOrNull(index.coerceAtMost(tabs.lastIndex))?.takeIf { it.incognito == closedTab.incognito }
+                CloseTabBehavior.ADJACENT -> tabs.subList(index, tabs.size).firstOrNull { it.incognito == closedTab.incognito }
                     ?: sameMode.lastOrNull()
             }
-            ?: tabs.maxByOrNull { it.lastActive }
+            ?: tabs.takeUnless { keepPrivate }?.maxByOrNull { it.lastActive }
         if (next != null) select(next) else selectedId = null
     }
 

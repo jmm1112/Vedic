@@ -1,3 +1,36 @@
+# Vedic `v0.0.3` (Development Build `3`) — Vedic Browser Rendering & Slow-Network Fixes, Eddy `0.6.45-beta` & In-App Updater
+
+> **Development Build Notice:** `v0.0.3` (`versionCode = 3`) is the current unreleased development build. The latest published release baseline remains **`v0.0.2` (`Build 2`)** below.
+
+### Highlights
+Updated Vedic Browser with the latest compatible Eddy Browser (`0.6.45-beta` `b369678`) improvements and enhanced loading stability across different network conditions, while preserving Vedic's centralized appearance, navigation, and settings integration.
+
+### New
+- **Eddy Browser `0.6.45-beta` Upstream Improvements (`b369678`):**
+  - Multi-copy bookmark removal chooser (`BookmarkManager.ToggleResult`, `BookmarkDao.forUrl`, localized `choose_bookmark_to_remove` across all 8 locales).
+  - Private-session download isolation (`privateSessionEpoch`, `privateDownloads` mutex, `sessionOpen` guard, `Transfer` redirect tracking, and malformed `data:` URI error reporting).
+  - Same-mode adjacent tab selection on close and `alwaysIncognito` last-tab close handling.
+- **In-App F-Droid Release Updater:** Background `VedicUpdateDownloadWorker`, `VedicUpdateDownloader`, and signing-certificate-verified `VedicUpdateInstaller` (`REQUEST_INSTALL_PACKAGES` excluded from `playstore` release manifest).
+
+### Improved
+- **Browser Loading-State Management & Homepage Transitions:** Replaced the single boolean `painted` flag with explicit `BrowserLoadingStage` transitions (`IDLE_HOME`, `STARTING`, `LOADING_BEFORE_FIRST_PAINT`, `AWAITING_VISUAL_COMMIT`, `CONTENT_VISIBLE`, `ERROR`, `RENDERER_RECOVERY`), monotonic `navigationId`/`pendingUrl` tracking, and pre-paint Stop restoration to Home.
+- **Slow-Network Responsiveness & Performance:** Adopted upstream asset-first regex-free `ContentBlocker` (`isDomain()`) with a Vedic non-blocking main-thread `awaitFirstLoad()` guard, eliminated duplicate startup filter reloading (`.drop(1)`), and scoped horizontal swipe `graphicsLayer(clip = true)` strictly to active drags.
+- **WebView Rendering Stability, Appearance Sync & Navigation Compatibility:** Synced unpainted WebView surfaces live across Light, Dark, and AMOLED Dark without recreating WebViews or forcibly darkening webpages, paired `ON_RESUME` with `webView.onResume()`, and hardened `VedicAppShell.bottomNavigationOverlapPadding` against `NaN`, `±Infinity`, negative padding, and spring overshoot.
+
+### Fixed
+- **Unintended White Areas Above & Below Browser Content:** Eliminated `#FFFFFF` surface bleed above the browser toolbar and behind Vedic's floating pill navigation bar by painting root/inset containers with the active theme surface prior to `.eddyHostBottomInsets(...)`, enforcing `.zIndex(1f)` chrome ordering, and clipping WebView/swipe layers (`.clipToBounds()` + `clipToOutline = true`).
+- **Temporary Completely Blank White Browser Screens:** Ignored premature `about:blank`, `chrome-error://`, premature `100%` progress during `STARTING`, and stale-WebView callbacks (`tab.webView !== view`), and reset reused WebViews on every new `TabManager.load()`.
+- **Cross-Theme Rendering Inconsistencies & Upstream Bugs:** Resolved Light, Dark, and AMOLED Dark pre-paint flashes, multi-copy bookmark deletion edge cases, private-session download leakage, and tab-close mode switching.
+
+### Development Build Verification (`2026-12-12`)
+- **Automated Regression & Static Gates:** **`197` tests across `69` suites (`0` failures, `0` errors, `0` skipped)** spanning all 26 test-containing modules (`:feature:research-browser` `90`, `:app` browser/settings `9` incl. all `5` tests in `BrowserRenderingRegressionTest`, `:feature:settings` `4`, `:core:navigation` `5`, `:core:model` `6`, `:core:localisation` `5`, plus all `20` unrelated `:core:*`/`:data:*`/`:feature:*` modules `78`), `detekt` (`0` issues), and `:feature:research-browser:assembleRelease` (`BUILD SUCCESSFUL`).
+- **Verified Debug APKs (`versionCode = 3`, `versionName = "0.0.3"`):**
+  - `app/build/outputs/apk/fdroid/debug/vedic-fdroid-debug.apk` (`154M`, SHA-256 `818f1a383ccdff797497f60fbcc6dcb7cc1d6d747c24a5d295c13d1bfcc563fa`)
+  - `app/build/outputs/apk/playstore/debug/vedic-playstore-debug.apk` (`154M`, SHA-256 `e551c3347a3790332d474efb7736e9e08506eac712ffbd091c41a4b225d22214`)
+- **Hardware Status:** Physical-device/emulator E2E visual and slow-network walkthrough remains pending on target Android hardware.
+
+---
+
 # Vedic `v0.0.2` — Vedic Browser, Zero-Setup Keyless AI & Inline Scripture Control (`Build 2`)
 
 > **Ancient Wisdom. Modern Understanding.**  

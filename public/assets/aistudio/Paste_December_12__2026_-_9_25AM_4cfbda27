@@ -1,0 +1,1206 @@
+VEDIC — BROWSER LOADING & RENDERING BUG FIXES, EDDY UPSTREAM UPDATE AND APPEARANCE PRESERVATION
+
+1. Role and Objective
+
+Act as a principal Android software engineer specializing in Kotlin, Jetpack Compose, Android System WebView, Material 3 Expressive, asynchronous rendering, network performance, application lifecycle management, and open-source software integration.
+
+You are working on my existing Vedic Android application, which already integrates Eddy Browser as its native browser.
+
+Your objectives are to:
+
+- Fix the unintended white areas appearing above and below the browser content during webpage loading.
+- Fix the temporary completely white browser screen that appears particularly during slow internet connections.
+- Improve browser loading-state management and rendering stability.
+- Update Vedic Browser according to the latest upstream Eddy Browser source code.
+- Preserve Vedic's existing centralized appearance system.
+- Preserve all previous bug fixes and Vedic-specific browser modifications.
+- Ensure that the browser works reliably under different network conditions, appearance modes, and navigation configurations.
+
+Official Eddy Browser repository:
+
+https://github.com/arcbaseproject/Eddy
+
+This is an existing application enhancement and bug-fixing task. Do not rebuild the browser from scratch or unnecessarily redesign its interface.
+
+---
+
+2. Mandatory Project Onboarding
+
+Before modifying any source code, read the existing project documentation, including:
+
+- "AGENTS.md"
+- "README.md"
+- "docs/PROJECT_STATUS.md"
+- "docs/HANDOVER.md"
+- "docs/ARCHITECTURE.md"
+- "docs/CODEBASE_MAP.md"
+- "docs/DESIGN_SYSTEM.md"
+- "docs/NAVIGATION_ARCHITECTURE.md"
+- "docs/KNOWN_ISSUES.md"
+- "docs/DECISION_LOG.md"
+- Existing Eddy integration documentation.
+- Existing browser architecture documentation.
+- Existing browser test reports.
+- "CHANGELOG.md"
+- "RELEASE_NOTES.md"
+
+Inspect the actual source code to verify that the documentation accurately represents the current implementation.
+
+Check:
+
+- Current Git branch.
+- Working-tree status.
+- Uncommitted modifications.
+- Previously integrated Eddy commit.
+- Existing upstream tracking configuration.
+- Vedic-specific browser modifications.
+- Previous browser bug fixes.
+- Browser navigation architecture.
+- WebView lifecycle management.
+- Browser loading-state management.
+- Window insets and edge-to-edge implementation.
+- Theme propagation.
+- Browser settings integration.
+
+Preserve all existing working functionality and unrelated development work.
+
+Establish a build and testing baseline before implementing changes.
+
+---
+
+3. Preserve the Previously Implemented Browser Crash Fix
+
+The previous Codex development session provided the following report:
+
+«The toolbar defaults to Top. Existing toolbar preferences carry forward. You can change yours in Browser Settings → Browser interface → Toolbar position.
+
+The phone’s crash log confirmed that fast scrolling could produce negative navigation padding. The fix clamps the animated padding, and the regression test passed.»
+
+Treat this as an existing bug fix that must remain intact.
+
+Verify that:
+
+- The browser toolbar defaults to Top for new installations.
+- Existing users retain their saved toolbar position.
+- Top and Bottom toolbar positions remain functional.
+- Animated navigation padding never becomes negative.
+- Animated padding values remain finite and valid.
+- Fast scrolling does not crash the application.
+- Rapid scrolling direction changes remain stable.
+- Existing regression tests continue to pass.
+- The latest Eddy upstream update does not overwrite or invalidate this fix.
+
+Inspect the actual implementation and existing regression tests before proceeding.
+
+---
+
+PART A — BROWSER LOADING AND RENDERING BUG FIXES
+
+4. Correct Understanding of the Newly Reported Bug
+
+I have attached screenshots demonstrating the newly discovered browser rendering problems.
+
+After fixing the previous browser scrolling crash, I noticed another issue when opening the browser, searching for something, or loading a webpage.
+
+During loading, particularly when the internet connection is slow:
+
+- A pure white area sometimes appears above the browser content.
+- A pure white area sometimes appears below the browser content.
+- The area behind Vedic's bottom navigation bar sometimes becomes white.
+- The browser toolbar may temporarily disappear or render later than the browser homepage.
+- Sometimes the entire browser content area becomes temporarily white while Vedic's bottom navigation bar remains visible.
+- Once loading progresses, the browser may return to its normal appearance.
+
+Critical Clarification
+
+This issue is not specific to Dark Mode or AMOLED Dark.
+
+I have also observed the same issue while using Light Mode.
+
+The problem is particularly noticeable during slow internet connections and webpage loading.
+
+Therefore, investigate this primarily as a browser loading-state, rendering, layout, lifecycle, or asynchronous initialization issue that affects all appearance modes.
+
+Do not treat it merely as an incorrect dark theme background color.
+
+The screenshots demonstrate the visible symptoms, but the actual technical root cause must be established through source-code inspection and runtime debugging.
+
+---
+
+5. Reproduce the Issue Before Implementing a Fix
+
+Reproduce the reported behavior under controlled network conditions.
+
+Test using:
+
+- Fast Wi-Fi.
+- Normal mobile data.
+- Slow mobile data.
+- High-latency connections.
+- Low-bandwidth connections.
+- Unstable network connections.
+- Intermittent connectivity.
+- Temporary network disconnection.
+- Slow DNS resolution.
+- Slow server responses.
+- Websites with delayed initial rendering.
+- Websites with large resources.
+
+Use Android Emulator network throttling, Android Studio debugging tools, controlled test servers, or another suitable network simulation mechanism.
+
+Do not rely exclusively on testing with a fast internet connection, because that may conceal the reported issue.
+
+Reproduction Scenarios
+
+Test the following:
+
+1. Launch Vedic and immediately open Browser.
+2. Open Browser for the first time after a cold application start.
+3. Search from the browser homepage.
+4. Search from the browser toolbar.
+5. Enter a URL directly.
+6. Open a new browser tab.
+7. Restore an existing tab.
+8. Reload a webpage.
+9. Navigate backward and forward.
+10. Open a research link from another Vedic section.
+11. Switch between Browser and other Vedic destinations.
+12. Open Browser while the internet connection is slow.
+13. Disconnect and reconnect the internet during page loading.
+14. Background and resume Vedic while a webpage is loading.
+15. Open and dismiss the keyboard during browser navigation.
+
+Repeat these scenarios under Light, Dark, AMOLED Dark, and Follow System appearance modes.
+
+Capture relevant Logcat output, rendering-state information, navigation-state transitions, and layout behavior.
+
+---
+
+6. Perform a Comprehensive Root-Cause Analysis
+
+Investigate the complete browser rendering pipeline rather than applying a superficial background-color fix.
+
+A. WebView Initialization and Rendering
+
+Inspect:
+
+- WebView creation.
+- WebView attachment and detachment.
+- WebView initial background.
+- Initial blank document rendering.
+- WebView visibility.
+- WebView alpha transitions.
+- WebView layout constraints.
+- WebView renderer initialization.
+- WebView renderer process failures.
+- WebView state restoration.
+- WebView lifecycle management.
+- WebView hardware acceleration.
+- AndroidView interoperability with Jetpack Compose.
+- WebView reuse between browser tabs.
+- Timing between navigation requests and visible page rendering.
+
+Determine whether the white screen originates from the WebView itself or from an exposed parent container.
+
+B. Browser Loading-State Management
+
+Inspect:
+
+- Initial browser state.
+- Homepage visibility.
+- Navigation request state.
+- Loading state.
+- Loading progress.
+- Page commit state.
+- First visible content.
+- Page completion state.
+- Navigation cancellation.
+- Redirect handling.
+- Network error handling.
+- Tab restoration state.
+
+Review relevant WebView callbacks, including:
+
+- "onPageStarted()"
+- "onPageCommitVisible()"
+- "onPageFinished()"
+- "onProgressChanged()"
+- "onReceivedError()"
+- "onReceivedHttpError()"
+- "onRenderProcessGone()"
+
+Use these callbacks appropriately according to their documented behavior and the existing browser architecture.
+
+Do not assume that "onPageFinished()" alone guarantees that the requested webpage is visually ready.
+
+Where appropriate, investigate Android WebView visual-state callbacks and page-commit behavior to coordinate rendering transitions.
+
+C. Asynchronous Initialization and Race Conditions
+
+Investigate potential timing conflicts involving:
+
+- Browser ViewModel initialization.
+- Browser tab initialization.
+- WebView creation.
+- Homepage rendering.
+- Toolbar initialization.
+- Navigation bar initialization.
+- Theme preference loading.
+- Coroutine execution.
+- Flow and StateFlow collection.
+- Compose state updates.
+- Navigation transitions.
+- AnimatedVisibility.
+- Crossfade.
+- AnimatedContent.
+- Delayed state restoration.
+- Stale callbacks from previous navigation requests.
+
+Determine whether the issue becomes visible under slow network conditions because an intermediate rendering state remains active for longer than expected.
+
+Prevent outdated callbacks from incorrectly changing the active tab's rendering state.
+
+D. Compose Layout and Window Insets
+
+Inspect:
+
+- Parent and child Scaffold implementations.
+- Scaffold container colors.
+- Root Surface backgrounds.
+- Browser root container.
+- Content padding.
+- WindowInsets consumption.
+- Status bar insets.
+- Navigation bar insets.
+- Edge-to-edge rendering.
+- IME padding.
+- Animated toolbar padding.
+- Animated bottom navigation padding.
+- Nested layout constraints.
+- Incorrect clipping.
+- Incorrect z-index ordering.
+- Transparent containers exposing underlying surfaces.
+- Temporary zero-height or incorrectly measured browser content.
+
+Pay particular attention to the interaction between Eddy's browser layout and Vedic's application navigation architecture.
+
+E. Theme and Surface Initialization
+
+Although the issue affects all appearance modes, verify that:
+
+- Vedic's effective theme is available before the first visible browser frame.
+- Browser-controlled surfaces receive the correct theme.
+- Window backgrounds do not expose unintended default colors.
+- Parent and child surfaces remain consistent during loading.
+- Loading transitions do not expose uninitialized containers.
+- Appearance changes do not cause WebView recreation or temporary rendering failures.
+
+Theme correction may be part of the solution, but it must not replace investigation of the underlying loading and rendering behavior.
+
+---
+
+7. Implement a Reliable Browser Loading-State Architecture
+
+Review the existing Eddy Browser loading architecture before making changes.
+
+Preserve the upstream implementation wherever it already handles loading correctly.
+
+If necessary, introduce or improve a clear browser rendering-state model.
+
+Possible conceptual states include:
+
+- Initializing.
+- Homepage Ready.
+- Navigation Requested.
+- Loading.
+- Awaiting Visible Content.
+- Content Visible.
+- Navigation Completed.
+- Network Error.
+- Renderer Recovery.
+
+These states are illustrative. Adapt the implementation to Eddy's actual architecture instead of unnecessarily replacing its state-management system.
+
+Required Behavior
+
+When the user initiates a search or enters a URL:
+
+1. Process the navigation request correctly.
+2. Preserve the browser's stable layout.
+3. Maintain the browser toolbar according to its configured visibility behavior.
+4. Maintain Vedic's navigation bar.
+5. Display the existing browser loading indicator.
+6. Keep application-controlled backgrounds correctly rendered.
+7. Transition to webpage content when it becomes visually ready.
+8. Display an appropriate error state if navigation fails.
+
+Do not temporarily remove the entire browser layout simply because a webpage has not finished loading.
+
+Do not leave an empty root container while waiting for a network response.
+
+Slow Network Behavior
+
+When a webpage takes several seconds to load:
+
+- The browser must remain responsive.
+- The toolbar must remain accessible.
+- Vedic's navigation bar must remain functional.
+- Loading progress must remain meaningful.
+- Users must be able to stop loading.
+- Users must be able to navigate back.
+- Users must be able to switch tabs.
+- Users must be able to initiate another navigation request.
+- No unintended white strips or blank application surfaces should appear.
+
+Preserve Eddy's original loading indicators and browser interaction patterns.
+
+Do not introduce an unnecessary full-screen loading animation or redesign the browser.
+
+Navigation Cancellation and Redirects
+
+Ensure correct handling of:
+
+- Cancelled navigation requests.
+- Multiple consecutive searches.
+- Redirect chains.
+- Reloads.
+- Back and forward navigation.
+- Switching tabs during loading.
+- Closing a loading tab.
+- Network reconnection.
+- Outdated loading callbacks.
+
+Maintain independent loading state for each browser tab where appropriate.
+
+---
+
+8. Eliminate Unintended White Areas Above and Below Browser Content
+
+Fix the actual causes of the white areas demonstrated in the screenshots.
+
+The browser's layout must remain visually stable before, during, and after webpage loading.
+
+Ensure that:
+
+- The browser toolbar area remains correctly rendered.
+- Top system inset regions remain correctly rendered.
+- Bottom system inset regions remain correctly rendered.
+- The area behind Vedic's bottom navigation bar remains consistent.
+- The browser content occupies its intended layout space.
+- Toolbar animations do not expose unintended empty surfaces.
+- Navigation bar animations do not create temporary blank regions.
+- Browser homepage transitions remain stable.
+- Keyboard transitions do not introduce white gaps.
+
+Apply the correct effective appearance to all application-controlled surfaces.
+
+Appearance-Specific Behavior
+
+Light Mode:
+
+Preserve the intended light appearance without unexpected empty regions, missing components, or blank loading screens.
+
+Dark Mode:
+
+Use the appropriate dark theme surfaces throughout browser loading.
+
+AMOLED Dark:
+
+Use true-black backgrounds where appropriate while maintaining readable controls and surface differentiation.
+
+Follow System:
+
+Respect the effective Android system appearance throughout the browser lifecycle.
+
+The issue must be fixed in every appearance mode, not just Dark or AMOLED Dark.
+
+---
+
+9. Fix the Temporary Completely White Browser Screen
+
+Investigate the temporary completely white browser content area shown in the attached screenshots.
+
+Determine whether it is caused by:
+
+- Premature removal of the browser homepage.
+- WebView not yet having visible content.
+- Delayed renderer initialization.
+- Incorrect loading-state transitions.
+- Incorrect browser visibility.
+- Incorrect Compose layout constraints.
+- Delayed WebView attachment.
+- Stale navigation callbacks.
+- Incorrect animation sequencing.
+- Browser tab restoration.
+- Network delays.
+- Renderer process failures.
+- Another verified root cause.
+
+Implement a reliable transition between the homepage, loading state, and actual webpage content.
+
+Avoid exposing an unintended blank browser surface while waiting for a network response.
+
+Where appropriate, retain a stable, theme-aware loading surface until the new webpage is ready to render.
+
+Do not indefinitely display stale webpage content or misrepresent the currently loaded website.
+
+If a navigation request fails, use Eddy's existing error interface or an appropriately integrated recovery state.
+
+Provide retry and navigation controls where applicable.
+
+Important Distinction
+
+A website may legitimately display a white background, including during its own loading process.
+
+The objective is to eliminate unintended application-controlled blank surfaces and rendering failures, not to prevent websites from using white backgrounds.
+
+Distinguish between:
+
+- Application-controlled background surfaces.
+- Browser-controlled loading surfaces.
+- WebView initial rendering.
+- Actual website content.
+- Website-controlled loading screens.
+
+Do not forcibly darken websites or inject CSS into every webpage to conceal this bug.
+
+---
+
+10. Prohibited Superficial Fixes
+
+Do not resolve the issue by:
+
+- Globally hardcoding black backgrounds.
+- Globally hardcoding white backgrounds.
+- Adding artificial overlays over broken layouts.
+- Introducing arbitrary fixed delays.
+- Blocking the main UI thread.
+- Hiding the browser toolbar during loading.
+- Hiding Vedic's navigation bar during loading.
+- Disabling existing animations.
+- Disabling hardware acceleration without a verified technical reason.
+- Recreating WebViews on every navigation request.
+- Reloading websites unnecessarily.
+- Suppressing runtime exceptions.
+- Forcibly darkening website content.
+- Removing functional browser components.
+- Treating a slow network as an exceptional condition that the browser does not need to support.
+
+Fix the actual underlying rendering and loading-state problem.
+
+---
+
+PART B — LATEST EDDY BROWSER UPSTREAM UPDATE
+
+11. Fetch and Analyze the Latest Eddy Browser Source
+
+Official repository:
+
+https://github.com/arcbaseproject/Eddy
+
+The upstream Eddy Browser project has received new updates.
+
+Update Vedic's integrated browser according to the latest compatible upstream source code.
+
+Required Analysis
+
+Identify:
+
+- Previously integrated Eddy commit hash.
+- Current upstream default branch.
+- Latest upstream commit hash.
+- Latest published release.
+- Latest prerelease, if applicable.
+- Changes introduced since Vedic's previous integration.
+- New features.
+- Bug fixes.
+- Loading and rendering improvements.
+- WebView improvements.
+- Browser lifecycle improvements.
+- Performance optimizations.
+- Security improvements.
+- Browser UI improvements.
+- Animation improvements.
+- Dependency updates.
+- Database migrations.
+- Browser settings changes.
+
+Inspect actual upstream commits and source-code differences.
+
+Do not rely exclusively on release notes.
+
+The latest release and latest source commit may differ.
+
+Record the exact upstream commit selected for integration.
+
+Upstream Workflow
+
+Reuse the existing Eddy upstream tracking configuration if available.
+
+Otherwise, clone the upstream repository into a separate reference directory or configure an appropriate upstream remote.
+
+For example, if an "eddy-upstream" remote already exists:
+
+git fetch eddy-upstream --tags
+
+Compare the old upstream version, new upstream version, and Vedic's current modified browser implementation.
+
+Use a controlled three-way merge, selective patch application, or another suitable integration strategy.
+
+Do not blindly overwrite the integrated browser module.
+
+---
+
+12. Determine Whether Upstream Already Fixes the Reported Bugs
+
+Before independently implementing extensive changes, inspect whether the latest Eddy Browser update contains fixes related to:
+
+- White-screen rendering.
+- Slow network loading.
+- WebView visibility.
+- Browser homepage transitions.
+- Loading-state management.
+- Toolbar rendering.
+- Window insets.
+- Navigation padding.
+- Tab restoration.
+- Renderer recovery.
+- Browser lifecycle.
+- Compose layout transitions.
+
+Where an upstream fix addresses the same root cause, prefer incorporating that verified fix rather than introducing a competing implementation.
+
+If the problem originates specifically from Vedic's integration architecture, implement the necessary Vedic-specific fix separately.
+
+Document whether each bug originates from:
+
+- Original Eddy Browser.
+- Vedic's integration layer.
+- Vedic's navigation architecture.
+- Android System WebView behavior.
+- A combination of these components.
+
+Reproduce and verify the issue again after integrating the upstream changes.
+
+---
+
+13. Upstream Integration Policy
+
+Integrate all compatible upstream improvements except changes that conflict with Vedic's centralized appearance system and application identity.
+
+Upstream component| Integration policy
+Browser engine| Update
+WebView lifecycle| Update
+Loading-state management| Update
+Rendering improvements| Update
+Tab management| Update
+Download engine| Update
+Privacy and security| Update
+Advertisement blocking| Update
+Tracker protection| Update
+Bookmarks and history| Update
+Password management| Update
+Browser functionality| Update
+Browser-specific UI| Update
+Browser gestures| Update
+Browser animations| Update
+Performance optimizations| Update
+Browser-specific settings| Update
+Global appearance management| Preserve Vedic
+Theme selection| Preserve Vedic
+AMOLED management| Preserve Vedic
+Dynamic colors| Preserve Vedic
+Custom color palettes| Preserve Vedic
+Application icons| Preserve Vedic
+Application identity| Preserve Vedic
+Standalone Eddy legal screens| Keep removed
+Standalone Eddy support screens| Keep removed
+Existing Vedic-specific fixes| Preserve
+
+Do not reject useful functional UI improvements merely because they modify files located inside Eddy's theme or UI directories.
+
+Separate browser-specific visual improvements from independent application-level appearance controls.
+
+---
+
+PART C — PRESERVE VEDIC-SPECIFIC INTEGRATION
+
+14. Preserve Vedic's Centralized Appearance System
+
+Vedic must remain the single source of truth for application-level appearance.
+
+Do not restore Eddy's independent:
+
+- Theme selection.
+- Light and Dark Mode selection.
+- AMOLED Black setting.
+- Dynamic Color setting.
+- Custom application color settings.
+- App Icon selection.
+
+The browser must continue to inherit Vedic's existing:
+
+- Follow System appearance.
+- Light Mode.
+- Dark Mode.
+- AMOLED Dark.
+- Material You dynamic colors.
+- Preset color palettes.
+- Custom accent colors.
+- Relevant accessibility preferences.
+
+Preserve the existing appearance adapter.
+
+If the latest Eddy update introduces new theme tokens, surface roles, or color dependencies, map them to Vedic's effective color scheme.
+
+Do not introduce duplicate appearance repositories or independent browser-level application themes.
+
+Preserve Eddy's original Material 3 Expressive browser design, including its layouts, components, gestures, typography, shapes, and animations.
+
+Appearance Changes
+
+Changing Vedic's appearance must not:
+
+- Destroy existing browser tabs.
+- Recreate WebViews unnecessarily.
+- Reload websites unnecessarily.
+- Interrupt downloads.
+- Reset browser preferences.
+- Cause white-screen flashes.
+- Cause blank loading surfaces.
+- Cause application crashes.
+
+---
+
+15. Preserve Vedic's Navigation Architecture
+
+Preserve the existing six-destination application navigation:
+
+Home | Library | Study | Notes | AI | Browser
+
+Maintain compatibility with:
+
+- Traditional navigation bar.
+- Modern floating pill navigation bar.
+- Material 3 Expressive.
+- Liquid Glass.
+- Frosted Glass.
+- Fluid navigation animations.
+- Reduced-motion preferences.
+- Reduced-transparency preferences.
+
+Eddy's browser toolbar and Vedic's application navigation bar must continue to perform separate responsibilities.
+
+Browser Toolbar Position
+
+Preserve:
+
+- Top toolbar position.
+- Bottom toolbar position.
+- Existing toolbar preferences.
+- Top as the default for new installations.
+
+When the toolbar is positioned at the top:
+
+- Respect system insets.
+- Maintain correct layout during loading.
+- Prevent unintended empty regions above or below the toolbar.
+
+When the toolbar is positioned at the bottom:
+
+- Prevent overlap with Vedic's navigation bar.
+- Maintain correct animated content padding.
+- Prevent negative padding.
+- Prevent unintended blank areas.
+- Preserve toolbar accessibility during loading.
+
+Do not remove navigation animations as a workaround for layout bugs.
+
+---
+
+16. Preserve Browser Settings Integration
+
+All browser-specific settings must remain available under:
+
+Vedic → Settings → Browser Settings
+
+If the latest Eddy update introduces new functional browser settings, integrate them into the existing Browser Settings hierarchy.
+
+Preserve existing user preferences.
+
+Do not restore:
+
+- Independent Eddy Theme settings.
+- Independent AMOLED Black settings.
+- Independent Dynamic Color settings.
+- Independent App Icon settings.
+- About Eddy.
+- Support the Project.
+- Eddy-specific Privacy Policy.
+- Eddy-specific Terms of Service.
+- Standalone Eddy onboarding or update mechanisms.
+
+Retain browser-specific privacy controls, website appearance preferences, and other functional browsing settings.
+
+Preserve required open-source licence notices and attribution under Vedic's existing open-source licences section.
+
+Update Vedic's privacy documentation if the upstream update changes browser data handling.
+
+---
+
+17. Preserve Existing Browser Data
+
+The upstream update and bug fixes must not delete or reset existing:
+
+- Open tabs.
+- Saved browser sessions.
+- Browsing history.
+- Bookmarks.
+- Bookmark folders.
+- Saved passwords.
+- Downloads.
+- Download history.
+- Website permissions.
+- Search engine preferences.
+- Custom content-blocking lists.
+- Toolbar preferences.
+- Browser settings.
+- Research references linked to Vedic notes.
+
+Inspect upstream database and preference schema changes.
+
+Implement safe migrations where necessary.
+
+Preserve encrypted credentials and existing Android Keystore compatibility.
+
+Do not use destructive database migrations.
+
+Do not clear application data as a permanent solution to rendering or compatibility problems.
+
+---
+
+18. Preserve Browser Security and Privacy
+
+Maintain Eddy's existing security and privacy protections.
+
+Do not weaken:
+
+- HTTPS protections.
+- Certificate validation.
+- Advertisement blocking.
+- Tracker protection.
+- Incognito browsing.
+- Cookie controls.
+- Website permissions.
+- Secure credential storage.
+- WebView security configuration.
+- External application restrictions.
+
+Do not introduce insecure WebView settings merely to improve loading performance.
+
+Ensure that private browsing information, cookies, credentials, and session tokens are not automatically transmitted to Vedic AI.
+
+---
+
+PART D — PERFORMANCE AND REGRESSION TESTING
+
+19. Improve Browser Responsiveness Under Slow Network Conditions
+
+Ensure that network delays do not unnecessarily affect browser chrome rendering.
+
+The browser interface must remain responsive independently of webpage loading.
+
+Inspect:
+
+- Main-thread blocking.
+- Synchronous network operations.
+- Excessive coroutine work on the main dispatcher.
+- Expensive WebView initialization.
+- Repeated WebView creation.
+- Unnecessary recompositions.
+- Layout measurement overhead.
+- Browser state synchronization.
+- Loading progress updates.
+- Animation performance.
+- Memory pressure.
+
+Use appropriate profiling tools, including Android Studio Profiler, Layout Inspector, Perfetto, and Logcat where available.
+
+Preserve Eddy's existing memory management and performance optimizations.
+
+Do not sacrifice browser functionality or security to improve loading speed.
+
+---
+
+20. Network Condition Testing Matrix
+
+Test the browser under the following conditions:
+
+Network condition| Expected behavior
+Fast Wi-Fi| Normal webpage loading
+Normal mobile data| Stable rendering
+Slow 4G| Stable browser interface during loading
+Simulated 3G| No unintended blank application surfaces
+Simulated 2G| Responsive toolbar and navigation
+High latency| Stable loading-state presentation
+Low bandwidth| No unexpected white gaps
+Unstable connection| Graceful loading and recovery
+Temporary disconnection| Appropriate error or retry state
+No internet| Functional browser controls and error handling
+Slow server response| Stable browser interface while waiting
+Redirect chains| Correct navigation and loading transitions
+
+Use controlled network throttling to reproduce the issue consistently.
+
+Test loading periods long enough to expose intermediate rendering states that might not be noticeable on fast internet connections.
+
+---
+
+21. Appearance Testing Matrix
+
+Repeat slow-network and webpage-loading tests under:
+
+- Light Mode.
+- Dark Mode.
+- AMOLED Dark.
+- Follow System with light system appearance.
+- Follow System with dark system appearance.
+- Material You Dynamic Color.
+- Every existing Vedic color palette.
+- Custom accent colors.
+- Material 3 Expressive.
+- Liquid Glass.
+- Frosted Glass.
+- Traditional navigation.
+- Modern floating navigation.
+- Top browser toolbar.
+- Bottom browser toolbar.
+
+Do not limit regression testing to AMOLED Dark.
+
+The reported bug also occurs in Light Mode.
+
+Verify that every appearance configuration maintains a complete and stable browser layout during slow loading.
+
+---
+
+22. Automated Regression Tests
+
+Create or update regression tests covering the reported bugs.
+
+A. Previous Scrolling Crash
+
+Test:
+
+- Fast vertical scrolling.
+- Repeated scrolling in opposite directions.
+- Toolbar show/hide animations.
+- Animated navigation padding.
+- Negative padding prevention.
+- Top and Bottom toolbar positions.
+- Rapid tab switching.
+- Browser initialization after cold start.
+
+B. Loading and Rendering Bugs
+
+Test:
+
+- Initial browser rendering.
+- Homepage-to-webpage transitions.
+- Delayed navigation responses.
+- Slow initial page rendering.
+- Loading-state transitions.
+- WebView visibility.
+- Browser toolbar visibility.
+- Bottom navigation visibility.
+- Browser root layout stability.
+- Navigation cancellation.
+- Multiple consecutive searches.
+- Redirect handling.
+- Network error handling.
+- Renderer recovery.
+- Switching tabs while loading.
+
+Where practical, use a controlled local HTTP test server that deliberately delays responses.
+
+This allows deterministic regression testing without depending entirely on unpredictable public websites.
+
+C. Screenshot Regression Tests
+
+Capture browser screenshots at different loading stages:
+
+- Before navigation.
+- Immediately after initiating navigation.
+- During delayed server response.
+- During initial page rendering.
+- After visible page content.
+- After loading completion.
+- After a network error.
+
+Compare screenshots to detect unintended white strips, missing toolbars, blank application surfaces, incorrect padding, or overlapping navigation components.
+
+Do not incorrectly classify legitimate white website content as a rendering failure.
+
+---
+
+23. Verify Existing and Updated Browser Functionality
+
+After integrating the latest Eddy update, verify all supported browser features, including:
+
+- Website navigation.
+- Search engine selection.
+- URL handling.
+- Browser homepage.
+- Tab management.
+- Tab restoration.
+- Incognito browsing.
+- Bookmarks.
+- History.
+- Downloads.
+- Download pause and resume.
+- Advertisement blocking.
+- Tracker protection.
+- Custom filter lists.
+- Site permissions.
+- Password management.
+- File uploads.
+- Full-screen media.
+- Browser menus.
+- Browser settings.
+- Gestures.
+- Animations.
+- Toolbar positioning.
+- Loading indicators.
+- Network error recovery.
+
+Do not remove a working feature merely to resolve an integration or compilation problem.
+
+Document any actual upstream limitations.
+
+---
+
+24. Verify Unrelated Vedic Functionality
+
+Ensure that the browser changes do not introduce regressions in:
+
+- Home.
+- Scripture Library.
+- Scripture Reader.
+- Immersive Reading.
+- Search.
+- Study.
+- Sanskrit Learning.
+- Notes.
+- Bookmarks.
+- Vedic AI.
+- Local AI models.
+- RAG.
+- Settings.
+- Appearance.
+- Backup and Restore.
+- Scripture content databases.
+- Application navigation.
+- Application startup.
+- Launcher icons.
+
+The browser update must not compromise the stability of the overall Vedic application.
+
+---
+
+25. Build and Production Validation
+
+Run the appropriate Gradle tasks for the existing project.
+
+For Windows, where applicable:
+
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+
+Run relevant instrumentation tests and release build validation where the development environment permits.
+
+Inspect Logcat during actual browser testing.
+
+Resolve:
+
+- Compilation errors.
+- Dependency conflicts.
+- Runtime crashes.
+- WebView rendering failures.
+- Manifest conflicts.
+- Database migration failures.
+- Resource conflicts.
+- Theme inconsistencies.
+- Navigation regressions.
+- Loading-state regressions.
+- Memory leaks.
+- R8 and release-build issues.
+
+Do not disable tests, suppress important errors, or remove functionality simply to achieve a successful build.
+
+---
+
+PART E — CROSS-AGENT DOCUMENTATION AND RELEASE
+
+26. Update Universal Project Documentation
+
+Update all relevant existing documentation so that any future AI coding agent can understand and maintain the implementation without relying on previous conversation history.
+
+Update:
+
+- "AGENTS.md"
+- "README.md"
+- "docs/PROJECT_STATUS.md"
+- "docs/HANDOVER.md"
+- "docs/ARCHITECTURE.md"
+- "docs/CODEBASE_MAP.md"
+- "docs/KNOWN_ISSUES.md"
+- "docs/DECISION_LOG.md"
+- "EDDY_INTEGRATION.md"
+- "UPSTREAM_TRACKING.md"
+- "APPEARANCE_INTEGRATION.md"
+- "BROWSER_TEST_REPORT.md"
+- "CHANGELOG.md"
+- "RELEASE_NOTES.md"
+
+Reuse existing documentation structures instead of creating unnecessary duplicates.
+
+Mandatory Documentation Details
+
+Record:
+
+- Previously integrated Eddy commit.
+- Newly integrated Eddy commit.
+- Upstream changes incorporated.
+- Upstream changes excluded or adapted.
+- Vedic-specific modifications preserved.
+- Actual root cause of the white areas.
+- Actual root cause of the temporary blank browser screen.
+- Why the issue becomes more noticeable during slow network conditions, if established.
+- Whether the problem originates from Eddy or Vedic's integration.
+- Implemented rendering fixes.
+- Implemented loading-state improvements.
+- Previous negative-padding crash protection.
+- Network throttling test results.
+- Appearance test results.
+- Database migrations.
+- Build results.
+- Known limitations.
+- Remaining development tasks.
+
+Clearly distinguish verified technical findings from hypotheses.
+
+---
+
+27. Update Application Version and Release Notes
+
+Update Vedic's version according to the existing versioning strategy.
+
+Prepare release notes using the following categories, including only implemented and verified changes.
+
+New
+
+- Newly integrated features from the latest Eddy Browser upstream update.
+
+Improved
+
+- Browser loading-state management.
+- Browser responsiveness under slow internet connections.
+- WebView rendering stability.
+- Browser homepage-to-webpage transitions.
+- Browser performance.
+- Upstream browser functionality.
+- Navigation compatibility.
+- Appearance synchronization.
+
+Fixed
+
+- Unintended white areas above and below browser content during loading.
+- Temporary completely blank browser screens.
+- Browser rendering inconsistencies affecting Light, Dark, and AMOLED modes.
+- Loading-related layout and visibility problems.
+- Any additional verified upstream or integration bugs.
+
+Highlights
+
+Updated Vedic Browser with the latest compatible Eddy Browser improvements and enhanced loading stability across different network conditions, while preserving Vedic's centralized appearance, navigation, and settings integration.
+
+---
+
+28. Final Implementation Report
+
+After completing the work, provide a detailed report containing:
+
+1. Previous Eddy version and commit hash.
+2. Updated Eddy version and commit hash.
+3. Summary of upstream changes.
+4. New features integrated.
+5. Upstream bug fixes incorporated.
+6. Actual root cause of the unintended white areas.
+7. Actual root cause of the temporary completely white browser screen.
+8. Explanation of the relationship between network delays and the reported issue, if verified.
+9. Exact source files modified.
+10. Implemented loading-state changes.
+11. Implemented rendering fixes.
+12. Confirmation that the previous negative-padding crash fix remains intact.
+13. Appearance-related upstream changes excluded or adapted.
+14. Browser data migration results.
+15. Slow-network testing results.
+16. Light, Dark, and AMOLED testing results.
+17. Automated regression test results.
+18. Manual device or emulator test results.
+19. Build and lint results.
+20. Known limitations.
+21. Updated application version.
+22. Generated APK or AAB location, if successfully built.
+
+Clearly distinguish verified functionality from untested or incomplete functionality.
+
+Do not claim that the reported bugs have been fixed unless the relevant reproduction scenarios have been tested successfully.
+
+---
+
+29. Mandatory Development Rules
+
+- Do not rebuild Eddy Browser from scratch.
+- Do not blindly overwrite Vedic-specific modifications.
+- Do not treat the reported issue as an AMOLED-specific bug.
+- Do not ignore slow-network reproduction.
+- Do not conceal rendering bugs with artificial overlays.
+- Do not introduce arbitrary loading delays.
+- Do not forcibly darken websites.
+- Do not restore Eddy's independent appearance system.
+- Do not restore removed standalone Eddy settings.
+- Do not remove working browser functionality.
+- Do not delete existing user data.
+- Do not reintroduce the negative-padding scrolling crash.
+- Do not break Vedic's navigation architecture.
+- Do not weaken browser security.
+- Do not fabricate build or test results.
+- Do not commit or push changes without explicit authorization.
+
+---
+
+Final Execution Instruction
+
+First, read the existing Vedic project documentation and inspect the current integrated Eddy Browser implementation.
+
+Reproduce the reported white-area and temporary blank-screen issues using the attached screenshots and controlled slow-network conditions.
+
+Remember that the issue occurs in Light Mode as well as Dark and AMOLED Dark modes. It is particularly noticeable while webpages are loading over slow internet connections.
+
+Investigate the browser's loading-state management, WebView rendering lifecycle, asynchronous initialization, layout constraints, toolbar visibility, navigation padding, and theme propagation to establish the actual root cause.
+
+Fetch and analyze the latest Eddy Browser upstream changes. Determine whether upstream already provides fixes relevant to the reported problems.
+
+Integrate all compatible upstream improvements while preserving Vedic's centralized appearance, browser settings, navigation architecture, application identity, existing user data, and previous bug fixes.
+
+Implement any additional Vedic-specific fixes required to eliminate unintended white areas and temporary blank browser screens.
+
+Perform comprehensive regression testing under fast, slow, unstable, and unavailable network conditions across all supported appearance modes.
+
+Build the application, update the cross-agent documentation, update the changelog and release notes, and provide a detailed implementation report.
+
+Do not stop after providing an analysis or implementation plan. Proceed with actual source-code modifications, testing, and validation.
+
+The final objective is a stable, responsive, and up-to-date Vedic Browser that preserves Eddy's original browsing experience and remains visually consistent and functional regardless of network speed, webpage loading duration, or selected appearance mode.

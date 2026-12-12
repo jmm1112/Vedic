@@ -6,6 +6,29 @@
 
 ---
 
+## 2026-12-12 — Vedic Browser Rendering/Slow-Network Fixes & Eddy `0.6.45-beta` Update (`v0.0.3` Dev Build)
+
+- **Root Causes Fixed:**
+  1. **White `#FFFFFF` bands above toolbar & below content (behind floating pill nav bar):** `WebViewFactory.create()` initialized WebViews with hardcoded `Color.WHITE` inside an unclipped `AndroidView` + always-on unclipped `graphicsLayer { translationX = swipe.value }`, with no `zIndex` on `Chrome` and no theme fill behind `eddyHostBottomInsets`.
+  2. **Temporary completely white browser screen with missing toolbar/homepage on slow networks:** Premature `about:blank` / non-validated `onPageCommitVisible` / `onPageFinished` / `onProgressChanged(100)` flipped `painted = true`, `TabManager.load()` did not reset `painted = false` on reused WebViews, and `ContentBlocker.awaitFirstLoad()` could block the main thread from `shouldOverrideUrlLoading()` while a duplicate startup filter reload ran.
+  3. **Resume & Inset Hardening:** `VedicResearchBrowserScreen` now binds `onActivityCreated`/`onActivityDestroyed` (guarded by `isFinishing || isChangingConfigurations`) and calls `webView.onResume()` on `ON_RESUME`; `VedicAppShell.bottomNavigationOverlapPadding` clamps `NaN`/`±Infinity`/negative values.
+- **Upstream Eddy Browser Update (`0853b82b` `0.6.44-beta` → `b369678` `0.6.45-beta`):**
+  - **Included:** `f153076` (asset-first regex-free `ContentBlocker` + `.drop(1)` duplicate reload fix + Vedic non-blocking main-thread `awaitFirstLoad()` guard), `dd5f7a6` (`BookmarkDao.forUrl`, `BookmarkManager.ToggleResult`, `Prompt.RemoveBookmark` multi-copy `ChoiceDialog`, localized `choose_bookmark_to_remove` across all 8 locales), `d1e9bcd` / `1473b18` / `29b9dd0` (`privateSessionEpoch`, `privateDownloads` mutex, `sessionOpen` guard, `Transfer` redirect tracking, `saveDataUri` rethrow, preserving Vedic API 26–28 `FileProvider` fallback), `4c87569` & `64f563c` (same-mode adjacent tab close & `alwaysIncognito` last-tab close), `896527f` (localized strings).
+  - **Intentionally Excluded:** `715e31a` (Eddy dynamic-color swatches — Vedic owns centralized Appearance), `d7bae12` / `24ada51` (AGP `9.5.3` / `verification-metadata.xml` / Eddy F-Droid manifest — keep Vedic AGP `9.1.1`).
+- **Key Modified/Created Files:**
+  - Browser rendering & lifecycle: `BrowserTab.kt`, `EddyWebView.kt`, `WebViewFactory.kt`, `EddyWebViewClient.kt`, `EddyChromeClient.kt`, `TabManager.kt`, `BrowserViewModel.kt`, `BrowserScreen.kt`, `VedicResearchBrowserScreen.kt`, `VedicAppShell.kt`.
+  - Upstream `0.6.45-beta` port: `Daos.kt`, `BookmarkManager.kt`, `Prompts.kt`, `PromptDialogs.kt`, `ContentBlocker.kt`, `BlobDownloader.kt`, `DownloadEngine.kt`, `ContentBlockerTest.kt`, and 8 `strings.xml` files.
+  - Regression tests & release metadata: `BrowserLoadingAndUpstreamRegressionTest.kt` (`9` tests), `BrowserRenderingRegressionTest.kt` (`5` tests incl. Robolectric pixel-sampling across AMOLED Dark, Standard Dark, Warm Light, slow-network inset sweeps, Bottom toolbar mode, and multi-copy bookmark dialog), `SettingsAboutAndChangelogScreens.kt` (`0.0.3` entry), `fastlane/metadata/android/en-US/changelogs/3.txt`, `ADR-006`, and all cross-agent docs.
+- **Verification (Post-Final-Edit, Observed 2026-12-12):**
+  - Full 26-module unit/Compose/Robolectric pass (`:feature:research-browser` `22` suites / `90` tests, `:app` targeted browser/settings `3` suites / `9` tests, plus all `24` other `:core:*`/`:data:*`/`:feature:*` modules `44` suites / `98` tests): **`69` suites, `197` tests, `0` failures, `0` errors, `0` skipped**.
+  - Static analysis & release checks: `detekt` **`0` issues**; `:feature:research-browser:assembleRelease --max-workers=2` **PASSED (`47s`)**; `:feature:research-browser:lintDebug` reported **`0` errors in new/modified code** (`20` pre-existing library-only findings: `3` `:app`-declared `MissingPermission`, `10` upstream `NewApi`, `7` pre-existing `MissingTranslation` — `0` for `choose_bookmark_to_remove`). (`:app:assembleFdroidRelease` hit container OOM during parallel 27-module KSP/R8.)
+  - `./gradlew :app:assembleFdroidDebug :app:assemblePlaystoreDebug --console=plain` → **BUILD SUCCESSFUL** (`48s`):
+    - `app/build/outputs/apk/fdroid/debug/vedic-fdroid-debug.apk`: `154M`, SHA-256 `818f1a383ccdff797497f60fbcc6dcb7cc1d6d747c24a5d295c13d1bfcc563fa`
+    - `app/build/outputs/apk/playstore/debug/vedic-playstore-debug.apk`: `154M`, SHA-256 `e551c3347a3790332d474efb7736e9e08506eac712ffbd091c41a4b225d22214`
+  - `python3 tools/security_scan.py`: Scanned `531` files cleanly across all Vedic/browser sources (flagged only untouched pre-existing `app/google-services.json` placeholder).
+  - **Pre-existing snapshot note:** `CorpusAssetIntegrationTest` in `:app` fails against the pre-existing `app/src/main/assets/vedic_corpus.db` binary asset in this environment (untouched by browser changes).
+- **Pending Next Actions:** No Android emulator or ADB device is available in this execution environment; run the manual physical-device visual & slow-network checklist in `docs/browser/BROWSER_TEST_REPORT.md` (Light, Dark, AMOLED Dark, slow network, fast fling, PiP, downloads, multi-copy bookmark removal, and `alwaysIncognito` tab close) and run signed `:app:assembleFdroidRelease` on a machine with sufficient RAM before tagging `v0.0.3`.
+
 ## Unreleased In-App Updates
 
 - **Base:** `6184010`. The working tree contains the updater feature and the local `0.0.3` version bump. The published version and release tag remain `v0.0.2`.

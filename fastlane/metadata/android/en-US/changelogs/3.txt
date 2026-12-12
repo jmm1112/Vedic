@@ -1,0 +1,4 @@
+v0.0.3 (Build 3):
+• Fixed Vedic Browser white bleed areas above/below content and blank white screens on slow networks across Light, Dark & AMOLED Dark
+• Updated integrated Eddy Browser to 0.6.45-beta (faster filter startup, multi-copy bookmark removal, safer private/redirected downloads & tab closing)
+• Added F-Droid in-app update download, verification & install handoff

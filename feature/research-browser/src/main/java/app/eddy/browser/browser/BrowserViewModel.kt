@@ -36,8 +36,11 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.eddy.browser.bookmarks.BookmarkManager.ToggleResult
+import app.eddy.browser.data.database.Bookmark
 import app.eddy.browser.data.database.LoginEntity
 import app.eddy.browser.data.database.SiteSettings
+import app.eddy.browser.data.database.path
 import app.eddy.browser.settings.EddySettingsController
 import com.vedic.app.feature.researchbrowser.integration.EddyRuntimeHost
 import androidx.webkit.JavaScriptReplyProxy
@@ -56,7 +59,9 @@ import app.eddy.browser.passwords.ClipboardClearReceiver
 import app.eddy.browser.privacy.SiteFeature
 import app.eddy.browser.settings.SettingsPage
 import app.eddy.browser.util.UrlUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -65,6 +70,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -131,9 +138,16 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     override val blockerUpdating = container.blocker.updating
 
     private val factory = WebViewFactory(app, this)
-    val tabs = TabManager(app, viewModelScope, thumbnails, { factory }, { settings }, onPrivateSessionEnd = { sites.clearPrivate() }, onClosed = { blobDownloader.cancelTab(it.id) })
+    @Volatile private var privateSessionEpoch = 0L
+    val tabs = TabManager(app, viewModelScope, thumbnails, { factory }, { settings }, onPrivateSessionEnd = ::endPrivateSession, onClosed = { blobDownloader.cancelTab(it.id) })
     override val incognitoIsolated: Boolean get() = factory.incognitoIsolated
     override val pageBridgeSupported: Boolean get() = factory.pageBridgeSupported
+
+    private fun endPrivateSession() {
+        privateSessionEpoch++
+        sites.clearPrivate()
+        container.scope.launch(start = CoroutineStart.UNDISPATCHED) { downloads.clearIncognito() }
+    }
 
     /** Host callback wired by Vedic to open `Vedic -> Settings -> Browser Settings`. */
     var onOpenHostSettingsCallback: ((SettingsPage?) -> Unit)? = null
@@ -296,6 +310,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         viewModelScope.launch {
             // The last session ended without the swipe cleanup running (the system had stopped its service).
             if (settings.clearOnExit && ExitCleanup.pending(app)) runCatching { ExitCleanup.run(app, container) }
+            downloads.clearIncognito()
             val restored = settings.restoreTabs && tabs.restore()
             if (!restored || settings.alwaysIncognito) openHomeTab(settings.alwaysIncognito)
             // Leftovers from a session that could not be deleted while the app was running.
@@ -308,7 +323,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             }
         }
         viewModelScope.launch {
-            settingsState.map { it.filterLists }.distinctUntilChanged().collect { blocker.reload(it) }
+            // AppContainer.start already loads the current lists; only later changes need a reload.
+            settingsState.map { it.filterLists }.distinctUntilChanged().drop(1).collect { blocker.reload(it) }
         }
         viewModelScope.launch {
             snapshotFlow { tabs.selected?.url }.distinctUntilChanged().collect { chromeVisible = true; autofillOffer = null }
@@ -318,10 +334,6 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
                 if (e.success && e.contentUri.isNotEmpty()) snackbar(str(R.string.file_downloaded, e.fileName), str(R.string.open)) { openFile(e.contentUri, e.mimeType, e.fileName) }
                 else if (!e.success) snackbar(str(R.string.file_failed_to_download, e.fileName), str(R.string.view)) { screen = Screen.DOWNLOADS }
             }
-        }
-        viewModelScope.launch {
-            snapshotFlow { tabs.tabs.any { it.incognito } }.distinctUntilChanged()
-                .collect { any -> if (!any) downloads.clearIncognito() }
         }
     }
 
@@ -365,7 +377,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networkCallback)
     }
 
-    fun setPageBackground(color: Int) { pageBackground = color }
+    fun setPageBackground(color: Int) {
+        if (pageBackground == color) return
+        pageBackground = color
+        // Keep every unpainted WebView aligned with live Light/Dark/AMOLED theme switches without recreating it.
+        tabs.tabs.forEach { tab ->
+            val view = tab.webView ?: return@forEach
+            if (!tab.painted || tab.error != null) factory.applyUnpaintedBackground(view)
+        }
+    }
 
     // ---- navigation -----------------------------------------------------------------------
 
@@ -471,7 +491,17 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     fun reloadOrStop() {
         val tab = tabs.selected ?: return
-        if (tab.isLoading && tab.error == null) tab.webView?.stopLoading() else reload()
+        if (tab.isLoading && tab.error == null) {
+            tab.webView?.stopLoading()
+            if (!tab.painted && tab.leftHome) {
+                tabs.showHome(tab)
+            } else {
+                tab.isLoading = false
+                tab.progress = 0
+            }
+        } else {
+            reload()
+        }
     }
 
     fun reload() {
@@ -693,7 +723,6 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         tabs.closeAll(incognito, group)
         if (tabs.tabs.none { it.incognito == switcherIncognito }) switcherIncognito = false
         // Leaving an empty switcher would be a dead end, so land on a fresh page.
-        if (tabs.tabs.none { !it.incognito }) tabs.newTab()
         screen = Screen.BROWSER
     }
 
@@ -701,11 +730,31 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     fun toggleBookmark() {
         val tab = tabs.selected ?: return
-        if (!UrlUtils.isWebUrl(tab.url)) return
+        val url = tab.url
+        val title = tab.title
+        if (!UrlUtils.isWebUrl(url)) return
         viewModelScope.launch {
-            val added = bookmarks.toggle(tab.url, tab.title)
-            if (added) snackbar(str(R.string.bookmark_saved), str(R.string.view)) { screen = Screen.BOOKMARKS } else snackbar(str(R.string.bookmark_removed))
+            when (val result = bookmarks.toggle(url, title)) {
+                ToggleResult.Added -> snackbar(str(R.string.bookmark_saved), str(R.string.view)) { screen = Screen.BOOKMARKS }
+                ToggleResult.Removed -> snackbar(str(R.string.bookmark_removed))
+                is ToggleResult.Choose -> {
+                    val folders = bookmarks.folders.first()
+                    prompts.add(
+                        Prompt.RemoveBookmark(
+                            result.copies.map { copy ->
+                                copy to if (copy.folderId == Bookmark.ROOT_FOLDER) str(R.string.bookmarks) else folders.path(copy.folderId)
+                            },
+                        ),
+                    )
+                }
+            }
         }
+    }
+
+    fun removeBookmark(prompt: Prompt.RemoveBookmark, bookmark: Bookmark) {
+        if (!prompts.remove(prompt)) return
+        bookmarks.delete(bookmark)
+        snackbar(str(R.string.bookmark_removed))
     }
 
     fun share(url: String? = null) {
@@ -1286,9 +1335,12 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     }
 
     private fun startDownloadNow(tab: BrowserTab, url: String, userAgent: String, contentDisposition: String, mime: String, length: Long) {
+        if (tab.incognito && tab !in tabs.tabs) return
+        val epoch = privateSessionEpoch
+        val sessionOpen = { epoch == privateSessionEpoch }
         if (url.startsWith("blob:")) {
             if (!pageBridgeSupported) return snackbar(str(R.string.this_webview_is_too_old_to_save_this_dow))
-            return blobDownloader.start(tab, url, contentDisposition, mime)
+            return blobDownloader.start(tab, url, contentDisposition, mime, sessionOpen)
         }
         releaseDownloadTab(tab, url)
         // The other app gets only the URL (no cookies), and incognito downloads must not leave the private session.
@@ -1301,7 +1353,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             effects.trySend(UiEffect.Launch(chooser))
             return
         }
-        enqueueDownload(tab, url, userAgent, contentDisposition, mime, length)
+        enqueueDownload(tab, url, userAgent, contentDisposition, mime, length, sessionOpen)
     }
 
     /**
@@ -1320,19 +1372,28 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         }
     }
 
-    private fun enqueueDownload(tab: BrowserTab, url: String, userAgent: String, contentDisposition: String, mime: String, length: Long) {
+    private fun enqueueDownload(
+        tab: BrowserTab,
+        url: String,
+        userAgent: String,
+        contentDisposition: String,
+        mime: String,
+        length: Long,
+        sessionOpen: () -> Boolean,
+    ) {
         viewModelScope.launch {
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) requestRuntimePermissions(listOf(Manifest.permission.POST_NOTIFICATIONS))
+            if (tab.incognito && !sessionOpen()) return@launch
             val cookie = runCatching { factory.cookieManager(tab.incognito).getCookie(url) }.getOrNull().orEmpty()
             runCatching {
-                downloads.enqueue(DownloadRequest(url, userAgent, tab.url, contentDisposition, mime, length, tab.incognito, cookie))
+                downloads.enqueue(DownloadRequest(url, userAgent, tab.url, contentDisposition, mime, length, tab.incognito, cookie), sessionOpen)
             }
                 .onSuccess {
                     snackbar(str(R.string.download_started), str(R.string.view)) { screen = Screen.DOWNLOADS }
                 }
-                .onFailure { snackbar(str(R.string.could_not_start_download)) }
+                .onFailure { if (it is CancellationException) throw it else snackbar(str(R.string.could_not_start_download)) }
         }
     }
 
@@ -1351,6 +1412,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         MediaService.pauseAll = null
         readAloud.release()
         runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback) }
+        if (tabs.tabs.any { it.incognito }) endPrivateSession()
         tabs.destroyAll()
         super.onCleared()
     }

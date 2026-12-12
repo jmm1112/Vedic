@@ -22,8 +22,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
@@ -183,17 +186,22 @@ fun VedicResearchBrowserScreen(
             applyBrowserSystemBars(act, hide = vm.fullscreen)
         }
     }
-    DisposableEffect(activity) {
+    DisposableEffect(vm, activity) {
+        activity?.let { act -> vm.tabs.onActivityCreated(act) }
         onDispose {
             activity?.let { act ->
                 applyBrowserSystemBars(act, hide = false)
+                if (act.isFinishing || act.isChangingConfigurations) {
+                    vm.tabs.onActivityDestroyed()
+                }
             }
         }
     }
 
-    // Lifecycle mirroring Eddy's MainActivity for background audio, tab persistence, and WebView pause.
+    // Lifecycle mirroring Eddy's MainActivity for background audio, tab persistence, and WebView pause/resume.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         MediaService.stop(context.applicationContext)
+        vm.tabs.selected?.webView?.onResume()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (MediaService.isPlaying(context.applicationContext)) {
@@ -413,6 +421,8 @@ fun VedicResearchBrowserScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .clipToBounds()
             .testTag("vedic_research_browser_root"),
     ) {
         ProvideVedicEddyAppearance {

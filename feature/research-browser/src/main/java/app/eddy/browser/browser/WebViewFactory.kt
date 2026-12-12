@@ -90,9 +90,11 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
             sslPreferencesCleared = true
         }
 
-        // Pages that set no background of their own must render like they do in any browser: dark text on white.
-        // Tinting this with the app theme would make plain pages unreadable in dark mode.
-        view.setBackgroundColor(Color.WHITE)
+        // Keep the unpainted WebView surface matched to the active Vedic theme background until
+        // Chromium commits the first real document frame, preventing white flashes across Light,
+        // Dark, and AMOLED Dark themes while still respecting normal webpage styling once painted.
+        applyUnpaintedBackground(view)
+        view.clipToOutline = true
         view.overScrollMode = View.OVER_SCROLL_NEVER
         view.isVerticalScrollBarEnabled = false
         if (tab.incognito) view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
@@ -168,12 +170,25 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         WebViewCompat.addDocumentStartJavaScript(view, MEDIA_SCRIPT, setOf("*"))
     }
 
+    /** Paints the WebView with the active Vedic theme background while unpainted, loading, or errored. */
+    fun applyUnpaintedBackground(view: EddyWebView) {
+        view.setBackgroundColor(host.pageBackground)
+    }
+
+    /**
+     * Switches to the standard web canvas background only after a document frame commits so plain
+     * unstyled HTML pages stay readable (dark text on white) without ever flashing white pre-paint.
+     */
+    fun applyCommittedPageBackground(view: EddyWebView) {
+        view.setBackgroundColor(Color.WHITE)
+    }
+
     /** Settings that do not depend on the current site; also re-run when the user changes a preference. */
     fun applyGlobal(view: EddyWebView, s: Settings) {
         WebView.setWebContentsDebuggingEnabled(s.webDebugging)
         // ponytail: WebView only darkens while its theme is dark, i.e. the system is in dark mode; the in-app Dark theme does not count.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(view.settings, s.darkenPages)
+            runCatching { WebSettingsCompat.setAlgorithmicDarkeningAllowed(view.settings, s.darkenPages) }
         }
         val cookies = cookieManager(view.incognito)
         cookies.setAcceptCookie(s.cookieMode != CookieMode.BLOCK_ALL)

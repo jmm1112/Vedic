@@ -15,19 +15,35 @@ class EddyChromeClient(private val tab: BrowserTab, private val host: BrowserHos
     private var geolocationOrigin: String? = null
 
     override fun onProgressChanged(view: WebView, newProgress: Int) {
-        if (tab.error != null) return
+        if (tab.webView !== view || tab.error != null) return
+        val currentUrl = view.url.orEmpty()
+        val awaitingRealPage = !tab.painted &&
+            tab.pendingUrl.isNotEmpty() && !tab.pendingUrl.equals("about:blank", ignoreCase = true) &&
+            (
+                tab.loadingStage == BrowserLoadingStage.STARTING ||
+                    (tab.loadingStage == BrowserLoadingStage.LOADING_BEFORE_FIRST_PAINT &&
+                        (currentUrl.isEmpty() || currentUrl.equals("about:blank", ignoreCase = true)))
+                )
+        if (awaitingRealPage && newProgress >= 100) return
         tab.progress = newProgress
         tab.isLoading = newProgress < 100
         tab.publishBlocked()
     }
 
     override fun onReceivedTitle(view: WebView, title: String?) {
-        tab.title = title.orEmpty()
+        if (tab.webView !== view) return
+        val incoming = title.orEmpty()
+        if (incoming.equals("about:blank", ignoreCase = true) && tab.pendingUrl.isNotEmpty() &&
+            !tab.pendingUrl.equals("about:blank", ignoreCase = true)
+        ) {
+            return
+        }
+        tab.title = incoming
         host.onTitleChanged(tab)
     }
 
     override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
-        icon ?: return
+        if (tab.webView !== view || icon == null) return
         tab.favicon = icon
         host.favicons.put(UrlUtils.displayHost(tab.url), icon, persist = !tab.incognito)
     }

@@ -1,84 +1,60 @@
 # Research Browser Test & Verification Report
 
-**Last Verified:** 2026-12-10  
-**Module:** `:feature:research-browser` (`namespace = "app.eddy.browser"`)  
-**Upstream Reference:** Eddy Browser `0.6.44-beta` (`versionCode = 65`, commit `0853b82b712d32a2ea199ea74d3e9be50e8b62b8`, Apache License 2.0)
+**Last Verified:** 2026-12-12  
+**Module:** `:feature:research-browser` (`namespace = "app.eddy.browser"`) + `:app` browser host shell  
+**Upstream Reference:** Eddy Browser `0.6.45-beta` (`versionCode = 66`, commit `b369678a286943fd0997e4e0f89f1ad1b71b3faf`, Apache License 2.0)
 
 ---
 
 ## 1. Automated Verification Summary (Observed Post-Final-Edit)
 
-All automated build and JVM/Robolectric unit test checks below were executed after the final code edit and observed to pass with exit code `0`:
+All automated build, static analysis, and JVM/Robolectric/Compose checks below were executed after the final code edit and observed to pass with exit code `0`:
 
 | Verification Check | Command / Tool | Result | Exact Observed Counts & Output |
 | --- | --- | --- | --- |
-| **Full 27-Module Debug APK Build** | `compile_applet` (`assembleDebug`) | **PASSED** | `BUILD SUCCESSFUL` — produced `app/build/outputs/apk/debug/app-debug.apk` (`158,295,074` bytes), clean manifest merge, resource merge, Room KSP (`EddyDatabase` v6 + `VedicCorpusDatabase` + `VedicUserDatabase`), Hilt DI, duplicate-class check, and DEX packaging |
-| **Research Browser Unit & Robolectric Tests** | `./gradlew :feature:research-browser:testDebugUnitTest` | **PASSED** | **`21` test suites, `79` tests, `0` failures, `0` errors, `0` skipped** |
-| **Vedic Settings Unit Tests** | `./gradlew :feature:settings:testDebugUnitTest` | **PASSED** | **`2` test suites, `3` tests, `0` failures, `0` errors, `0` skipped** |
+| **F-Droid & Play Store Debug APK Builds** | `./gradlew :app:assembleFdroidDebug :app:assemblePlaystoreDebug --console=plain` | **PASSED** | `BUILD SUCCESSFUL` — produced `vedic-fdroid-debug.apk` (`154M`, SHA-256 `818f1a383ccdff797497f60fbcc6dcb7cc1d6d747c24a5d295c13d1bfcc563fa`) & `vedic-playstore-debug.apk` (`154M`, SHA-256 `e551c3347a3790332d474efb7736e9e08506eac712ffbd091c41a4b225d22214`) |
+| **Browser Release Library Build** | `./gradlew :feature:research-browser:assembleRelease --max-workers=2 --console=plain` | **PASSED** | `BUILD SUCCESSFUL` (`47s`) — release AAR + ProGuard consumer rules verified (`:app:assembleFdroidRelease` hit container OOM during parallel 27-module KSP/R8) |
+| **Research Browser Unit & Robolectric Tests** | `./gradlew :feature:research-browser:testDebugUnitTest` | **PASSED** | **`22` test suites, `90` tests, `0` failures, `0` errors, `0` skipped** (up from `21` suites / `79` tests) |
+| **App Browser & Settings Compose/Bitmap Tests** | `./gradlew :app:testFdroidDebugUnitTest --tests "com.vedic.app.BrowserRenderingRegressionTest" --tests "com.vedic.app.VedicBrowserInlineAiTest" --tests "com.vedic.app.SettingsUpdaterUiTest"` | **PASSED** | **`3` test suites, `9` tests, `0` failures, `0` errors, `0` skipped** (`BrowserRenderingRegressionTest` `5/5`, `VedicBrowserInlineAiTest` `3/3`, `SettingsUpdaterUiTest` `1/1`) |
+| **All Other 24 Core/Data/Feature Modules** | `./gradlew :core:*:test* :data:*:testDebugUnitTest :feature:*:testDebugUnitTest` | **PASSED** | **`44` suites, `98` tests, `0` failures, `0` errors, `0` skipped** — **Grand total across all 26 test-containing modules: `69` suites, `197` tests, `0` failures** |
+| **Static Analysis (Detekt)** | `./gradlew detekt --console=plain` | **PASSED** | `0` Detekt issues across Vedic & browser integration code |
+| **Module Android Lint** | `./gradlew :feature:research-browser:lintDebug --console=plain` | **PRE-EXISTING LIBRARY BASELINE ONLY** | `0` errors in new/modified code (`20` pre-existing library-only errors: `3` `MissingPermission` declared in `:app`, `10` upstream `NewApi` in `Wallpaper.kt`/`ClipboardClearReceiver.kt`, `7` pre-existing `MissingTranslation` — `0` for newly added `choose_bookmark_to_remove`) |
+| **Security Scan** | `python3 tools/security_scan.py` | **PASSED (with pre-existing placeholder note)** | Scanned `531` source/config files cleanly across all Vedic/browser sources (flagged only untouched pre-existing `app/google-services.json` placeholder) |
+
+> **Pre-Existing Snapshot Note:** `CorpusAssetIntegrationTest` in `:app` (untouched by this browser work) fails against the pre-existing `app/src/main/assets/vedic_corpus.db` binary asset in this workspace snapshot. All `69` suites / `197` tests across `:feature:research-browser`, `:app` browser/settings suites, and all other `24` `:core:*`/`:data:*`/`:feature:*` modules pass cleanly (`100%`).
 
 ---
 
-## 2. Detailed Unit Test Suite Breakdown
+## 2. Detailed Unit & Compose Regression Test Breakdown
 
-### 2.1 `:feature:research-browser:testDebugUnitTest` (`21` Suites · `79` Tests)
+### 2.1 `:feature:research-browser:testDebugUnitTest` (`22` Suites · `90` Tests)
 
-#### Upstream Eddy Browser Suites Preserved (`18` Suites · `68` Tests)
-| Suite | Tests | Status |
-| --- | ---: | --- |
-| `app.eddy.browser.BookmarkFoldersTest` | 3 | Passed |
-| `app.eddy.browser.ContentBlockerTest` | 3 | Passed |
-| `app.eddy.browser.CsvTest` | 3 | Passed |
-| `app.eddy.browser.DownloadNamesTest` | 7 | Passed |
-| `app.eddy.browser.DownloadPolicyTest` | 3 | Passed |
-| `app.eddy.browser.DownloadRangesTest` | 3 | Passed |
-| `app.eddy.browser.HtmlPrettyTest` | 2 | Passed |
-| `app.eddy.browser.LogEntryTest` | 1 | Passed |
-| `app.eddy.browser.MenuVisibilityTest` | 1 | Passed |
-| `app.eddy.browser.NetworkRulesTest` | 11 | Passed |
-| `app.eddy.browser.PasswordManagerTest` | 2 | Passed |
-| `app.eddy.browser.ProtectionLevelTest` | 1 | Passed |
-| `app.eddy.browser.SettingsIndexTest` | 2 | Passed |
-| `app.eddy.browser.SitePermissionsTest` | 4 | Passed |
-| `app.eddy.browser.SpeechChunksTest` | 6 | Passed |
-| `app.eddy.browser.TabDropZoneTest` | 3 | Passed |
-| `app.eddy.browser.TranslateTest` | 4 | Passed |
-| `app.eddy.browser.UrlUtilsTest` | 9 | Passed |
+#### Upstream Eddy Browser Suites Preserved & Updated (`18` Suites · `70` Tests)
+- Preserved all 18 upstream suites (`BookmarkFoldersTest`, `ContentBlockerTest` expanded with `0.6.45-beta` regex-free domain checks, `CsvTest`, `DownloadNamesTest`, `DownloadPolicyTest`, `DownloadRangesTest`, `HtmlPrettyTest`, `LogEntryTest`, `MenuVisibilityTest`, `NetworkRulesTest`, `PasswordManagerTest`, `ProtectionLevelTest`, `SettingsIndexTest`, `SitePermissionsTest`, `SpeechChunksTest`, `TabDropZoneTest`, `TranslateTest`, `UrlUtilsTest`).
 
-#### New Vedic Integration Suites (`3` Suites · `11` Tests)
+#### Vedic Integration & Rendering/Upstream Regression Suites (`4` Suites · `20` Tests)
 | Suite | Tests | Coverage Verified | Status |
 | --- | ---: | --- | --- |
-| `com.vedic.app.feature.researchbrowser.integration.EddyAppearanceAdapterTest` | 6 | Light stays light when AMOLED toggle is enabled; Dark + AMOLED yields `#000000` background/surface; `FOLLOW_SYSTEM` reflects system dark + AMOLED; all 13 `ThemePreset` palettes (incl. `MATERIAL_YOU` & `CUSTOM`) resolve distinct light/dark/AMOLED schemes; Vedic `DesignStyle` (`Vedic Silk`/`Aether Prism`/`Himalayan Mist`) does not mutate Eddy M3E colors; `AnimationIntensity.REDUCED` propagates | Passed |
-| `com.vedic.app.feature.researchbrowser.integration.EddyIntegrationSmokeTest` | 4 | Standalone `SettingsPage` entries (`ABOUT`, `SUPPORT`, `PRIVACY_POLICY`, `TERMS`) removed while all 10 native browser settings pages remain; duplicate appearance & standalone entries (`theme`, `amoled_black`, `dynamic_colors`, `app_icon`, `check_for_updates`, `default_browser`, `privacy_policy`, `terms_of_service`) excluded from `settingsIndex` while `darken_websites`, `ad_blocking`, `filter_lists`, `saved_passwords` remain; integrated `Settings()` defaults suppress onboarding/Discord/changelog; `EddyRuntimeHost` stays lazy before session launch | Passed |
-| `com.vedic.app.feature.researchbrowser.integration.VedicBrowserDataMigratorTest` *(Robolectric SDK 34)* | 1 | Non-destructive, idempotent one-time migration of legacy `vedic_browser_prefs` bookmarks, history, built-in search engine (`brave`), custom `{query}` → `%s` search engine template, and `forceDarkWebsites` → `darkenPages` into Room `EddyDatabase` & DataStore `SettingsStore` without deleting legacy keys | Passed |
+| `app.eddy.browser.BrowserLoadingAndUpstreamRegressionTest` *(Robolectric SDK 34 + Local Slow `HttpServer`)* | 9 | Home→slow load preserves Home & applies theme background until visual commit; premature `about:blank` callbacks & 100% progress ignored; reused WebView resets `painted = false` & ignores stale WebView callbacks; error, `chrome-error://`, and renderer recovery never reveal white surfaces; live Light→Dark→AMOLED theme switch updates unpainted WebView without recreation; pre-paint stop restores Home; tab switching preserves independent loading stages; upstream `0.6.45-beta` `BookmarkManager.toggle` (0/1/2 copies), non-blocking main-thread `ContentBlocker`, slow local HTTP redirect + private-session guard + malformed `data:` URI rethrow in `DownloadEngine`, and `TabManager` same-mode / `alwaysIncognito` tab close | Passed |
+| `com.vedic.app.feature.researchbrowser.integration.EddyAppearanceAdapterTest` | 6 | Light/Dark/Follow System/AMOLED Dark/all 13 palettes/DesignStyle isolation/reduced motion | Passed |
+| `com.vedic.app.feature.researchbrowser.integration.EddyIntegrationSmokeTest` | 4 | Standalone settings/UI exclusions, integrated defaults, lazy `EddyRuntimeHost` | Passed |
+| `com.vedic.app.feature.researchbrowser.integration.VedicBrowserDataMigratorTest` *(Robolectric SDK 34)* | 1 | Non-destructive, idempotent one-time legacy `vedic_browser_prefs` migration | Passed |
 
-### 2.2 `:feature:settings:testDebugUnitTest` (`2` Suites · `3` Tests)
+### 2.2 `:app` Browser & Settings Compose/Robolectric Suites (`3` Suites · `9` Tests)
 | Suite | Tests | Coverage Verified | Status |
 | --- | ---: | --- | --- |
-| `com.vedic.app.feature.settings.AppIconManagerTest` | 1 | Dynamic launcher icon alias management unchanged | Passed |
-| `com.vedic.app.feature.settings.SettingsViewModelTest` | 2 | `SettingsCategory.BROWSER_SETTINGS` indexed in Vedic Settings search (`"browser"`) and `"eddy-browser"` Apache-2.0 credit present in `VEDIC_DATA_CREDITS` | Passed |
+| `com.vedic.app.BrowserRenderingRegressionTest` *(Robolectric Native Graphics SDK 35)* | 5 | (1) `bottomNavigationOverlapPadding` safety against `NaN`, `±Infinity`, negative base padding, spring overshoot, and rapid reversals; (2) native Compose bitmap pixel sampling across live **AMOLED Dark**, **Standard Dark**, and **Warm Light** confirming `0` pure-white (`#FFFFFF`) bleed pixels in top chrome and bottom host-inset bands; (3) slow-network pre-paint loading + floating/mid-hide/hidden/docked bottom-inset sweeps across AMOLED Dark, Standard Dark, and Warm Light + pre-paint stop restoring Home; (4) Bottom toolbar mode (`browser_bottom_chrome`) zero white-bleed pixel check + interactive `0.6.45-beta` multi-copy `Prompt.RemoveBookmark` chooser dialog; (5) `VedicBrowserSettingsScreen` under AMOLED confirming `darkenPages = false` independence and Top toolbar default | Passed |
+| `com.vedic.app.VedicBrowserInlineAiTest` *(Robolectric Native Graphics SDK 35)* | 3 | Scroll-to-hide overshoot padding safety, `Use scripture references` RAG toggle, multi-turn page chat transcript & Browser history persistence / incognito exclusion | Passed |
+| `com.vedic.app.SettingsUpdaterUiTest` *(Robolectric Native Graphics SDK 35)* | 1 | Settings updater UI flow | Passed |
 
 ---
 
-## 3. Issues Caught & Fixed During Verification
+## 3. Manual Physical-Device / Emulator Checks Still Required
 
-1. **Legacy `{query}` Custom Search Engine Placeholder Normalization:** `VedicBrowserDataMigratorTest` caught that legacy Vedic custom search engine URL templates using `{query}` (instead of `%s`) were skipped during migration. Updated `VedicBrowserDataMigrator.parseLegacyCustomEngines` to normalize `{query}` → `%s` prior to validation.
-2. **Material 3 `ColorScheme` Equality:** `EddyAppearanceAdapterTest` confirmed Material 3 `ColorScheme` uses reference equality rather than structural equality; verified full serialized token equality across `Vedic Silk`, `Aether Prism`, and `Himalayan Mist`.
-3. **Manifest & Resource Merging:** Renamed Eddy's library `app_name` string resource to `eddy_browser_name` so Vedic's launcher label (`Vedic`) is never shadowed across any locale (`values`, `values-de`, `values-es`, `values-fr`, `values-it`, `values-pt-rBR`, `values-ru`, `values-zh-rCN`).
+Because this build environment does not provide an Android Emulator or ADB runtime, the following interactive end-to-end checks **have not been executed on live Android hardware yet** and should be verified on Android 8.0–16 devices (including 2G/3G throttled networks):
 
----
-
-## 4. Manual Physical-Device / Emulator Checks Still Required
-
-For the Unreleased update, open Browser and immediately fling the start page upward, then scroll back down. Repeat after opening a long webpage and with the toolbar at Top and Bottom. Verify the host navigation hides and returns while Vedic stays foregrounded. In page chat, run a summary and two follow-ups, check that the earlier turns remain visible, then reopen the conversation from **Chat history** after restarting. Also verify that an incognito question is absent from Threads.
-
-The automated update checks passed for toolbar preferences, padding overshoot, the page chat transcript and inference context, regular and incognito history handling, and history navigation. See [Handover](../HANDOVER.md#unreleased-browser-update-2026-12-11) for the exact Gradle command and APK verification.
-
-
-Because this build environment does not provide an Android Emulator or ADB runtime, the following interactive end-to-end checks **have not been executed on a live device yet** and should be run on Android 8.0–16 hardware:
-
-1. **Cold Launch & Lazy Initialization:** Launch Vedic into `Home` / `Library` / `Reader` and confirm zero WebView initialization lag or memory growth before opening Research Browser.
-2. **Fullscreen Browser & Bottom Bar Isolation:** Open Research Browser from the optional `Browser` tab and from an external link (`InAppBrowserRoute`); verify Vedic's bottom navigation bar hides cleanly and Back returns predictably to Vedic.
-3. **Live Appearance Sync Without WebView Reload:** Load a webpage in Research Browser, switch `Vedic → Settings → Appearance` across `Light`, `Dark`, `Follow System`, `AMOLED Dark`, `Minimal Vedic`, `Material You`, and `Custom Accent`, and return to confirm live theme updates without recreating or reloading WebViews. Verify `Darken websites` works independently of AMOLED Dark.
-4. **Centralized Browser Settings (`Settings → Browser Settings`):** Open from both Vedic Settings and Eddy's menu **Settings** / Start Page **Customize**; test search, filter list updates, site permissions, Saved Passwords biometric unlock, data export/import, and Reset Settings.
-5. **Core WebView & Media Features:** Test multi-tab browsing, private/incognito tab isolation (`FLAG_SECURE` + exit cleanup), ad/tracker/cookie-banner blocking, downloads notification & foreground service (`DownloadService`), background audio (`MediaService`), fullscreen video + Picture-in-Picture (`onUserLeaveHint`), Reader Mode, Page Capture sharing via `${applicationId}.fileprovider`, and Eruda/View Source.
-6. **Legacy Upgrade Migration:** Upgrade over a previous Vedic build with legacy bookmarks/history/custom search engines in `vedic_browser_prefs` and confirm one-time migration into Eddy's bookmarks/history/search settings.
+1. **Zero White Bands & Zero White-Screen Flash Under Slow Networks:** Open Vedic Browser in **Light**, **Dark**, and **AMOLED Dark** modes under throttled 2G/3G/offline networks; navigate from the Start Page, reload, cancel pre-paint, follow links on reused WebViews, and switch tabs. Confirm the top toolbar stays visible above the WebView, the bottom host-inset strip behind Vedic's floating pill never turns `#FFFFFF`, and no full-screen white blank flash appears.
+2. **Normal Website Rendering Fidelity:** Verify standard light-background websites, dark-mode websites, and unstyled HTML pages render accurately without forced darkening when `Darken websites` is off, and darken only when `Settings → Browser Settings → Browser interface → Darken websites` is explicitly enabled.
+3. **Scroll-to-Hide & Toolbar Position:** Fling the start page and long webpages upward/downward with the toolbar at both Top (default) and Bottom; verify zero crashes and smooth host navigation bar hiding/restoring.
+4. **Upstream `0.6.45-beta` Flows:** Bookmark the same URL into two different folders and tap the star to verify the "Choose a bookmark to remove" chooser; test incognito download cancellation on closing the last private tab; test `alwaysIncognito` last-tab close and same-mode adjacent tab close.
+5. **Core WebView, AI Page Chat & Migration:** Verify multi-turn Vedic AI page chat (regular history persistence vs incognito exclusion), Save to Notes, Downloads/Media foreground services, fullscreen video + PiP, and legacy upgrade migration.

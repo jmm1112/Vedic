@@ -14,6 +14,7 @@ import app.eddy.browser.data.database.DownloadStatus
 import app.eddy.browser.data.models.DownloadLocation
 import app.eddy.browser.data.models.Settings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -64,8 +67,10 @@ class DownloadEngine(
     private val profileCookie: (String) -> String = { "" },
 ) {
     private val partDir = File(context.filesDir, "downloads").apply { mkdirs() }
-    private val jobs = ConcurrentHashMap<Long, Job>()
+    private class Transfer(val job: Job, val settled: CompletableDeferred<Unit> = CompletableDeferred())
+    private val jobs = ConcurrentHashMap<Long, Transfer>()
     private val intents = ConcurrentHashMap<Long, DownloadStatus>()
+    private val privateDownloads = Mutex()
     /** id -> (host the cookie was read for, Cookie header). Never sent to a different host. */
     private val cookies = ConcurrentHashMap<Long, Pair<String, String>>()
     private val slots = Semaphore(MAX_PARALLEL)
@@ -84,46 +89,65 @@ class DownloadEngine(
         scope.launch { dao.pauseInterrupted() }
     }
 
-    suspend fun enqueue(request: DownloadRequest): Long {
-        if (request.url.startsWith("data:", ignoreCase = true)) return saveDataUri(request)
-        val name = sanitize(DownloadNames.forDownload(request.url, request.contentDisposition, request.mimeType))
-        val id = dao.insert(
-            DownloadEntity(
-                url = request.url, fileName = name, mimeType = DownloadNames.typeFor(name, request.mimeType),
-                totalBytes = request.contentLength, userAgent = request.userAgent, referer = request.referer,
-                incognito = request.incognito,
-            ),
-        )
-        if (request.cookie.isNotEmpty()) cookies[id] = hostOf(request.url) to request.cookie
-        start(id)
-        return id
-    }
+    suspend fun enqueue(request: DownloadRequest, sessionOpen: () -> Boolean = { true }): Long =
+        withPrivateSession(request.incognito, sessionOpen) {
+            if (request.url.startsWith("data:", ignoreCase = true)) return@withPrivateSession saveDataUri(request)
+            val name = sanitize(DownloadNames.forDownload(request.url, request.contentDisposition, request.mimeType))
+            val id = dao.insert(
+                DownloadEntity(
+                    url = request.url, fileName = name, mimeType = DownloadNames.typeFor(name, request.mimeType),
+                    totalBytes = request.contentLength, userAgent = request.userAgent, referer = request.referer,
+                    incognito = request.incognito,
+                ),
+            )
+            if (request.cookie.isNotEmpty()) cookies[id] = hostOf(request.url) to request.cookie
+            start(id)
+            id
+        }
+
+    private suspend fun <T> withPrivateSession(incognito: Boolean, sessionOpen: () -> Boolean, block: suspend () -> T): T =
+        if (incognito) privateDownloads.withLock {
+            if (!sessionOpen()) throw CancellationException("Private session ended")
+            block()
+        } else block()
 
     fun pause(id: Long) {
         intents[id] = DownloadStatus.PAUSED
-        jobs[id]?.cancel(CancellationException("paused"))
+        jobs[id]?.job?.cancel(CancellationException("paused"))
     }
 
     fun resume(id: Long) {
-        if (jobs.containsKey(id)) return
-        start(id)
+        val transfer = jobs[id]
+        if (transfer == null) start(id) else scope.launch {
+            transfer.settled.await()
+            privateDownloads.withLock {
+                val status = dao.get(id)?.status
+                if (status == DownloadStatus.PAUSED || status == DownloadStatus.FAILED) start(id)
+            }
+        }
     }
 
     fun retry(id: Long) = resume(id)
 
     fun cancel(id: Long) {
         intents[id] = DownloadStatus.CANCELED
-        val job = jobs[id]
+        val job = jobs[id]?.job
         if (job != null) job.cancel(CancellationException("canceled")) else scope.launch { finishCanceled(id) }
     }
 
     fun delete(id: Long, deleteFile: Boolean) { scope.launch { deleteNow(id, deleteFile) } }
 
     /** An incognito session that ends takes its downloads with it; the saved files themselves stay. */
-    suspend fun clearIncognito() { dao.incognitoIds().forEach { deleteNow(it, deleteFile = false) } }
+    suspend fun clearIncognito() = privateDownloads.withLock {
+        dao.incognitoIds().forEach { deleteNow(it, deleteFile = false) }
+    }
 
     private suspend fun deleteNow(id: Long, deleteFile: Boolean) {
-        jobs[id]?.let { intents[id] = DownloadStatus.CANCELED; it.cancelAndJoin() }
+        jobs[id]?.let {
+            intents[id] = DownloadStatus.CANCELED
+            it.job.cancel()
+            it.settled.await()
+        }
         val d = dao.get(id)
         if (d != null && deleteFile && d.contentUri.isNotEmpty()) {
             runCatching { context.contentResolver.delete(Uri.parse(d.contentUri), null, null) }
@@ -139,13 +163,12 @@ class DownloadEngine(
     /** The system ran out of background time: stop every transfer where it is, so each can resume later. */
     fun pauseAll() { jobs.keys.forEach(::pause) }
 
-    private suspend fun Job.cancelAndJoin() { cancel(); join() }
-
     private fun start(id: Long) {
         val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
             slots.withPermit { run(id) }
         }
-        if (jobs.putIfAbsent(id, job) != null) { job.cancel(); return }
+        val transfer = Transfer(job)
+        if (jobs.putIfAbsent(id, transfer) != null) { job.cancel(); return }
         _active.update { it + 1 }
         job.invokeOnCompletion { cause ->
             // Even a job cancelled before its body starts needs a terminal database state.
@@ -158,8 +181,9 @@ class DownloadEngine(
                 } finally {
                     intents.remove(id)
                     _live.update { it - id }
-                    jobs.remove(id, job)
+                    jobs.remove(id, transfer)
                     _active.update { it - 1 }
+                    transfer.settled.complete(Unit)
                 }
             }
         }
@@ -195,18 +219,23 @@ class DownloadEngine(
         // Without a validator the server could send a newer file's tail, so start again instead of splicing.
         var offset = if (d.resumable && d.etag.isNotEmpty() && part.exists()) part.length() else 0L
         if (offset == 0L) part.delete()
-        var conn = open(d, offset)
-        var redirects = 0
-        while (conn.responseCode in 300..399 && redirects++ < MAX_REDIRECTS) {
-            val from = URL(conn.url.toString())
-            val next = URL(from, conn.getHeaderField("Location") ?: throw IOException("Bad redirect"))
-            if (next.protocol != "http" && next.protocol != "https") throw IOException("Unsupported redirect")
-            if (from.protocol == "https" && next.protocol == "http") throw IOException("Insecure redirect")
-            conn.disconnect()
-            d = d.copy(url = next.toString())
-            conn = open(d, offset)
-        }
+        // Redirected responses store the URL that issued the validator on the first line.
+        val rangeUrl = d.etag.substringBefore('\n', d.url)
+        val rangeValidator = d.etag.substringAfter('\n')
+        var conn = open(d, d.url, if (d.url == rangeUrl) offset else 0, rangeValidator)
         try {
+            var redirects = 0
+            while (conn.responseCode in 300..399 && redirects++ < MAX_REDIRECTS) {
+                val from = conn.url
+                val next = URL(from, conn.getHeaderField("Location") ?: throw IOException("Bad redirect"))
+                if (next.protocol != "http" && next.protocol != "https") throw IOException("Unsupported redirect")
+                if (from.protocol == "https" && next.protocol == "http") throw IOException("Insecure redirect")
+                conn.disconnect()
+                val url = next.toString()
+                conn = open(d, url, if (url == rangeUrl) offset else 0, rangeValidator)
+            }
+            val responseUrl = conn.url.toString()
+            if (offset > 0 && responseUrl != rangeUrl) { part.delete(); offset = 0 }
             val code = conn.responseCode
             when {
                 code == 206 -> Unit
@@ -227,15 +256,17 @@ class DownloadEngine(
                 }
             }
             val responseName = DownloadNames.responseName(disposition) ?: if (d.fileName.startsWith("downloadfile")) {
-                DownloadNames.forDownload(d.url, "", served)
+                DownloadNames.forDownload(responseUrl, "", served)
             } else d.fileName
             // The user was only asked about installers under the first name; a later response cannot turn it into one.
             val name = sanitize(responseName)
                 .takeUnless { DownloadNames.isExecutable(it) && !DownloadNames.isExecutable(d.fileName) } ?: d.fileName
             val mime = DownloadNames.typeFor(name, served)
+            val v = validator(conn)
             d = d.copy(
                 totalBytes = total, mimeType = mime, fileName = name, downloadedBytes = offset,
-                etag = validator(conn), resumable = code == 206 || conn.getHeaderField("Accept-Ranges") == "bytes",
+                etag = if (v.isNotEmpty() && responseUrl != d.url) "$responseUrl\n$v" else v,
+                resumable = code == 206 || conn.getHeaderField("Accept-Ranges") == "bytes",
             )
             dao.update(d)
             copyStream(conn, d, part, offset)
@@ -280,21 +311,21 @@ class DownloadEngine(
         if (d.totalBytes > 0 && downloaded < d.totalBytes) throw IOException(str(R.string.connection_closed_early))
     }
 
-    private fun open(d: DownloadEntity, offset: Long): HttpURLConnection {
-        val conn = URL(d.url).openConnection() as HttpURLConnection
+    private fun open(d: DownloadEntity, url: String, offset: Long, validator: String): HttpURLConnection {
+        val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 20_000
         conn.readTimeout = 30_000
         conn.instanceFollowRedirects = false
         conn.setRequestProperty("Accept-Encoding", "identity")
         if (d.userAgent.isNotBlank()) conn.setRequestProperty("User-Agent", d.userAgent)
-        DownloadPolicy.referrerFor(d.referer, d.url)?.let { conn.setRequestProperty("Referer", it) }
-        val cookie = cookies[d.id]?.takeIf { it.first == hostOf(d.url) }?.second
-            ?: if (!d.incognito) runCatching { profileCookie(d.url) }.getOrNull().orEmpty() else ""
+        DownloadPolicy.referrerFor(d.referer, url)?.let { conn.setRequestProperty("Referer", it) }
+        val cookie = cookies[d.id]?.takeIf { it.first == hostOf(url) }?.second
+            ?: if (!d.incognito) runCatching { profileCookie(url) }.getOrNull().orEmpty() else ""
         if (cookie.isNotEmpty()) conn.setRequestProperty("Cookie", cookie)
         if (offset > 0) {
             conn.setRequestProperty("Range", "bytes=$offset-")
             // If-Range takes a strong ETag or an HTTP date; a changed file then comes back whole, as a 200.
-            conn.setRequestProperty("If-Range", d.etag)
+            conn.setRequestProperty("If-Range", validator)
         }
         return conn
     }
@@ -337,21 +368,29 @@ class DownloadEngine(
     }
 
     /** Adds an already complete local file (a blob the page handed over) to Downloads and the list. */
-    suspend fun importFile(source: File, name: String, mime: String, incognito: Boolean = false): Long = withContext(Dispatchers.IO) {
-        val id = dao.insert(
-            DownloadEntity(url = "blob", fileName = sanitize(name), mimeType = DownloadNames.typeFor(name, mime), totalBytes = source.length(), downloadedBytes = source.length(), incognito = incognito),
-        )
-        val part = File(partDir, "$id.part")
-        source.copyTo(part, overwrite = true)
-        source.delete()
-        val d = dao.get(id)!!
-        try {
-            publish(d, part)
-        } catch (e: Exception) {
-            dao.update(d.copy(status = DownloadStatus.FAILED, error = e.message.orEmpty()))
-            throw e
+    suspend fun importFile(
+        source: File,
+        name: String,
+        mime: String,
+        incognito: Boolean = false,
+        sessionOpen: () -> Boolean = { true },
+    ): Long = withContext(Dispatchers.IO) {
+        withPrivateSession(incognito, sessionOpen) {
+            val id = dao.insert(
+                DownloadEntity(url = "blob", fileName = sanitize(name), mimeType = DownloadNames.typeFor(name, mime), totalBytes = source.length(), downloadedBytes = source.length(), incognito = incognito),
+            )
+            val part = File(partDir, "$id.part")
+            source.copyTo(part, overwrite = true)
+            source.delete()
+            val d = dao.get(id)!!
+            try {
+                publish(d, part)
+            } catch (e: Exception) {
+                dao.update(d.copy(status = DownloadStatus.FAILED, error = e.message.orEmpty()))
+                throw e
+            }
+            id
         }
-        id
     }
 
     private suspend fun saveDataUri(request: DownloadRequest): Long = withContext(Dispatchers.IO) {
@@ -362,12 +401,15 @@ class DownloadEngine(
         val mime = header.removePrefix("data:").substringBefore(';').ifBlank { request.mimeType.ifBlank { "application/octet-stream" } }
         val name = sanitize(DownloadNames.forResponse(request.contentDisposition, mime))
         val id = dao.insert(DownloadEntity(url = "data-uri", fileName = name, mimeType = mime, totalBytes = bytes.size.toLong(), downloadedBytes = bytes.size.toLong(), incognito = request.incognito))
-        File(partDir, "$id.part").writeBytes(bytes)
+        val part = File(partDir, "$id.part")
+        part.writeBytes(bytes)
         val d = dao.get(id)!!
         try {
-            publish(d, File(partDir, "$id.part"))
+            publish(d, part)
         } catch (e: Exception) {
+            part.delete()
             dao.update(d.copy(status = DownloadStatus.FAILED, error = e.message.orEmpty()))
+            throw e
         }
         id
     }

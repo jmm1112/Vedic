@@ -14,6 +14,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import androidx.core.content.ContextCompat
 import androidx.webkit.JavaScriptReplyProxy
+import app.eddy.browser.data.database.Bookmark
 import app.eddy.browser.data.database.SiteSettings
 import app.eddy.browser.privacy.get
 import app.eddy.browser.privacy.SiteFeature
@@ -43,6 +44,9 @@ sealed interface Prompt {
 
     /** A download of an executable or installer type, which the user confirms before it starts. */
     class RiskyDownload(val fileName: String, val sourceHost: String, val insecure: Boolean, val start: () -> Unit) : Prompt
+
+    /** Multiple bookmark copies match the current URL; let the user pick which copy to remove. */
+    class RemoveBookmark(val copies: List<Pair<Bookmark, String>>) : Prompt
 }
 
 /** One-shot requests the ViewModel cannot fulfil itself because they need an Activity. */

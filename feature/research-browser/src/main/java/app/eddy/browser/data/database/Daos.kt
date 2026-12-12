@@ -86,6 +86,9 @@ interface BookmarkDao {
     @Query("SELECT COUNT(*) > 0 FROM bookmarks WHERE url = :url")
     fun isBookmarked(url: String): Flow<Boolean>
 
+    @Query("SELECT * FROM bookmarks WHERE url = :url ORDER BY position ASC, id ASC")
+    suspend fun forUrl(url: String): List<Bookmark>
+
     @Insert
     suspend fun insertFolder(folder: BookmarkFolder): Long
 

@@ -3,6 +3,7 @@ package app.eddy.browser.browser
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.MutableContextWrapper
+import android.graphics.Color
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.webkit.WebView
@@ -23,6 +24,9 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
     var cosmeticScript: ScriptHandler? = null
     var youtubeScript: ScriptHandler? = null
     var incognito = false
+    /** Tracks the most recent background ARGB applied via [setBackgroundColor] for theme sync & testing. */
+    var appliedBackgroundColor: Int = Color.TRANSPARENT
+        private set
     /** Uptime of the last tap or key press, the native side of "user activation" for bridges a page could call directly. */
     var lastInteraction = 0L
         private set
@@ -40,6 +44,12 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
     /** The activity context is swapped in/out so dialogs work but the Activity is never leaked. */
     fun attachTo(context: Context) { ctx.baseContext = context }
     fun detachFromActivity(appContext: Context) { ctx.baseContext = appContext }
+
+    override fun setBackgroundColor(color: Int) {
+        if (appliedBackgroundColor == color) return
+        appliedBackgroundColor = color
+        super.setBackgroundColor(color)
+    }
 
     // Leaving the app or turning the screen off hides the window, and sites like YouTube pause on the
     // resulting visibilitychange. While media plays, keep the page believing it is still on screen.

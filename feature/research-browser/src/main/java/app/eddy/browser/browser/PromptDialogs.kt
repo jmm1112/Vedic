@@ -18,8 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.eddy.browser.data.database.Bookmark
 import app.eddy.browser.privacy.SiteFeature
 import app.eddy.browser.ui.components.CheckRow
+import app.eddy.browser.ui.components.ChoiceDialog
 
 /** Shows the oldest pending prompt; later ones appear as earlier ones are answered. */
 @Composable
@@ -53,6 +55,15 @@ fun PromptHost(vm: BrowserViewModel) {
             text = { Text(str(R.string.host_wants_to_read_clipboard, p.host)) },
             confirmButton = { TextButton(onClick = { vm.answerPaste(p, true) }) { Text(str(R.string.paste)) } },
             dismissButton = { TextButton(onClick = { vm.answerPaste(p, false) }) { Text(str(R.string.block)) } },
+        )
+        is Prompt.RemoveBookmark -> ChoiceDialog<Pair<Bookmark, String>?>(
+            title = str(R.string.choose_bookmark_to_remove),
+            options = p.copies,
+            selected = null,
+            label = { item -> item?.first?.let { b -> b.title.ifBlank { b.url } }.orEmpty() },
+            onDismiss = { vm.dismissPrompt(p) },
+            onSelect = { item -> item?.let { vm.removeBookmark(p, it.first) } },
+            description = { item -> item?.second },
         )
         null -> Unit
     }

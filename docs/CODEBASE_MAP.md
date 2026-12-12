@@ -1,9 +1,9 @@
 # Codebase Map — Vedic
 
-**Last Verified:** 2026-12-05 (commit `4d2fd2d`)  
+**Last Verified:** 2026-12-12 (`v0.0.3` dev build · Eddy `0.6.45-beta`)  
 **Authoritative Module List:** [`settings.gradle.kts`](../settings.gradle.kts)
 
-Vedic is organized into **26 Gradle modules** (`:app`, `14` `:core:*`, `3` `:data:*`, `8` `:feature:*`) plus an included `build-logic` build and Python `tools/` pipeline.
+Vedic is organized into **27 Gradle modules** (`:app`, `14` `:core:*`, `3` `:data:*`, `9` `:feature:*`) plus an included `build-logic` build and Python `tools/` pipeline.
 
 ---
 
@@ -11,7 +11,7 @@ Vedic is organized into **26 Gradle modules** (`:app`, `14` `:core:*`, `3` `:dat
 
 | Path | Purpose & Responsibilities | Key Files |
 | --- | --- | --- |
-| `build-logic/convention` | Shared Android/Compose/Hilt/Room convention plugins, SDK levels (`minSdk 26`, `targetSdk 36`, `compileSdk 37.1`) | `VedicBuildPlugins.kt` |
+| `build-logic/convention` | Shared Android/Compose/Hilt/Room convention plugins, SDK levels (`minSdk 26`, `targetSdk 36`, `compileSdk 36`) | `VedicBuildPlugins.kt` |
 | `gradle/libs.versions.toml` | Single source of truth for all dependency & plugin versions | `libs.versions.toml` |
 | `config/detekt/detekt.yml` | Detekt static analysis ruleset | `detekt.yml` |
 | `tools/data-pipeline/` | Python corpus ingestion, Unicode validation, `.vpack` & SQLite builders | `build_sqlite.py`, `ingest_gita.py`, `ingest_packs.py`, `validate_corpus.py`, `license_policy.py` |
@@ -72,4 +72,5 @@ Feature modules depend on `:core:*` and `:data:*`, **never on sibling `:feature:
 | `:feature:settings` | `SettingsDashboardScreen`, `SettingsCategory`, `SettingsAppearanceScreen`, `SettingsDesignNavigationScreen`, `SettingsAppIconScreen`, `SettingsReadingAndLanguageScreens`, `SettingsSystemAndDataScreens`, `SettingsViewModel`, `SettingsCategoryViewModels`, `AppIconManager` |
 | `:feature:ai` | `AiScreen`, `AiProviderAndModelSheet`, `AiChatViewModel` |
 | `:feature:learning` | `LearningScreen`, `LearningViewModel` (flashcards, vocabulary, reading plans) |
+| `:feature:research-browser` | `VedicResearchBrowserScreen`, `VedicBrowserSettingsScreen`, `EddyRuntimeHost`, `EddyAppearanceAdapter`, `VedicBrowserDataMigrator`; vendored Eddy `0.6.45-beta` (`BrowserTab` / `BrowserLoadingStage`, `BrowserScreen`, `BrowserViewModel`, `TabManager`, `WebViewFactory`, `EddyWebViewClient`, `EddyChromeClient`, `ContentBlocker`, `DownloadEngine`, `BookmarkManager`) |
 | `:feature:widgets` | `VedicGlanceWidgets`, `DailyVerseReminderWorker`, `WidgetCoordinator`, `WidgetNavigationExtras` |

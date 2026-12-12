@@ -14,6 +14,20 @@ enum class Security { NONE, SECURE, INSECURE, ERROR }
 
 enum class ErrorKind { OFFLINE, DNS, SSL, TIMEOUT, UNAVAILABLE, INSECURE, BLOCKED }
 
+/**
+ * Explicit rendering/loading lifecycle for a [BrowserTab] so the UI never reveals an unpainted
+ * WebView frame or drops back to a white screen during slow networks or reused-WebView navigations.
+ */
+enum class BrowserLoadingStage {
+    IDLE_HOME,
+    STARTING,
+    LOADING_BEFORE_FIRST_PAINT,
+    AWAITING_VISUAL_COMMIT,
+    CONTENT_VISIBLE,
+    ERROR,
+    RENDERER_RECOVERY,
+}
+
 class PageError(
     val kind: ErrorKind,
     val url: String,
@@ -78,10 +92,19 @@ class BrowserTab(
     var shieldShown by mutableStateOf(false)
     /** The user turned blocking off for this site; the shield stays, crossed out, so it can be turned back on. */
     var siteBlockingOff by mutableStateOf(false)
-    /** False from leaving the start page until the page first draws, so the WebView's blank white is not shown. */
-    var painted by mutableStateOf(true)
+    /** False until the active navigation commits its first real frame so blank WebView surfaces stay hidden. */
+    var painted by mutableStateOf(initialUrl.isEmpty())
     /** The unpainted page was opened from the start page, which stays on screen until it draws. */
     var leftHome by mutableStateOf(false)
+    /** Structured loading stage backing [painted], home-preservation, and error/recovery transitions. */
+    var loadingStage by mutableStateOf(
+        if (initialUrl.isEmpty()) BrowserLoadingStage.IDLE_HOME else BrowserLoadingStage.STARTING,
+    )
+    /** Monotonic token incremented on every navigation start/reset to ignore stale async callbacks. */
+    var navigationId: Long = 0L
+        private set
+    /** Target URL for the in-flight navigation before the WebView commits it. */
+    var pendingUrl by mutableStateOf(initialUrl)
     /** Tab-switcher folder name; null means ungrouped. */
     var group by mutableStateOf<String?>(null)
     /** Opened by the page through window.open; closes itself if it lands on a blocked ad host. */
@@ -92,6 +115,89 @@ class BrowserTab(
 
     val isHome: Boolean get() = url.isEmpty()
     val host: String get() = UrlUtils.displayHost(url)
+
+    fun beginNavigation(targetUrl: String, fromHome: Boolean): Long {
+        navigationId++
+        pendingUrl = targetUrl
+        leftHome = fromHome
+        painted = false
+        isLoading = true
+        progress = progress.coerceAtLeast(5)
+        loadingStage = BrowserLoadingStage.STARTING
+        return navigationId
+    }
+
+    fun markPageStarted(startedUrl: String): Long {
+        if (loadingStage == BrowserLoadingStage.IDLE_HOME || loadingStage == BrowserLoadingStage.CONTENT_VISIBLE ||
+            loadingStage == BrowserLoadingStage.ERROR || loadingStage == BrowserLoadingStage.RENDERER_RECOVERY
+        ) {
+            navigationId++
+            leftHome = false
+        }
+        pendingUrl = startedUrl
+        painted = false
+        isLoading = true
+        loadingStage = BrowserLoadingStage.LOADING_BEFORE_FIRST_PAINT
+        return navigationId
+    }
+
+    fun markAwaitingVisualCommit(): Long {
+        if (loadingStage == BrowserLoadingStage.STARTING || loadingStage == BrowserLoadingStage.LOADING_BEFORE_FIRST_PAINT) {
+            loadingStage = BrowserLoadingStage.AWAITING_VISUAL_COMMIT
+        }
+        return navigationId
+    }
+
+    fun markContentVisible(expectedNavigationId: Long = navigationId): Boolean {
+        if (expectedNavigationId != navigationId || isHome || error != null) return false
+        painted = true
+        leftHome = false
+        loadingStage = BrowserLoadingStage.CONTENT_VISIBLE
+        return true
+    }
+
+    fun markError(pageError: PageError, failedUrl: String = pageError.url) {
+        navigationId++
+        error?.sslHandler?.cancel()
+        error = pageError
+        url = failedUrl
+        pendingUrl = failedUrl
+        isLoading = false
+        progress = 0
+        painted = false
+        leftHome = false
+        loadingStage = BrowserLoadingStage.ERROR
+    }
+
+    fun markRendererRecovery(pageError: PageError) {
+        navigationId++
+        error?.sslHandler?.cancel()
+        error = pageError
+        isLoading = false
+        progress = 0
+        painted = false
+        leftHome = false
+        loadingStage = BrowserLoadingStage.RENDERER_RECOVERY
+    }
+
+    fun resetToHome() {
+        navigationId++
+        error?.sslHandler?.cancel()
+        error = null
+        url = ""
+        pendingUrl = ""
+        title = ""
+        favicon = null
+        isLoading = false
+        progress = 0
+        canGoBack = false
+        canGoForward = false
+        blockedRaw = 0
+        blockedCount = 0
+        painted = true
+        leftHome = false
+        loadingStage = BrowserLoadingStage.IDLE_HOME
+    }
 
     fun displayTitle(fallback: String): String = when {
         title.isNotBlank() -> title
