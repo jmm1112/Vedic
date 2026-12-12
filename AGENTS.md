@@ -10,7 +10,7 @@ This is the canonical entry point for all AI coding agents and human engineers w
 | --- | --- |
 | **Application Name** | Vedic |
 | **Package / Application ID** | `com.vedic.app` (debug suffix `.debug`, `app/build.gradle.kts`) |
-| **Version** | `0.0.2` (`versionCode = 2`, `app/build.gradle.kts`) |
+| **Version** | `0.0.3` development build (`versionCode = 3`, `app/build.gradle.kts`) |
 | **Target Platform** | Native Android (Kotlin + Jetpack Compose) |
 | **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 36` · `buildToolsVersion = "36.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
 | **Current Status** | Phases 1–15 + `v0.0.2` native Browser, keyless AI & release verified (`docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |

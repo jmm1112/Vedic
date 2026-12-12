@@ -14,7 +14,19 @@ data class VedicAppRelease(
     val publishedAt: String,
     val releaseNotesMarkdown: String,
     val isPreRelease: Boolean,
+    val fdroidApk: VedicUpdateApk? = null,
 )
+
+data class VedicUpdateApk(
+    val releaseTag: String,
+    val url: String,
+    val sizeBytes: Long,
+    val sha256: String?,
+) {
+    companion object {
+        const val FILE_NAME = "vedic-fdroid-release.apk"
+    }
+}
 
 /**
  * Result of checking GitHub Releases against the currently installed version.

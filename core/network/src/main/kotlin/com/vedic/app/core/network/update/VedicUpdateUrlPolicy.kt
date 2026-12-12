@@ -32,7 +32,7 @@ object VedicUpdateUrlPolicy {
         val candidate = rawUrl?.trim().orEmpty()
         if (candidate.isEmpty()) return false
         val parsed = candidate.toHttpUrlOrNull() ?: return false
-        if (!parsed.isHttps) return false
+        if (!parsed.isHttps || parsed.port != 443 || parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
 
         val host = parsed.host.lowercase(Locale.ROOT)
         if (host !in TRUSTED_GITHUB_RELEASE_HOSTS) return false
@@ -45,6 +45,19 @@ object VedicUpdateUrlPolicy {
             }
         }
         return true
+    }
+
+    fun isVedicApkAssetUrl(rawUrl: String?, tag: String, fileName: String): Boolean {
+        val url = rawUrl?.toHttpUrlOrNull() ?: return false
+        return isTrustedReleaseOrDownloadUrl(rawUrl) && url.host == "github.com" &&
+            url.pathSegments == listOf(REPO_OWNER, REPO_NAME, "releases", "download", tag, fileName) &&
+            url.query == null && url.fragment == null
+    }
+
+    internal fun isReleaseAssetRedirectUrl(rawUrl: String): Boolean {
+        val url = rawUrl.toHttpUrlOrNull() ?: return false
+        return isTrustedReleaseOrDownloadUrl(rawUrl) && url.host in TRUSTED_GITHUB_RELEASE_HOSTS &&
+            url.host != "github.com" && url.host != "api.github.com"
     }
 
     /**

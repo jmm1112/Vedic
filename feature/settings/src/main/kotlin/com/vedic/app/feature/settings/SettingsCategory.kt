@@ -105,6 +105,7 @@ data class SettingsAppMetadata(
     val versionName: String = "1.0.0",
     val versionCode: Long = 1L,
     val applicationId: String = "com.vedic.app",
+    val canInstallGitHubUpdates: Boolean = false,
 )
 
 @Immutable

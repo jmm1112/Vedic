@@ -15,3 +15,11 @@
 
 ## Testing
 - Verified by `DesignSystemContrastTest`, `DesignSystemMatrixContrastTest`, `DesignSystemFallbackTest`, `ThemeConfigMigrationTest`, `ThemeMatrixScreenshotTest` (`8/8` Roborazzi), `AccessibilityAndScalingTest` (`200%` `fontScale`), `AppIconManagerTest`, `SettingsViewModelTest`, and live API 37 emulator walkthrough.
+
+## In-App Update Downloads
+
+**Settings → About Vedic → Check for Updates** preserves the GitHub release notes and update preferences. In the signed F-Droid release build, **Download update** fetches the release’s `vedic-fdroid-release.apk` through a unique, cancellable WorkManager download. The action bar displays animated byte progress and switches to **Install** after verification. A queued transfer waits for a network connection. Completed downloads remain available while the cached APK survives.
+
+Vedic streams the transfer into private cache, validates HTTPS release asset redirects, checks the asset size and available GitHub SHA-256 digest, and verifies the package name, release version, newer version code, and installed signing certificates. **Install** opens the Android Package Installer using a read-only FileProvider URI. On first use Android can require permission to install from Vedic. Return to App Update and tap **Install** again after granting it. If another store signed the installed app with a different key, use that store’s update path. The install permission is scoped to `app/src/fdroidRelease/AndroidManifest.xml`.
+
+JM Tube uses a persistent worker and an installer session callback. Vedic uses the same download and verification stages, with Android’s installer owning the final confirmation. See [Android long-running workers](https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running) and [PackageManager install permission](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()).

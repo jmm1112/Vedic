@@ -4,6 +4,10 @@ All notable changes for official public releases of Vedic are documented in this
 
 ## [Unreleased]
 
+### Added
+
+- F-Droid release builds download Vedic updates from **App Update**, with animated progress, cancellation, and retry. Vedic verifies the APK before opening Android’s install confirmation from the same screen.
+
 ## [0.0.2] — Vedic Browser Page Chat, Default Keyless Cloud AI & Inline Controls (2026-12-11)
 
 *Second public signed F-Droid release (`versionCode = 2`) promoting the native Eddy-powered Vedic Browser (with bottom tab enabled by default, top toolbar default, scrollable page chat, and **Use scripture references** toggle), introducing zero-setup free keyless cloud AI gateways (**Pollinations AI** as default), fixing browser scroll-to-hide layout padding, and restoring the full 701-verse MIT Hindi Bhagavad Gita corpus and APK flavor packaging.*

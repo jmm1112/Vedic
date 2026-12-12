@@ -3,6 +3,7 @@ package com.vedic.app.feature.settings
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -146,7 +148,13 @@ fun SettingsUpdateRouteScreen(
         appMetadata = appMetadata,
         onBack = onBack,
         onCheckNow = { viewModel.checkNow(appMetadata.versionName) },
-        onDownloadRelease = { release -> openVerifiedUrl(release.downloadUrl) },
+        onDownloadRelease = { release ->
+            val apk = release.fdroidApk
+            if (appMetadata.canInstallGitHubUpdates && apk != null) viewModel.downloadUpdate(apk)
+            else openVerifiedUrl(release.releasePageUrl)
+        },
+        onCancelDownload = viewModel::cancelDownload,
+        onInstallUpdate = { download -> viewModel.installUpdate(download, context::startActivity) },
         onOpenGitHubReleases = { release ->
             openVerifiedUrl(release?.releasePageUrl ?: VedicUpdateUrlPolicy.RELEASES_PAGE_URL)
         },
@@ -170,7 +178,7 @@ fun SettingsUpdateRouteScreen(
  * - Dynamic Vedic app logo header with version transition, APK size & publish date fact pills
  * - Categorized segmented Release Notes cards (`New`, `Improved`, `Fixed`) with clickable HTTPS links
  * - Update channel & automatic background check preferences
- * - Play-policy-compliant sticky action bar that opens verified GitHub Release / APK links in the browser
+ * - Sticky download progress and install actions for the F-Droid release variant
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -188,9 +196,15 @@ fun SettingsUpdateScreen(
     onClearSkippedVersion: () -> Unit,
     onDismissStatus: () -> Unit,
     modifier: Modifier = Modifier,
+    onCancelDownload: () -> Unit = {},
+    onInstallUpdate: (AppUpdateDownload) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val availableRelease = (uiState.result as? VedicUpdateCheckResult.UpdateAvailable)?.release
+    val download = uiState.download?.takeIf {
+        appMetadata.canInstallGitHubUpdates &&
+            (it.isActive || availableRelease == null || it.releaseTag == availableRelease.tagName)
+    }
     val installedVersion = remember(appMetadata.versionName) {
         VedicSemanticVersion.normalizeDisplayVersion(appMetadata.versionName)
     }
@@ -217,14 +231,29 @@ fun SettingsUpdateScreen(
             )
         },
         bottomBar = {
-            if (!uiState.isChecking) {
+            if (download?.isActive == true) {
+                UpdateDownloadProgress(download, onCancelDownload)
+            } else if (download?.stage == AppUpdateDownloadStage.READY) {
+                UpdateBottomActionBar(
+                    secondaryLabel = "Later",
+                    onSecondary = onBack,
+                    primaryLabel = "Install ${download.releaseTag}",
+                    primaryIcon = Icons.Outlined.Verified,
+                    onPrimary = { onInstallUpdate(download) },
+                )
+            } else if (!uiState.isChecking) {
                 when (val res = uiState.result) {
                     is VedicUpdateCheckResult.UpdateAvailable -> {
+                        val directDownload = appMetadata.canInstallGitHubUpdates && res.release.fdroidApk != null
                         UpdateBottomActionBar(
                             secondaryLabel = "Not now",
                             onSecondary = onBack,
-                            primaryLabel = "Download update",
-                            primaryIcon = Icons.Outlined.Download,
+                            primaryLabel = when {
+                                !directDownload -> "Release page"
+                                download?.stage == AppUpdateDownloadStage.FAILED -> "Retry download"
+                                else -> "Download update"
+                            },
+                            primaryIcon = if (directDownload) Icons.Outlined.Download else Icons.AutoMirrored.Outlined.OpenInNew,
                             onPrimary = { onDownloadRelease(res.release) },
                         )
                     }
@@ -267,6 +296,17 @@ fun SettingsUpdateScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    if (download?.stage == AppUpdateDownloadStage.FAILED) {
+                        item(key = "update_download_error") {
+                            VedicSurfaceCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                                Text(
+                                    download.error ?: "The downloaded update is unavailable. Download it again.",
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.testTag("update_download_error"),
+                                )
+                            }
+                        }
+                    }
                     uiState.statusMessage?.let { banner ->
                         item(key = "update_status_banner") {
                             VedicSurfaceCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
@@ -322,8 +362,10 @@ fun SettingsUpdateScreen(
                                 )
                             }
 
-                            item(key = "browser_handoff_notice") {
-                                BrowserHandoffNoticeCard(release = result.release)
+                            item(key = "update_install_notice") {
+                                UpdateInstallNoticeCard(
+                                    canDownload = appMetadata.canInstallGitHubUpdates && result.release.fdroidApk != null,
+                                )
                             }
 
                             val notes = uiState.parsedNotes
@@ -564,7 +606,7 @@ private fun ReleaseFactPill(
 }
 
 @Composable
-private fun BrowserHandoffNoticeCard(release: VedicAppRelease) {
+private fun UpdateInstallNoticeCard(canDownload: Boolean) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
@@ -581,11 +623,63 @@ private fun BrowserHandoffNoticeCard(release: VedicAppRelease) {
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
-            val assetHint = release.apkFileName?.let { " ($it)" }.orEmpty()
             Text(
-                text = "Tap Download update to open the verified GitHub Release$assetHint securely in your browser.",
+                text = if (canDownload) {
+                    "Vedic downloads and verifies the update. Tap Install when it’s ready. Android may first ask you to allow installs from Vedic."
+                } else {
+                    "Open the GitHub release page for details and available downloads."
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+@Composable
+private fun UpdateDownloadProgress(download: AppUpdateDownload, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    val downloading = download.stage == AppUpdateDownloadStage.DOWNLOADING
+    val knownSize = downloading && download.totalBytes > 0
+    val fraction = if (knownSize) {
+        (download.receivedBytes.toDouble() / download.totalBytes).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val animatedProgress = animateFloatAsState(fraction, label = "updateDownloadProgress")
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when (download.stage) {
+                            AppUpdateDownloadStage.WAITING -> "Waiting for the update download"
+                            AppUpdateDownloadStage.VERIFYING -> "Verifying ${download.releaseTag}"
+                            else -> "Downloading ${download.releaseTag}"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    if (downloading) {
+                        val received = Formatter.formatShortFileSize(context, download.receivedBytes)
+                        val detail = if (knownSize) {
+                            val total = Formatter.formatShortFileSize(context, download.totalBytes)
+                            "$received of $total · ${(fraction * 100).toInt()}%"
+                        } else {
+                            "$received downloaded"
+                        }
+                        Text(detail, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                TextButton(onClick = onCancel) { Text("Cancel") }
+            }
+            val indicator = Modifier.fillMaxWidth().testTag("update_download_progress")
+            if (knownSize) {
+                LinearProgressIndicator(progress = { animatedProgress.value.coerceIn(0f, 1f) }, modifier = indicator)
+            } else {
+                LinearProgressIndicator(modifier = indicator)
+            }
         }
     }
 }

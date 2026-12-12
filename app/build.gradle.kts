@@ -38,8 +38,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vedic.app"
-        versionCode = 2
-        versionName = "0.0.2"
+        versionCode = 3
+        versionName = "0.0.3"
     }
 
     flavorDimensions += "distribution"
@@ -104,6 +104,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.work.runtime.ktx)
     implementation(projects.core.model)
     implementation(projects.core.common)
     implementation(projects.core.security)

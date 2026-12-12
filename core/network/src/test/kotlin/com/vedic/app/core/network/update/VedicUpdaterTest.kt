@@ -170,5 +170,26 @@ class VedicUpdaterTest {
         assertThat(stableRelease.versionName).isEqualTo("0.2.0")
         assertThat(stableRelease.downloadUrl)
             .isEqualTo("https://github.com/jmm1112/Vedic/releases/tag/v0.2.0")
+        assertThat(stableRelease.fdroidApk).isNull()
+    }
+
+    @Test
+    fun usesOnlyTheFdroidReleaseAssetForInAppUpdates() {
+        val repo = VedicUpdateRepository(OkHttpClient(), mockk<VedicSettingsStore>(relaxed = true))
+        val digest = "a".repeat(64)
+        val result = repo.evaluateGitHubReleasesPayload(
+            payload = """[{"tag_name":"v0.0.4","assets":[
+                {"name":"vedic-playstore-release.apk","size":100,"browser_download_url":"https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-playstore-release.apk"},
+                {"name":"vedic-fdroid-release.apk","size":200,"digest":"sha256:$digest","browser_download_url":"https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-fdroid-release.apk"}
+            ]}]""".trimIndent(),
+            currentVersionName = "0.0.3",
+            includePreReleases = false,
+            checkedAtEpochMs = 1_000,
+        ) as VedicUpdateCheckResult.UpdateAvailable
+
+        assertThat(result.release.fdroidApk).isEqualTo(
+            VedicUpdateApk("v0.0.4", "https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-fdroid-release.apk", 200, digest),
+        )
+        assertThat(result.release.apkFileName).isEqualTo(VedicUpdateApk.FILE_NAME)
     }
 }

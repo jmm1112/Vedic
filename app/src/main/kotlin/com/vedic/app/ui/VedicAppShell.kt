@@ -246,6 +246,7 @@ fun VedicAppShell(
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE.toLong(),
             applicationId = BuildConfig.APPLICATION_ID,
+            canInstallGitHubUpdates = BuildConfig.DISTRIBUTION_CHANNEL == "fdroid" && !BuildConfig.DEBUG,
         )
     }
 

@@ -6,6 +6,9 @@
     <cache-path
         name="capture"
         path="capture/" />
+    <cache-path
+        name="app_updates"
+        path="app-updates/" />
     <files-path
         name="note_images"
         path="note_images/" />

@@ -1,9 +1,18 @@
 # AI Agent Handover — Vedic
 
-**Last Updated:** 2026-12-11  
-**Version:** `0.0.2` (`versionCode = 2` · Signed F-Droid Release Tagged `v0.0.2`)
+**Last Updated:** 2026-12-12
+
+**Version:** `0.0.3` development build (`versionCode = 3`). Published baseline `v0.0.2`.
 
 ---
+
+## Unreleased In-App Updates
+
+- **Base:** `6184010`. The working tree contains the updater feature and the local `0.0.3` version bump. The published version and release tag remain `v0.0.2`.
+- **Flow:** `SettingsUpdateViewModel` observes the unique `VedicUpdateDownloadWorker` request and the App Update action bar shows bytes, cancellation, verification, retry, and Install. `VedicUpdateDownloader` streams the official F-Droid release asset into app-private cache. `VedicUpdateInstaller` checks the installed signing certificates and newer version before handing the file to the system installer. Only the F-Droid release manifest requests permission to initiate package installs.
+- **Verification (2026-12-12):** `.\gradlew.bat :core:network:testDebugUnitTest :feature:settings:testDebugUnitTest :app:testFdroidDebugUnitTest --tests com.vedic.app.SettingsUpdaterUiTest :app:processPlaystoreReleaseMainManifest :app:assembleFdroidRelease :app:lintFdroidRelease detekt --continue` exited `0`. Network (11), Settings (4), and Compose (1) tests passed. Detekt reported zero findings. Release lint reported zero errors and 70 warnings. The Play release manifest excludes `REQUEST_INSTALL_PACKAGES`. `python tools/security_scan.py` passed across 542 files.
+- **APK:** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, `0.0.3`, versionCode `3`, 125,141,187 bytes). SHA-256 `CCBDD45D2093F86F4FD80011098A82B7EE677C7706C5D3D631FCD6C518D4C752`. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` exited `0`.
+- **Live verification:** Install a same-signed APK with the updater enabled and use a newer GitHub release with the official F-Droid asset. Watch progress, leave and reopen App Update, cancel and retry, then verify Android’s permission and confirmation dialogs. Use the original store to update installations signed by a different key.
 
 ## `v0.0.2` Browser Page Chat, Top Toolbar & Release Sync (2026-12-11)
 

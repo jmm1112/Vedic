@@ -3,6 +3,10 @@
 **Last Verified:** 2026-12-11 (`v0.0.2` / `versionCode = 2` · Native Vedic Browser Page Chat + Keyless Cloud AI + `Use scripture references` Toggle)  
 **Registry Companion:** [`docs/FEATURE_STATUS.md`](FEATURE_STATUS.md)
 
+## Unreleased App Update Downloader
+
+The `0.0.3` development build (`versionCode = 3`) adds in-app F-Droid update downloads and verification, animated progress, and an Android installer handoff. The signed APK, 16 affected tests, release lint, Detekt, and security scan passed on 2026-12-12. The published baseline is `v0.0.2`, and the live upgrade walkthrough requires a newer compatible release. See [handover](HANDOVER.md) and [the updater flow](features/design-navigation-settings.md#in-app-update-downloads).
+
 ## Status Classifications
 
 - **IMPLEMENTED AND VERIFIED:** Source code exists, compiles cleanly, and automated tests/builds/checks passed after the final edit.

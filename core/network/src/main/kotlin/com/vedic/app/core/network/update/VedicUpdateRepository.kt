@@ -228,7 +228,15 @@ class VedicUpdateRepository @Inject constructor(
             val name = asset["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
             name.endsWith(".apk", ignoreCase = true)
         }
-        val preferredApk = apkAssets.firstOrNull { asset ->
+        val fdroidAsset = apkAssets.firstOrNull { asset ->
+            asset["name"]?.jsonPrimitive?.contentOrNull == VedicUpdateApk.FILE_NAME &&
+                VedicUpdateUrlPolicy.isVedicApkAssetUrl(
+                    asset["browser_download_url"]?.jsonPrimitive?.contentOrNull,
+                    rawTag,
+                    VedicUpdateApk.FILE_NAME,
+                )
+        }
+        val preferredApk = fdroidAsset ?: apkAssets.firstOrNull { asset ->
             val name = asset["name"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase()
             name.contains("universal") || name.contains("arm64") || name.contains("release")
         } ?: apkAssets.firstOrNull()
@@ -252,6 +260,14 @@ class VedicUpdateRepository @Inject constructor(
             publishedAt = publishedAt,
             releaseNotesMarkdown = releaseNotes,
             isPreRelease = isPreRelease,
+            fdroidApk = fdroidAsset?.let { asset ->
+                VedicUpdateApk(
+                    releaseTag = rawTag,
+                    url = asset.getValue("browser_download_url").jsonPrimitive.content,
+                    sizeBytes = apkSize,
+                    sha256 = asset["digest"]?.jsonPrimitive?.contentOrNull?.removePrefix("sha256:"),
+                )
+            },
         )
     }
 }
