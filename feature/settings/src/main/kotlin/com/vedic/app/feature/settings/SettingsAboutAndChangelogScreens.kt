@@ -668,16 +668,36 @@ private val GitHubBrandIcon: ImageVector by lazy {
 
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
-        version = "0.0.3",
-        dateLabel = "December 12, 2026 · v0.0.3 Development Build",
-        preRelease = true,
+        version = "0.0.4",
+        dateLabel = "December 13, 2026 · v0.0.4 Release",
         badgeLabel = "Latest",
+        sections = listOf(
+            VedicChangelogSection(
+                title = "Vedic Browser",
+                items = listOf(
+                    "Browser errors, notifications, settings, and exports now use the Vedic Browser name.",
+                    "Pause keeps the background media card available. Play resumes playback, and Back and Forward jump 10 seconds.",
+                    "Start-page wallpapers update as soon as you choose, replace, or remove an image.",
+                ),
+            ),
+            VedicChangelogSection(
+                title = "Notes",
+                items = listOf(
+                    "AI formatting opens in a rendered note view. Note cards show formatted excerpts, and the Edit button opens the Markdown editor.",
+                ),
+            ),
+        ),
+    ),
+    VedicChangelogRelease(
+        version = "0.0.3",
+        dateLabel = "December 12, 2026 · v0.0.3 Release",
         sections = listOf(
             VedicChangelogSection(
                 title = "Vedic Browser Rendering Fixes & Eddy 0.6.45-beta",
                 items = listOf(
                     "Eliminated pure-white (#FFFFFF) bleed bands above and below browser content and fixed temporary blank white screens with missing toolbars during slow loads across Light, Dark, and AMOLED Dark modes.",
                     "Introduced explicit per-tab loading lifecycle stages, clipped WebView surfaces, elevated toolbar z-ordering, main-thread non-blocking content-blocker startup, and Activity WebView resume recovery without forcibly darkening websites.",
+                    "Start-page wallpapers now apply immediately after choosing, replacing, or removing an image in Browser Settings.",
                     "Merged upstream Eddy Browser 0.6.45-beta (Apache-2.0): faster startup filter loading, multi-copy bookmark removal chooser, hardened private-session & redirected downloads, same-mode tab closing, and preserved Top toolbar + scroll-padding crash guard.",
                 ),
             ),

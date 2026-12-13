@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.vedic.app.core.ui.compactMarkdownPreview
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,7 @@ fun KeepNoteCard(
     }
     val embeddedImages = remember(note.markdownBody) { NoteImageStorage.extractImages(note.markdownBody) }
     val textWithoutImages = remember(note.markdownBody) { NoteImageStorage.stripImageMarkdownForPreview(note.markdownBody) }
+    val formattedPreview = remember(textWithoutImages) { compactMarkdownPreview(textWithoutImages) }
     val parsedChecklist = remember(textWithoutImages) { KeepChecklistCodec.parse(textWithoutImages) }
 
     Surface(
@@ -271,7 +273,7 @@ fun KeepNoteCard(
             // Optional TL;DR summary line
             note.aiAssistedSummary?.takeIf { it.isNotBlank() }?.let { tldr ->
                 Text(
-                    text = tldr,
+                    text = remember(tldr) { compactMarkdownPreview(tldr) },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
@@ -367,9 +369,9 @@ fun KeepNoteCard(
                         }
                     }
                 }
-            } else if (textWithoutImages.isNotBlank()) {
+            } else if (formattedPreview.isNotBlank()) {
                 Text(
-                    text = textWithoutImages,
+                    text = formattedPreview,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     maxLines = if (isCompactGrid) 7 else 4,

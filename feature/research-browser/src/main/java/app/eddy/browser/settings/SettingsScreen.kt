@@ -169,7 +169,7 @@ private fun GeneralSettings(vm: EddySettingsController, s: Settings) {
     SettingsGroup(str(R.string.downloads)) {
         ChoiceRow(
             str(R.string.download_location), DownloadLocation.entries, s.downloadLocation,
-            { if (it == DownloadLocation.DOWNLOADS) str(R.string.downloads) else "Downloads/Eddy" },
+            { if (it == DownloadLocation.DOWNLOADS) str(R.string.downloads) else "${str(R.string.downloads)}/${DownloadLocation.BROWSER_FOLDER_NAME}" },
             { v -> vm.launchSettings { it.copy(downloadLocation = v) } },
         )
         SwitchRow(str(R.string.download_with_another_app), s.externalDownloads, { v -> vm.launchSettings { it.copy(externalDownloads = v) } }, str(R.string.download_with_another_app_summary))
@@ -242,7 +242,7 @@ private fun AdvancedSettings(vm: EddySettingsController, s: Settings) {
         }
     }
     SettingsGroup(str(R.string.back_up)) {
-        ActionRow(str(R.string.export_settings), { export.launch("eddy-settings.json") }, str(R.string.export_settings_hint))
+        ActionRow(str(R.string.export_settings), { export.launch("vedic-browser-settings.json") }, str(R.string.export_settings_hint))
         GroupDivider()
         ActionRow(str(R.string.import_settings), { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, str(R.string.import_settings_hint))
     }

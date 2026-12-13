@@ -67,7 +67,7 @@ class EddyIntegrationSmokeTest {
 
     @Test
     fun vedicBrowserBrandingAndAiPageContextAreConfigured() {
-        assertTrue(R.string.eddy_browser_name != 0)
+        assertTrue(R.string.vedic_browser_name != 0)
         assertTrue(R.string.vedic_ai_summarize != 0)
         assertTrue(R.string.save_to_vedic_notes != 0)
         val ctx = BrowserAiPageContext(

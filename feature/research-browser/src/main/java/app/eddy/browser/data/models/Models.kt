@@ -23,7 +23,13 @@ enum class TabLayout { GRID, LIST, COMPACT }
 enum class MotionPref { FULL, REDUCED }
 enum class HomeDensity { COMFORTABLE, COMPACT }
 enum class ShortcutStyle { MIXED, SQUIRCLE, CIRCLE, FLOWER }
-enum class DownloadLocation { DOWNLOADS, EDDY_FOLDER }
+enum class DownloadLocation {
+    DOWNLOADS, EDDY_FOLDER;
+
+    companion object {
+        const val BROWSER_FOLDER_NAME = "Vedic Browser"
+    }
+}
 enum class CloseTabBehavior { ADJACENT, RECENT }
 enum class UserAgentMode { DEFAULT, DESKTOP, CUSTOM }
 

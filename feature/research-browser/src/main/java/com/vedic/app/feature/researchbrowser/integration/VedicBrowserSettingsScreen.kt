@@ -120,7 +120,7 @@ fun VedicBrowserSettingsScreen(
                                 settings = settings,
                                 onExitSettings = onBack,
                                 onOpenVedicAppearance = onOpenVedicAppearance,
-                                rootTitle = str(R.string.eddy_browser_name) + " " + str(R.string.settings),
+                                rootTitle = str(R.string.vedic_browser_name) + " " + str(R.string.settings),
                             )
                         }
                     }

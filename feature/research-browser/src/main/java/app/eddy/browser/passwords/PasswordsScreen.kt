@@ -245,7 +245,7 @@ fun PasswordsScreenContent(
             str(R.string.export_passwords),
             str(R.string.the_file_is_plain_text_anyone_who_can_op),
             str(R.string.export), { confirmExport = false },
-        ) { confirmExport = false; export.launch("eddy-passwords.csv") }
+        ) { confirmExport = false; export.launch("vedic-browser-passwords.csv") }
     }
     if (adding) LoginEditor(passwords, null, onDismiss = { adding = false })
     editing?.let { LoginEditor(passwords, it, onDismiss = { editing = null }) }

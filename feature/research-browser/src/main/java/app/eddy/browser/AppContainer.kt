@@ -19,9 +19,9 @@ import app.eddy.browser.data.database.EddyDatabase
 import app.eddy.browser.data.models.Settings
 import app.eddy.browser.data.preferences.SettingsStore
 import app.eddy.browser.downloads.DownloadEngine
-import app.eddy.browser.browser.MediaService
 import app.eddy.browser.downloads.DownloadService
 import app.eddy.browser.history.HistoryManager
+import app.eddy.browser.home.Wallpaper
 import app.eddy.browser.passwords.PasswordManager
 import app.eddy.browser.privacy.ContentBlocker
 import app.eddy.browser.privacy.FilterUpdateService
@@ -57,6 +57,7 @@ class AppContainer(private val app: Application) {
     }
 
     val database by lazy { EddyDatabase.create(app) }
+    val wallpaper by lazy { Wallpaper(app) }
     val history by lazy { HistoryManager(database.history(), scope) }
     val bookmarks by lazy { BookmarkManager(database, scope) }
     val sites by lazy { SitePermissions(database.sites(), scope) }
@@ -75,7 +76,6 @@ class AppContainer(private val app: Application) {
     fun start() {
         startWebViewEarly()
         DownloadService.createChannels(app)
-        MediaService.createChannel(app)
         FilterUpdateService.schedule(app)
         scope.launch {
             val initial = settings.value

@@ -110,9 +110,9 @@ data class NoteInlineAiState(
  */
 internal fun cleanAiFormattedNoteBody(raw: String): String {
     val trimmed = raw.trim()
-    val fenceRegex = Regex("^```(?:markdown|md|text)?\\s*\\n([\\s\\S]*?)\\n```$")
+    val fenceRegex = Regex("(?is)^(`{3,}|~{3,})[ \\t]*(?:markdown|md|text)?[ \\t]*\\r?\\n(.*?)\\r?\\n\\1[ \\t]*$")
     val match = fenceRegex.find(trimmed)
-    return (match?.groupValues?.getOrNull(1) ?: trimmed).trim()
+    return (match?.groupValues?.getOrNull(2) ?: trimmed).trim()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -433,7 +433,7 @@ internal fun NoteInlineAiSheet(
                                     .verticalScroll(rememberScrollState()),
                             ) {
                                 VedicMarkdownContent(
-                                    markdown = aiState.outputMarkdown,
+                                    markdown = if (aiState.isStreaming) aiState.outputMarkdown else cleanAiFormattedNoteBody(aiState.outputMarkdown),
                                     isStreaming = aiState.isStreaming,
                                 )
                             }

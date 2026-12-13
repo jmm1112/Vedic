@@ -1,5 +1,5 @@
 <resources>
-    <string name="eddy_browser_name">Vedic Browser</string>
+    <string name="vedic_browser_name">Vedic Browser</string>
     <string name="vedic_ai_summarize">Vedic AI</string>
     <string name="save_to_vedic_notes">Save to Vedic Notes</string>
     <string name="channel_downloads_active">Active downloads</string>
@@ -10,6 +10,9 @@
     <string name="channel_media">Media playback</string>
     <string name="media_playing">Playing in Vedic Browser</string>
     <string name="media_pause">Pause</string>
+    <string name="media_play">Play</string>
+    <string name="media_rewind">Back 10 seconds</string>
+    <string name="media_forward">Forward 10 seconds</string>
     <plurals name="downloading_count">
         <item quantity="one">Downloading %d file</item>
         <item quantity="other">Downloading %d files</item>
@@ -116,8 +119,8 @@
     <string name="too_large_to_copy">Too large to copy</string>
     <string name="password_updated">Password updated</string>
     <string name="password_saved">Password saved</string>
-    <string name="eddy_will_not_offer_to_save_passwords_fo">Eddy will not offer to save passwords for %1$s</string>
-    <string name="eddy_could_not_decrypt_this_password">Eddy could not decrypt this password</string>
+    <string name="eddy_will_not_offer_to_save_passwords_fo">Vedic Browser will not offer to save passwords for %1$s</string>
+    <string name="eddy_could_not_decrypt_this_password">Vedic Browser could not decrypt this password</string>
     <string name="opening_other_apps_is_turned_off">Opening other apps is turned off</string>
     <string name="popup_blocked">Popup blocked</string>
     <string name="allow">Allow</string>
@@ -130,15 +133,15 @@
     <string name="the_certificate_date_is_invalid">The certificate date is invalid.</string>
     <string name="the_certificate_is_invalid">The certificate is invalid.</string>
     <string name="you_re_offline">You\'re offline</string>
-    <string name="check_your_wi_fi_or_mobile_data_connecti">Check your Wi-Fi or mobile data connection. Eddy retries when you reconnect.</string>
+    <string name="check_your_wi_fi_or_mobile_data_connecti">Check your Wi-Fi or mobile data connection. Vedic Browser retries when you reconnect.</string>
     <string name="can_t_find_this_site">Can\'t find this site</string>
-    <string name="eddy_could_not_find_check_the_spelling_o">Eddy could not find %1$s. Check the spelling or try again later.</string>
+    <string name="eddy_could_not_find_check_the_spelling_o">Vedic Browser could not find %1$s. Check the spelling or try again later.</string>
     <string name="connection_isn_t_private">Connection isn\'t private</string>
-    <string name="eddy_could_not_verify_this_site_s_securi">Eddy could not verify this site\'s security certificate.</string>
+    <string name="eddy_could_not_verify_this_site_s_securi">Vedic Browser could not verify this site\'s security certificate.</string>
     <string name="took_too_long_to_respond">Took too long to respond</string>
     <string name="this_page_isn_t_available">This page isn\'t available</string>
     <string name="this_site_doesn_t_support_https">This site doesn\'t support HTTPS</string>
-    <string name="eddy_blocked_this_page">Eddy blocked this page</string>
+    <string name="eddy_blocked_this_page">Vedic Browser blocked this page</string>
     <string name="try_again">Try again</string>
     <string name="go_back">Go back</string>
     <string name="continue_without_https">Continue without HTTPS</string>
@@ -146,7 +149,7 @@
     <string name="back_to_safety">Back to safety</string>
     <string name="proceed_anyway_unsafe">Proceed anyway (unsafe)</string>
     <string name="load_this_site_without_https">Load this site without HTTPS?</string>
-    <string name="anything_you_send_to_travels_unencrypted">Anything you send to %1$s travels unencrypted, and anyone on the network can read or change it. Eddy allows plain http for this site until you close the app.</string>
+    <string name="anything_you_send_to_travels_unencrypted">Anything you send to %1$s travels unencrypted, and anyone on the network can read or change it. Vedic Browser allows plain http for this site until you close the app.</string>
     <string name="continue_label">Continue</string>
     <string name="continue_to_an_unsafe_site">Continue to an unsafe site?</string>
     <string name="attackers_may_be_able_to_read_or_change">Attackers may be able to read or change what you send to %1$s, including passwords and card numbers. Continue only if you accept that risk.</string>
@@ -287,7 +290,7 @@
     <string name="no_history_yet">No history yet</string>
     <string name="pages_you_visit_will_show_up_here">Pages you visit will show up here.</string>
     <string name="clear_all_history">Clear all history?</string>
-    <string name="eddy_will_erase_every_page_from_your_bro">Eddy will erase every page from your browsing history.</string>
+    <string name="eddy_will_erase_every_page_from_your_bro">Vedic Browser will erase every page from your browsing history.</string>
     <string name="clear_all">Clear all</string>
     <string name="history_cleared_2">History cleared</string>
     <string name="today">Today</string>
@@ -298,13 +301,13 @@
     <string name="add_password">Add password</string>
     <string name="export_to_csv">Export to CSV</string>
     <string name="reset_never_save_sites">Reset “Never save” sites</string>
-    <string name="eddy_will_offer_to_save_passwords_on_eve">Eddy will offer to save passwords on every site again</string>
+    <string name="eddy_will_offer_to_save_passwords_on_eve">Vedic Browser will offer to save passwords on every site again</string>
     <string name="passwords_are_locked">Passwords are locked</string>
     <string name="confirm_your_screen_lock_to_continue">Confirm your screen lock to continue.</string>
     <string name="unlock">Unlock</string>
     <string name="search_passwords">Search passwords</string>
     <string name="no_saved_passwords">No saved passwords</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">When you sign in or sign up on a site, Eddy offers to save the login here.</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">When you sign in or sign up on a site, Vedic Browser offers to save the login here.</string>
     <string name="export_passwords">Export passwords?</string>
     <string name="the_file_is_plain_text_anyone_who_can_op">The file is plain text. Anyone who can open it can read every password in it. Save it somewhere private and delete it after you import it elsewhere.</string>
     <string name="export">Export</string>
@@ -314,7 +317,7 @@
     <string name="copy_password">Copy password</string>
     <string name="open_site">Open site</string>
     <string name="delete_this_password">Delete this password?</string>
-    <string name="eddy_will_remove_the_saved_login_for_the">Eddy will remove the saved login for %1$s. The account itself stays unchanged.</string>
+    <string name="eddy_will_remove_the_saved_login_for_the">Vedic Browser will remove the saved login for %1$s. The account itself stays unchanged.</string>
     <string name="copy">Copy %1$s</string>
     <string name="edit_password">Edit password</string>
     <string name="website">Website</string>
@@ -325,7 +328,7 @@
     <string name="dynamic_colors">Dynamic colors</string>
     <string name="use_colors_from_your_wallpaper">Use colors from your wallpaper</string>
     <string name="app_icon">App icon</string>
-    <string name="the_new_icon_appears_after_you_leave_edd">The new icon appears after you leave Eddy.</string>
+    <string name="the_new_icon_appears_after_you_leave_edd">The new icon appears after you leave Vedic Browser.</string>
     <string name="layout">Layout</string>
     <string name="title_sections_shortcut_columns">Title, sections, shortcut columns</string>
     <string name="toolbar_position">Toolbar position</string>
@@ -337,7 +340,7 @@
     <string name="full">Full</string>
     <string name="reduced">Reduced</string>
     <string name="haptic_feedback">Haptic feedback</string>
-    <string name="eddy_also_respects_the_system_remove_ani">Eddy also respects the system Remove animations setting.</string>
+    <string name="eddy_also_respects_the_system_remove_ani">Vedic Browser also respects the system Remove animations setting.</string>
     <string name="web_content">Web content</string>
     <string name="darken_websites">Darken websites</string>
     <string name="dark_colors_for_sites_without_a_dark_the">Dark colors for sites without a dark theme, when your phone is in dark mode</string>
@@ -363,77 +366,77 @@
     <string name="last_updated_december_2026">Last updated December 2026</string>
     <string name="last_updated_september_2026">Last updated September 2026</string>
     <string name="the_short_version">The short version</string>
-    <string name="eddy_does_not_collect_sell_or_share_your">"Eddy does not collect, sell or share your personal data. It has no accounts, advertising, analytics or crash reporting. "</string>
+    <string name="eddy_does_not_collect_sell_or_share_your">"Vedic Browser does not collect, sell or share your personal data. It has no accounts, advertising, analytics or crash reporting. "</string>
     <string name="the_only_thing_it_sends_to_the_developer">"The only thing it sends to the developer is a support message you choose to send. "</string>
     <string name="your_history_bookmarks_settings_and_down">Your history, bookmarks, settings and downloads list stay on your device.</string>
-    <string name="what_eddy_stores_on_your_device">What Eddy stores on your device</string>
-    <string name="you_can_delete_all_of_this_at_any_time_i">• Browsing history. Eddy deletes entries older than 90 days and never saves history for incognito tabs.
+    <string name="what_eddy_stores_on_your_device">What Vedic Browser stores on your device</string>
+    <string name="you_can_delete_all_of_this_at_any_time_i">• Browsing history. Vedic Browser deletes entries older than 90 days and never saves history for incognito tabs.
 • Bookmarks, folders and home-page shortcuts.
 • Your settings, including which menu items you show, and the choices you make for individual sites, such as camera or location access.
-• Open tabs and their page previews, so Eddy can restore them when you reopen the app. Eddy never saves incognito tabs.
-• The start page wallpaper, if you choose one. Eddy keeps a resized copy without the photo\'s location or other details.
+• Open tabs and their page previews, so Vedic Browser can restore them when you reopen the app. Vedic Browser never saves incognito tabs.
+• The start page wallpaper, if you choose one. Vedic Browser keeps a resized copy without the photo\'s location or other details.
 • Site icons, and the cookies, site data and cache that web pages create through the browser engine.
 • A list of your downloads. The files themselves go to your Downloads folder.
-• Saved logins. Eddy stores the site address and username, and encrypts each password with a key that stays in the Android Keystore.
-• Counts of blocked ads, trackers and tracking parameters for the privacy report. Eddy does not record which sites or requests they came from.
+• Saved logins. Vedic Browser stores the site address and username, and encrypts each password with a key that stays in the Android Keystore.
+• Counts of blocked ads, trackers and tracking parameters for the privacy report. Vedic Browser does not record which sites or requests they came from.
 
 You can delete all of this at any time in Settings &gt; Privacy and security &gt; Clear browsing data, or by uninstalling the app.
 
-If you export your settings (Settings &gt; Advanced &gt; Export settings), Eddy writes them, including your start page shortcuts and search engines, to a file in the place you choose. Eddy does not upload it and cannot delete it for you.</string>
-    <string name="network_requests_eddy_makes">Network requests Eddy makes</string>
-    <string name="besides_loading_the_pages_you_ask_for_ed">Besides loading the pages you ask for, Eddy makes these requests:
-• Search suggestions: as you type, Eddy sends your text to your search engine to fetch suggestions. Turn this off in Settings &gt; General.
-• Site icons: Eddy may request /favicon.ico from a site on your home page.
-• Filter lists: Eddy downloads the ad and tracker lists you enable from their publishers about once a day.
+If you export your settings (Settings &gt; Advanced &gt; Export settings), Vedic Browser writes them, including your start page shortcuts and search engines, to a file in the place you choose. Vedic Browser does not upload it and cannot delete it for you.</string>
+    <string name="network_requests_eddy_makes">Network requests Vedic Browser makes</string>
+    <string name="besides_loading_the_pages_you_ask_for_ed">Besides loading the pages you ask for, Vedic Browser makes these requests:
+• Search suggestions: as you type, Vedic Browser sends your text to your search engine to fetch suggestions. Turn this off in Settings &gt; General.
+• Site icons: Vedic Browser may request /favicon.ico from a site on your home page.
+• Filter lists: Vedic Browser downloads the ad and tracker lists you enable from their publishers about once a day.
 • Downloads you start.
-• Updates: when you tap Check for updates in Settings &gt; About, Eddy asks GitHub for the newest release. After an update, Eddy downloads the notes for the new version from GitHub once.
-• Translation: when you choose Translate in the menu, Eddy opens the page through Google Translate, so Google receives the page address.
+• Updates: when you tap Check for updates in Settings &gt; About, Vedic Browser asks GitHub for the newest release. After an update, Vedic Browser downloads the notes for the new version from GitHub once.
+• Translation: when you choose Translate in the menu, Vedic Browser opens the page through Google Translate, so Google receives the page address.
 • Support messages: see below.
 
 Each site, search engine and list host you contact can see your IP address and the usual information a browser sends, and applies its own privacy policy.</string>
-    <string name="components_eddy_relies_on">Components Eddy relies on</string>
-    <string name="eddy_shows_web_pages_with_android_system">Eddy shows web pages with Android System WebView, a Google component built on Chromium. WebView includes Safe Browsing, which can send partial, anonymised fingerprints of addresses to Google to warn you about dangerous sites. Eddy does not control this and adds no tracking of its own. Google\'s privacy policy covers that feature.</string>
-    <string name="android_may_show_a_notice_when_this_happ">• Camera, microphone and location: Eddy uses these only when a website asks and you allow it. You can change each choice per site.
+    <string name="components_eddy_relies_on">Components Vedic Browser relies on</string>
+    <string name="eddy_shows_web_pages_with_android_system">Vedic Browser shows web pages with Android System WebView, a Google component built on Chromium. WebView includes Safe Browsing, which can send partial, anonymised fingerprints of addresses to Google to warn you about dangerous sites. Vedic Browser does not control this and adds no tracking of its own. Google\'s privacy policy covers that feature.</string>
+    <string name="android_may_show_a_notice_when_this_happ">• Camera, microphone and location: Vedic Browser uses these only when a website asks and you allow it. You can change each choice per site.
 • Notifications: show download progress.
-• Clipboard: when you open the address bar, Eddy reads the clipboard once to offer a “paste link” suggestion. Eddy does not store or send it. Android may show a notice when this happens.
-• Network state: lets Eddy show offline pages and retry when you reconnect.</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">"When you sign in or sign up on a site, Eddy asks whether to save or update the login. It asks only after the sign-in works, and never in incognito tabs. "</string>
-    <string name="passwords_stay_on_your_device_eddy_does">"Passwords stay on your device: Eddy does not sync, upload or share them. Eddy fills a saved login only after you tap its suggestion, and only on the exact site address where you saved it. "</string>
-    <string name="if_your_device_has_a_screen_lock_eddy_as">"If your device has a screen lock, Eddy asks for it before showing the password list, and hides that screen from screenshots and the recent-apps view. "</string>
-    <string name="passwords_you_copy_leave_the_clipboard_a">Passwords you copy leave the clipboard after a minute. If you export passwords, Eddy writes a plain-text CSV file to the place you choose and cannot protect it afterwards. You can turn saving and autofill off in Settings &gt; Privacy and security, and delete saved logins at any time.</string>
+• Clipboard: when you open the address bar, Vedic Browser reads the clipboard once to offer a “paste link” suggestion. Vedic Browser does not store or send it. Android may show a notice when this happens.
+• Network state: lets Vedic Browser show offline pages and retry when you reconnect.</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">"When you sign in or sign up on a site, Vedic Browser asks whether to save or update the login. It asks only after the sign-in works, and never in incognito tabs. "</string>
+    <string name="passwords_stay_on_your_device_eddy_does">"Passwords stay on your device: Vedic Browser does not sync, upload or share them. Vedic Browser fills a saved login only after you tap its suggestion, and only on the exact site address where you saved it. "</string>
+    <string name="if_your_device_has_a_screen_lock_eddy_as">"If your device has a screen lock, Vedic Browser asks for it before showing the password list, and hides that screen from screenshots and the recent-apps view. "</string>
+    <string name="passwords_you_copy_leave_the_clipboard_a">Passwords you copy leave the clipboard after a minute. If you export passwords, Vedic Browser writes a plain-text CSV file to the place you choose and cannot protect it afterwards. You can turn saving and autofill off in Settings &gt; Privacy and security, and delete saved logins at any time.</string>
     <string name="support_messages">Support messages</string>
-    <string name="settings_support_lets_you_send_a_message">"Settings &gt; Support lets you send a message to the developer. Eddy sends it only when you tap Send. "</string>
-    <string name="it_includes_your_message_your_email_addr">"It includes your message, your email address if you enter one, and the Eddy and Android version numbers. "</string>
-    <string name="eddy_delivers_it_through_web3forms_web3f">"Eddy delivers it through Web3Forms (web3forms.com), which forwards it by email and applies its own privacy policy. "</string>
-    <string name="the_developer_uses_it_only_to_answer_you">"The developer uses it only to answer you and improve Eddy, and does not share it. "</string>
-    <string name="to_limit_abuse_eddy_stores_the_time_of_y">To limit abuse, Eddy stores the time of your last message on your device and allows one message every 10 minutes.</string>
+    <string name="settings_support_lets_you_send_a_message">"Settings &gt; Support lets you send a message to the developer. Vedic Browser sends it only when you tap Send. "</string>
+    <string name="it_includes_your_message_your_email_addr">"It includes your message, your email address if you enter one, and the Vedic Browser and Android version numbers. "</string>
+    <string name="eddy_delivers_it_through_web3forms_web3f">"Vedic Browser delivers it through Web3Forms (web3forms.com), which forwards it by email and applies its own privacy policy. "</string>
+    <string name="the_developer_uses_it_only_to_answer_you">"The developer uses it only to answer you and improve Vedic Browser, and does not share it. "</string>
+    <string name="to_limit_abuse_eddy_stores_the_time_of_y">To limit abuse, Vedic Browser stores the time of your last message on your device and allows one message every 10 minutes.</string>
     <string name="do_not_track_and_blocking">Do Not Track and blocking</string>
-    <string name="when_you_enable_it_eddy_sends_the_do_not">"When you enable it, Eddy sends the Do Not Track and Global Privacy Control signals. Sites can ignore them. "</string>
+    <string name="when_you_enable_it_eddy_sends_the_do_not">"When you enable it, Vedic Browser sends the Do Not Track and Global Privacy Control signals. Sites can ignore them. "</string>
     <string name="ad_and_tracker_blocking_is_best_effort_a">Ad and tracker blocking is best-effort and cannot stop every form of tracking.</string>
     <string name="incognito_tabs">Incognito tabs</string>
-    <string name="incognito_tabs_save_no_history_page_prev">"Incognito tabs save no history, page previews or site choices. Eddy erases their cookies and site data when the last incognito tab closes. "</string>
+    <string name="incognito_tabs_save_no_history_page_prev">"Incognito tabs save no history, page previews or site choices. Vedic Browser erases their cookies and site data when the last incognito tab closes. "</string>
     <string name="on_devices_whose_webview_cannot_keep_tha">"On devices whose WebView cannot keep that storage separate, incognito tabs share cookies with normal tabs, and Settings &gt; Privacy and security tells you when that applies. "</string>
-    <string name="incognito_does_not_hide_your_activity_fr">Incognito does not hide your activity from websites, your network, your employer or your internet provider. Eddy keeps files you download and bookmarks you make.</string>
+    <string name="incognito_does_not_hide_your_activity_fr">Incognito does not hide your activity from websites, your network, your employer or your internet provider. Vedic Browser keeps files you download and bookmarks you make.</string>
     <string name="children">Children</string>
-    <string name="eddy_is_a_general_purpose_browser_and_is">Eddy is a general-purpose browser and is not directed at children.</string>
+    <string name="eddy_is_a_general_purpose_browser_and_is">Vedic Browser is a general-purpose browser and is not directed at children.</string>
     <string name="changes_and_questions">Changes and questions</string>
     <string name="when_this_policy_changes_the_new_version">"When this policy changes, the new version ships with the app and the date above changes. "</string>
     <string name="for_questions_use_settings_support_or_co">For questions, use Settings &gt; Support or contact the developer through the app\'s store page.</string>
     <string name="beta_software">Beta software</string>
-    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">"Eddy is in beta. It may contain bugs, features may change or disappear, and you could lose tabs, bookmarks or settings. "</string>
+    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">"Vedic Browser is in beta. It may contain bugs, features may change or disappear, and you could lose tabs, bookmarks or settings. "</string>
     <string name="keep_your_own_copy_of_anything_important">Keep your own copy of anything important, for example by exporting your bookmarks.</string>
     <string name="licence">Licence</string>
-    <string name="eddy_is_free_software_under_the_apache_l">Eddy is free software under the Apache License 2.0. You may use, study, share and change it for any purpose under that licence, and nothing on this page limits it. You are responsible for the sites you visit and the content you view or download.</string>
+    <string name="eddy_is_free_software_under_the_apache_l">Vedic Browser is free software under the Apache License 2.0. You may use, study, share and change it for any purpose under that licence, and nothing on this page limits it. You are responsible for the sites you visit and the content you view or download.</string>
     <string name="security_warnings">Security warnings</string>
-    <string name="eddy_warns_you_about_connection_and_cert">"Eddy warns you about connection and certificate problems. If you continue anyway, you accept the risk. "</string>
+    <string name="eddy_warns_you_about_connection_and_cert">"Vedic Browser warns you about connection and certificate problems. If you continue anyway, you accept the risk. "</string>
     <string name="blocking_of_ads_trackers_and_dangerous_s">Blocking of ads, trackers and dangerous sites is a convenience and does not catch everything.</string>
     <string name="third_party_content_and_software">Third-party content and software</string>
-    <string name="web_pages_search_engines_filter_lists_an">"Web pages, search engines, filter lists and downloaded files come from third parties. Eddy does not control or endorse them, and their own terms apply. "</string>
-    <string name="eddy_uses_android_system_webview_and_ope">Eddy uses Android System WebView and open-source libraries, which remain under their own licences.</string>
+    <string name="web_pages_search_engines_filter_lists_an">"Web pages, search engines, filter lists and downloaded files come from third parties. Vedic Browser does not control or endorse them, and their own terms apply. "</string>
+    <string name="eddy_uses_android_system_webview_and_ope">Vedic Browser uses Android System WebView and open-source libraries, which remain under their own licences.</string>
     <string name="no_warranty">No warranty</string>
-    <string name="eddy_is_provided_as_is_and_as_available">Eddy is provided “as is” and “as available”, without warranties of any kind, express or implied, including fitness for a particular purpose, reliability or freedom from errors.</string>
+    <string name="eddy_is_provided_as_is_and_as_available">Vedic Browser is provided “as is” and “as available”, without warranties of any kind, express or implied, including fitness for a particular purpose, reliability or freedom from errors.</string>
     <string name="limitation_of_liability">Limitation of liability</string>
-    <string name="to_the_fullest_extent_permitted_by_law_t">To the fullest extent permitted by law, the developer is not liable for any indirect, incidental or consequential damages, or for loss of data, arising from your use of Eddy.</string>
+    <string name="to_the_fullest_extent_permitted_by_law_t">To the fullest extent permitted by law, the developer is not liable for any indirect, incidental or consequential damages, or for loss of data, arising from your use of Vedic Browser.</string>
     <string name="changes">Changes</string>
     <string name="new_versions_of_the_app_may_update_this">New versions of the app may update this page.</string>
     <string name="protection">Protection</string>
@@ -468,8 +471,8 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="clear_browsing_data">Clear browsing data</string>
     <string name="history_cookies_cache_and_more">History, cookies, cache and more</string>
     <string name="clear_when_i_leave">Clear when I leave</string>
-    <string name="deletes_history_open_tabs_cookies_site_d">Deletes history, open tabs, cookies, site data and cache when you swipe Eddy away or it closes</string>
-    <string name="incognito_tabs_use_a_separate_storage_pr">Incognito tabs use a separate storage profile. Eddy deletes it when the last incognito tab closes.</string>
+    <string name="deletes_history_open_tabs_cookies_site_d">Deletes history, open tabs, cookies, site data and cache when you swipe Vedic Browser away or it closes</string>
+    <string name="incognito_tabs_use_a_separate_storage_pr">Incognito tabs use a separate storage profile. Vedic Browser deletes it when the last incognito tab closes.</string>
     <string name="this_device_s_webview_cannot_isolate_inc">This device\'s WebView cannot isolate incognito storage. Incognito tabs skip history and cache but share cookies with normal tabs.</string>
     <string name="browsing_history_range">Browsing history range: %1$s</string>
     <string name="browsing_history">Browsing history</string>
@@ -490,7 +493,7 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="filter_lists_updated">Filter lists updated</string>
     <string name="last_updated">Last updated %1$s</string>
     <string name="never_updated">Never updated</string>
-    <string name="eddy_refreshes_lists_about_once_a_day_wh">Eddy refreshes lists about once a day when you are online. It applies domain rules only.</string>
+    <string name="eddy_refreshes_lists_about_once_a_day_wh">Vedic Browser refreshes lists about once a day when you are online. It applies domain rules only.</string>
     <string name="name">Name</string>
     <string name="list_url">List URL</string>
     <string name="treat_as_tracker_list">Treat as tracker list</string>
@@ -500,7 +503,7 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="searxng_instance">SearXNG instance</string>
     <string name="add_custom_search_engine">Add custom search engine</string>
     <string name="use_s_where_the_query_goes" formatted="false">Use %s where the query goes</string>
-    <string name="eddy_asks_your_default_engine_for_sugges">Eddy asks your default engine for suggestions. Turn them off in General.</string>
+    <string name="eddy_asks_your_default_engine_for_sugges">Vedic Browser asks your default engine for suggestions. Turn them off in General.</string>
     <string name="custom_search_engine">Custom search engine</string>
     <string name="search_url_with_s" formatted="false">Search URL (with %s)</string>
     <string name="suggestions_url_optional">Suggestions URL (optional)</string>
@@ -517,13 +520,13 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="restore_layout_closing">Restore, layout, closing</string>
     <string name="advanced">Advanced</string>
     <string name="user_agent_developer">User agent, developer</string>
-    <string name="about_eddy">About Eddy</string>
+    <string name="about_eddy">About Vedic Browser</string>
     <string name="version_and_default_browser">Version and default browser</string>
     <string name="support">Support</string>
     <string name="send_feedback_or_report_a_bug">Send feedback or report a bug</string>
     <string name="legal">Legal</string>
     <string name="privacy_policy">Privacy policy</string>
-    <string name="what_eddy_stores_and_what_it_sends">What Eddy stores and what it sends</string>
+    <string name="what_eddy_stores_and_what_it_sends">What Vedic Browser stores and what it sends</string>
     <string name="terms_of_service">Terms of service</string>
     <string name="licence_and_disclaimers">Licence and disclaimers</string>
     <string name="search">Search</string>
@@ -539,7 +542,7 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="download_location">Download location</string>
     <string name="behavior">Behavior</string>
     <string name="restore_tabs_on_launch">Restore tabs on launch</string>
-    <string name="eddy_does_not_restore_incognito_tabs">Eddy does not restore incognito tabs</string>
+    <string name="eddy_does_not_restore_incognito_tabs">Vedic Browser does not restore incognito tabs</string>
     <string name="switch_to_tabs_opened_by_links">Switch to tabs opened by links</string>
     <string name="when_off_they_open_in_the_background">When off, they open in the background</string>
     <string name="tab_switcher_layout">Tab switcher layout</string>
@@ -557,7 +560,7 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="not_set_uses_mobile_default">Not set (uses mobile default)</string>
     <string name="developer">Developer</string>
     <string name="web_debugging">Web debugging</string>
-    <string name="recent_log_output_from_eddy_for_bug_repo">Recent log output from Eddy, for bug reports</string>
+    <string name="recent_log_output_from_eddy_for_bug_repo">Recent log output from Vedic Browser, for bug reports</string>
     <string name="reset_all_settings">Reset all settings</string>
     <string name="restores_defaults_bookmarks_and_history">Restores defaults. Bookmarks and history stay.</string>
     <string name="back_up">Back up</string>
@@ -567,20 +570,20 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="import_settings_hint">Restores them from a file you exported. Passwords and bookmarks have their own export.</string>
     <string name="settings_exported">Settings exported</string>
     <string name="settings_imported">Settings imported</string>
-    <string name="not_an_eddy_settings_file">This is not an Eddy settings file</string>
+    <string name="not_an_eddy_settings_file">This is not a Vedic Browser settings file</string>
     <string name="user_agent_string">User agent string</string>
     <string name="reset_all_settings_2">Reset all settings?</string>
-    <string name="eddy_restores_every_setting_to_its_defau">Eddy restores every setting to its default.</string>
+    <string name="eddy_restores_every_setting_to_its_defau">Vedic Browser restores every setting to its default.</string>
     <string name="reset_2">Reset</string>
     <string name="replay_welcome_tour">Replay welcome tour</string>
-    <string name="walk_through_eddy_s_setup_again">Walk through Eddy\'s setup again</string>
+    <string name="walk_through_eddy_s_setup_again">Walk through Vedic Browser\'s setup again</string>
     <string name="default_browser">Default browser</string>
-    <string name="eddy_is_your_default_browser">Eddy is your default browser</string>
-    <string name="make_eddy_your_default_browser">Make Eddy your default browser</string>
+    <string name="eddy_is_your_default_browser">Vedic Browser is your default browser</string>
+    <string name="make_eddy_your_default_browser">Make Vedic Browser your default browser</string>
     <string name="opens_a_system_prompt">Opens a system prompt</string>
-    <string name="eddy_has_no_advertising_analytics_or_tra">Eddy has no advertising, analytics or tracking code and sends no telemetry. It contacts the network to load the pages you open, fetch search suggestions (if you enable them), fetch favicons for sites on your home page, update filter lists, and send support messages you write.</string>
+    <string name="eddy_has_no_advertising_analytics_or_tra">Vedic Browser has no advertising, analytics or tracking code and sends no telemetry. It contacts the network to load the pages you open, fetch search suggestions (if you enable them), fetch favicons for sites on your home page, update filter lists, and send support messages you write.</string>
     <string name="version">Version %1$s</string>
-    <string name="beta_eddy_is_in_development_expect_bugs">Beta · Eddy is in development. Expect bugs.</string>
+    <string name="beta_eddy_is_in_development_expect_bugs">Beta · Vedic Browser is in development. Expect bugs.</string>
     <string name="please_wait_min_before_sending_another_m">Please wait %1$s min before sending another message.</string>
     <string name="sent_thanks_for_reaching_out">Sent. Thanks for reaching out.</string>
     <string name="could_not_send_check_your_connection_and">Could not send. Check your connection and try again.</string>
@@ -588,13 +591,13 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="email_optional">Email (optional)</string>
     <string name="message">Message</string>
     <string name="send">Send</string>
-    <string name="your_message_your_email_if_you_add_one_a">"Your message, your email if you add one, and the Eddy and Android versions go to the developer through Web3Forms. "</string>
+    <string name="your_message_your_email_if_you_add_one_a">"Your message, your email if you add one, and the Vedic Browser and Android versions go to the developer through Web3Forms. "</string>
     <string name="see_the_privacy_policy_for_details">See the privacy policy for details.</string>
     <string name="skip">Skip</string>
-    <string name="welcome_to_eddy">Welcome to Eddy</string>
+    <string name="welcome_to_eddy">Welcome to Vedic Browser</string>
     <string name="welcome_subtitle">A fast browser that keeps your data on your device.</string>
     <string name="private_by_default">Private by default</string>
-    <string name="eddy_blocks_ads_and_trackers_and_sends_n">Eddy blocks ads and trackers and sends no telemetry. Your history, bookmarks and passwords never leave your phone.</string>
+    <string name="eddy_blocks_ads_and_trackers_and_sends_n">Vedic Browser blocks ads and trackers and sends no telemetry. Your history, bookmarks and passwords never leave your phone.</string>
     <string name="password_manager">Password manager</string>
     <string name="built_for_one_hand">Built for one hand</string>
     <string name="address_bar_tabs_and_menu_sit_within_thu">Address bar, tabs and menu sit within thumb reach. The bar shrinks as you scroll, so pages get the space.</string>
@@ -609,14 +612,14 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="light">Light</string>
     <string name="dark">Dark</string>
     <string name="links_from_other_apps_open_here">Links from other apps open here</string>
-    <string name="make_eddy_the_default">Make Eddy the default</string>
+    <string name="make_eddy_the_default">Make Vedic Browser the default</string>
     <string name="open_links_from_other_apps_here">Open links from other apps here</string>
     <string name="add_search_widget">Add search widget</string>
     <string name="search_from_your_home_screen">Search from your home screen</string>
     <string name="shortcuts_hidden_show_them_again_in_sett">Shortcuts hidden. Show them again in Settings &gt; Appearance &gt; Start page</string>
     <string name="incognito_2">Incognito</string>
     <string name="private_browsing">Private browsing</string>
-    <string name="eddy_does_not_save_the_pages_you_open_he">"Eddy does not save the pages you open here to history. "</string>
+    <string name="eddy_does_not_save_the_pages_you_open_he">"Vedic Browser does not save the pages you open here to history. "</string>
     <string name="it_erases_cookies_and_site_data_when_you">"It erases cookies and site data when you close the last incognito tab. "</string>
     <string name="this_device_s_webview_shares_cookies_and">"This device\'s WebView shares cookies and site data with normal tabs, so they are not erased. "</string>
     <string name="websites_and_your_network_can_still_see">Websites and your network can still see what you do.</string>
@@ -660,7 +663,7 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="retry_file">Retry %1$s</string>
     <string name="import_from_html_file">Import from HTML file</string>
     <string name="could_not_read_page_source">Could not read this page\'s source</string>
-    <string name="eddy_could_not_load">Eddy could not load %1$s.</string>
+    <string name="vedic_browser_could_not_load">Vedic Browser could not load %1$s.</string>
     <string name="the_page">the page</string>
     <string name="page_wants_to_open_app">This page wants to open a link in another app:\n\n%1$s</string>
     <string name="unknown">unknown</string>
@@ -676,8 +679,8 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="web_debugging_hint">Lets chrome://inspect attach to pages over USB</string>
     <string name="skipped_suffix">, %1$s skipped</string>
     <string name="voice_search">Voice search</string>
-    <string name="discord_title">Eddy has a Discord</string>
-    <string name="discord_message">Join the new Eddy Discord server to chat with other users, report bugs, suggest features and hear about releases first.</string>
+    <string name="discord_title">Vedic Browser has a Discord</string>
+    <string name="discord_message">Join the new Vedic Browser Discord server to chat with other users, report bugs, suggest features and hear about releases first.</string>
     <!-- Folder under fastlane/metadata/android that holds this language's changelogs. -->
     <string name="blocking_off_for_site">Ad and tracker blocking is off for this site</string>
     <string name="changelog_locale">en-US</string>
@@ -757,19 +760,19 @@ Each site, search engine and list host you contact can see your IP address and t
     <string name="level_strict">Strict</string>
     <string name="level_custom">Custom</string>
     <string name="privacy_report">Privacy report</string>
-    <string name="privacy_report_summary">What Eddy has blocked so far</string>
+    <string name="privacy_report_summary">What Vedic Browser has blocked so far</string>
     <string name="since_date">Since %1$s</string>
     <string name="ads_and_trackers_blocked">Ads and trackers blocked</string>
     <string name="tracking_parameters_removed">Tracking parameters removed from links</string>
     <string name="status">Status</string>
     <string name="lists_on_domains">%1$d of %2$d lists on · %3$d domains</string>
     <string name="sites_with_blocking_off">Sites with blocking off</string>
-    <string name="privacy_report_footnote">These counts stay on your device. Eddy does not record which sites or requests it blocked.</string>
+    <string name="privacy_report_footnote">These counts stay on your device. Vedic Browser does not record which sites or requests it blocked.</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="checking">Checking…</string>
     <string name="could_not_check_for_updates">Could not check for updates. Try again later.</string>
-    <string name="eddy_is_up_to_date">Eddy is up to date</string>
-    <string name="version_available">Eddy %1$s is available</string>
+    <string name="eddy_is_up_to_date">Vedic Browser is up to date</string>
+    <string name="version_available">Vedic Browser %1$s is available</string>
     <string name="no_release_notes">No release notes.</string>
     <string name="level_balanced_desc">Blocks ads, trackers and third-party cookies. Sites keep working.</string>
     <string name="level_strict_desc">Everything in Balanced, and clears your data when you leave.</string>

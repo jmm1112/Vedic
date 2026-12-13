@@ -34,13 +34,25 @@ Builds:
     subdir: app
     gradle:
       - fdroid
+  - versionName: '0.0.3'
+    versionCode: 3
+    commit: v0.0.3
+    subdir: app
+    gradle:
+      - fdroid
+  - versionName: '0.0.4'
+    versionCode: 4
+    commit: v0.0.4
+    subdir: app
+    gradle:
+      - fdroid
 
 MaintainerNotes: |-
   Built using JDK 21 (bytecode target 17) and Android SDK 36 (build-tools 36.0.0).
   Upstream provides Fastlane metadata in fastlane/metadata/android/en-US/ including 512x512 icon.png,
-  phoneScreenshots, and release changelogs (1.txt, 2.txt).
+  phoneScreenshots, and release changelogs (1.txt through 4.txt).
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '0.0.2'
-CurrentVersionCode: 2
+CurrentVersion: '0.0.4'
+CurrentVersionCode: 4

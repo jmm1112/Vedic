@@ -334,7 +334,7 @@ class DownloadEngine(
         val contentUriString: String = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val folder = Environment.DIRECTORY_DOWNLOADS +
-                if (settings().downloadLocation == DownloadLocation.EDDY_FOLDER) "/Eddy" else ""
+                if (settings().downloadLocation == DownloadLocation.EDDY_FOLDER) "/${DownloadLocation.BROWSER_FOLDER_NAME}" else ""
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, d.fileName)
                 put(MediaStore.Downloads.MIME_TYPE, d.mimeType.ifBlank { "application/octet-stream" })

@@ -7,9 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -99,13 +97,13 @@ fun HomeScreen(
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       Box(Modifier.fillMaxSize()) {
-        val context = LocalContext.current
-        val wallpaper by produceState<Bitmap?>(null, vm.wallpaperVersion) {
-            value = if (vm.wallpaperVersion == 0L) null else withContext(Dispatchers.IO) { Wallpaper.load(context) }
+        val wallpaperVersion by vm.wallpaperVersion.collectAsStateWithLifecycle()
+        val wallpaper by produceState<Bitmap?>(null, wallpaperVersion) {
+            value = if (wallpaperVersion == 0L) null else vm.wallpaper.load()
         }
         val image = wallpaper
         if (image != null) {
-            Image(image.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(image.asImageBitmap(), null, Modifier.fillMaxSize().testTag("browser_home_wallpaper"), contentScale = ContentScale.Crop)
             // Keeps the title and sections readable on any photo.
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f)))
         } else if (settings.homeShowBackground) AmbientShapes()
@@ -211,7 +209,7 @@ private fun Wordmark(incognito: Boolean, modifier: Modifier = Modifier) {
             brandLogo()
         }
         Text(
-            if (incognito) str(R.string.incognito_2) else str(R.string.eddy_browser_name),
+            if (incognito) str(R.string.incognito_2) else str(R.string.vedic_browser_name),
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center,
             color = if (incognito) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,

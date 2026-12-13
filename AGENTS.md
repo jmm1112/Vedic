@@ -10,10 +10,10 @@ This is the canonical entry point for all AI coding agents and human engineers w
 | --- | --- |
 | **Application Name** | Vedic |
 | **Package / Application ID** | `com.vedic.app` (debug suffix `.debug`, `app/build.gradle.kts`) |
-| **Version** | `0.0.3` development build (`versionCode = 3`, `app/build.gradle.kts`) |
+| **Version** | `0.0.4` (`versionCode = 4`, `app/build.gradle.kts`) |
 | **Target Platform** | Native Android (Kotlin + Jetpack Compose) |
 | **SDK Levels** | `minSdk = 26` (Android 8.0) · `targetSdk = 36` · `compileSdk = 36` · `buildToolsVersion = "36.0.0"` (`build-logic/convention/src/main/kotlin/com/vedic/app/buildlogic/VedicBuildPlugins.kt`) |
-| **Current Status** | Phases 1–15 + `v0.0.2` published release + `v0.0.3` dev build (Browser rendering/slow-network fixes, Eddy `0.6.45-beta`, F-Droid in-app updater; `docs/PROJECT_STATUS.md`, `docs/FEATURE_STATUS.md`) |
+| **Current Status** | Phases 1–15 + `v0.0.4` (Vedic Browser branding and playback controls, rendered AI-formatted notes) |
 | **Primary Technologies** | Kotlin `2.4.21`, AGP `9.1.1`, Jetpack Compose `1.13.0`, Material 3 `1.5.0`, Navigation 3 `1.2.1`, Hilt `2.60.1`, KSP `2.3.12`, Room `2.8.5`, DataStore `1.3.0` + Tink `1.24.0`, Media3 `1.11.1`, Coil `3.6.3`, Glance `1.2.0`, LiteRT-LM `0.18.0`, Backdrop `2.0.1`, Haze `2.1.0`, WebKit `1.17.0` |
 
 ---

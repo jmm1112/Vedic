@@ -8,7 +8,6 @@ import android.os.PersistableBundle
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,7 +22,6 @@ import app.eddy.browser.browser.Screen
 import app.eddy.browser.browser.SnackbarMessage
 import app.eddy.browser.data.models.Settings
 import app.eddy.browser.data.preferences.SettingsStore
-import app.eddy.browser.home.Wallpaper
 import app.eddy.browser.passwords.ClipboardClearReceiver
 import app.eddy.browser.passwords.PasswordManager
 import app.eddy.browser.privacy.ContentBlocker
@@ -51,7 +49,7 @@ interface EddySettingsController {
     val blockerUpdating: StateFlow<Boolean>
     val sites: SitePermissions
     val passwords: PasswordManager
-    val wallpaperVersion: Long
+    val wallpaperVersion: StateFlow<Long>
     val incognitoIsolated: Boolean
     val pageBridgeSupported: Boolean
 
@@ -83,8 +81,7 @@ class EddySettingsViewModel(private val app: Application) : AndroidViewModel(app
     override val sites: SitePermissions = container.sites
     override val passwords: PasswordManager = container.passwords
 
-    override var wallpaperVersion by mutableLongStateOf(Wallpaper.file(app).lastModified())
-        private set
+    override val wallpaperVersion: StateFlow<Long> = container.wallpaper.version
 
     override val incognitoIsolated: Boolean
         get() = runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }.getOrDefault(false)
@@ -109,20 +106,13 @@ class EddySettingsViewModel(private val app: Application) : AndroidViewModel(app
     }
 
     override fun setWallpaper(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val saved = Wallpaper.save(app, uri)
-            withContext(Dispatchers.Main) {
-                if (saved) wallpaperVersion = System.currentTimeMillis()
-                else snackbar(str(R.string.could_not_use_that_image))
-            }
+        viewModelScope.launch {
+            if (!container.wallpaper.save(uri)) snackbar(str(R.string.could_not_use_that_image))
         }
     }
 
     override fun removeWallpaper() {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { Wallpaper.file(app).delete() }
-            wallpaperVersion = 0L
-        }
+        viewModelScope.launch { container.wallpaper.remove() }
     }
 
     fun applyInitialPage(pageName: String?) {

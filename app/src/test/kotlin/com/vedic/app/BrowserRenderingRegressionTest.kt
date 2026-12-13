@@ -1,6 +1,8 @@
 package com.vedic.app
 
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import app.eddy.browser.browser.BrowserViewModel
 import app.eddy.browser.browser.Prompt
 import app.eddy.browser.data.database.Bookmark
 import app.eddy.browser.data.models.ToolbarPosition
+import app.eddy.browser.settings.EddySettingsViewModel
 import com.google.common.truth.Truth
 import com.google.common.truth.Truth.assertThat
 import com.vedic.app.core.designsystem.VedicTheme
@@ -34,6 +37,7 @@ import com.vedic.app.feature.researchbrowser.integration.EddyRuntimeHost
 import com.vedic.app.feature.researchbrowser.integration.VedicBrowserSettingsScreen
 import com.vedic.app.feature.researchbrowser.integration.VedicResearchBrowserScreen
 import com.vedic.app.ui.bottomNavigationOverlapPadding
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -300,6 +304,55 @@ class BrowserRenderingRegressionTest {
             assertThat(vm.prompts).doesNotContain(prompt)
         } finally {
             runBlocking { store.update { it.copy(toolbarPosition = ToolbarPosition.TOP) } }
+        }
+    }
+
+    @Test
+    fun startPageRendersWallpaperChangesFromSeparateBrowserSettings() {
+        lateinit var browser: BrowserViewModel
+        lateinit var settings: EddySettingsViewModel
+        lateinit var photo: File
+        val wallpaper = composeRule.onAllNodesWithTag("browser_home_wallpaper")
+
+        composeRule.setContent {
+            val activity = LocalContext.current as ComponentActivity
+            browser = ViewModelProvider(activity)[BrowserViewModel::class.java]
+            settings = ViewModelProvider(activity)[EddySettingsViewModel::class.java]
+            VedicTheme {
+                VedicResearchBrowserScreen(onOpenBrowserSettings = {}, onExitBrowser = {})
+            }
+        }
+        composeRule.runOnIdle {
+            browser.tabs.newTab(url = "", incognito = false)
+            photo = File.createTempFile("wallpaper", ".png", settings.getApplication<android.app.Application>().cacheDir)
+        }
+
+        fun choosePhoto(color: Int) {
+            val bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(color)
+            photo.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            bitmap.recycle()
+            composeRule.runOnIdle { settings.setWallpaper(Uri.fromFile(photo)) }
+        }
+
+        try {
+            assertThat(wallpaper.fetchSemanticsNodes()).isEmpty()
+            choosePhoto(Color.RED)
+            composeRule.waitUntil(timeoutMillis = 10_000) { wallpaper.fetchSemanticsNodes().isNotEmpty() }
+            val firstVersion = browser.wallpaperVersion.value
+            assertThat(firstVersion).isGreaterThan(0L)
+
+            choosePhoto(Color.BLUE)
+            composeRule.waitUntil(timeoutMillis = 10_000) { browser.wallpaperVersion.value > firstVersion }
+            assertThat(settings.wallpaperVersion.value).isEqualTo(browser.wallpaperVersion.value)
+            composeRule.onNodeWithTag("browser_home_wallpaper").assertIsDisplayed()
+
+            composeRule.runOnIdle { settings.removeWallpaper() }
+            composeRule.waitUntil(timeoutMillis = 10_000) { wallpaper.fetchSemanticsNodes().isEmpty() }
+            assertThat(browser.wallpaperVersion.value).isEqualTo(0L)
+        } finally {
+            composeRule.runOnIdle { settings.removeWallpaper() }
+            photo.delete()
         }
     }
 

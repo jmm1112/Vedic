@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.eddy.browser.data.models.HomeDensity
 import app.eddy.browser.data.models.MotionPref
 import app.eddy.browser.data.models.Settings
@@ -121,13 +122,14 @@ fun StartPageSettings(vm: EddySettingsController, s: Settings) {
 
 @Composable
 private fun WallpaperRow(vm: EddySettingsController) {
+    val wallpaperVersion by vm.wallpaperVersion.collectAsStateWithLifecycle()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::setWallpaper) }
     var menu by remember { mutableStateOf(false) }
     val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     Box {
         ActionRow(
-            str(R.string.wallpaper), { if (vm.wallpaperVersion == 0L) choose() else menu = true },
-            if (vm.wallpaperVersion == 0L) str(R.string.wallpaper_none) else str(R.string.wallpaper_set),
+            str(R.string.wallpaper), { if (wallpaperVersion == 0L) choose() else menu = true },
+            if (wallpaperVersion == 0L) str(R.string.wallpaper_none) else str(R.string.wallpaper_set),
         )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(str(R.string.choose_image)) }, onClick = { menu = false; choose() })

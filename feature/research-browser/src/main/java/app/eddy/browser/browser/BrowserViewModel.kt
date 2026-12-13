@@ -25,7 +25,6 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -79,7 +78,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.eddy.browser.R
-import app.eddy.browser.home.Wallpaper
 import java.util.UUID
 
 enum class Screen { BROWSER, TABS, BOOKMARKS, HISTORY, DOWNLOADS, PASSWORDS, SETTINGS, PDF, SOURCE }
@@ -301,12 +299,16 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     private var suggestJob: Job? = null
     private var scrollAccum = 0
     private var ignoreScrollUntil = 0L
+    private val notificationMediaHandler: (BrowserMediaCommand) -> Unit = { command ->
+        tabs.tabs.forEach { tab ->
+            tab.webView?.let { BrowserMediaControls.dispatch(it, command, factory.pageBridgeSupported) }
+        }
+    }
 
     init {
         // Find belongs to the page it searched; switching tabs closes it instead of showing that page's count here.
         viewModelScope.launch { snapshotFlow { tabs.selectedId }.collect { id -> if (find != null && find?.tabId != id) closeFind() } }
-        // ponytail: top-level documents only; media inside cross-origin iframes (embedded players) keeps playing.
-        MediaService.pauseAll = { tabs.tabs.forEach { it.webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m => m.pause())", null) } }
+        MediaService.onCommand = notificationMediaHandler
         viewModelScope.launch {
             // The last session ended without the swipe cleanup running (the system had stopped its service).
             if (settings.clearOnExit && ExitCleanup.pending(app)) runCatching { ExitCleanup.run(app, container) }
@@ -346,22 +348,17 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     override fun launchSettings(block: (Settings) -> Settings) { viewModelScope.launch { store.update(block) } }
 
-    /** Changes whenever the start-page wallpaper is set or removed; 0 means none. */
-    override var wallpaperVersion by mutableLongStateOf(Wallpaper.file(app).lastModified())
-        private set
+    internal val wallpaper = container.wallpaper
+    override val wallpaperVersion: StateFlow<Long> = wallpaper.version
 
     override fun setWallpaper(uri: Uri) {
         viewModelScope.launch {
-            if (withContext(Dispatchers.IO) { Wallpaper.save(app, uri) }) wallpaperVersion = System.currentTimeMillis()
-            else snackbar(str(R.string.could_not_use_that_image))
+            if (!wallpaper.save(uri)) snackbar(str(R.string.could_not_use_that_image))
         }
     }
 
     override fun removeWallpaper() {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { Wallpaper.file(app).delete() }
-            wallpaperVersion = 0
-        }
+        viewModelScope.launch { wallpaper.remove() }
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -1409,7 +1406,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     }
 
     override fun onCleared() {
-        MediaService.pauseAll = null
+        if (MediaService.onCommand === notificationMediaHandler) {
+            MediaService.onCommand = null
+            MediaService.stop(app)
+        }
         readAloud.release()
         runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback) }
         if (tabs.tabs.any { it.incognito }) endPrivateSession()

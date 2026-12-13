@@ -85,6 +85,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +109,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import com.vedic.app.core.ui.VedicMarkdownContent
+import com.vedic.app.core.ui.compactMarkdownPreview
 import com.vedic.app.core.ui.VedicSurfaceCard
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,7 +139,8 @@ fun NoteEditorRouteScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val inlineAiState by viewModel.inlineAiState.collectAsStateWithLifecycle()
 
-    var previewMode by remember { mutableStateOf(false) }
+    var previewChoice by rememberSaveable(noteId, initialPassageUrn, startAsChecklist) { mutableStateOf<Boolean?>(null) }
+    val previewMode = previewChoice ?: (noteId != null && initialPassageUrn.isNullOrBlank() && !uiState.isChecklistMode)
     var showMarkdownBar by remember { mutableStateOf(false) }
     var showTldrField by remember { mutableStateOf(false) }
     var showCheckedItems by remember { mutableStateOf(true) }
@@ -240,14 +243,14 @@ fun NoteEditorRouteScreen(
                         )
                     }
                     IconButton(
-                        onClick = { previewMode = !previewMode },
+                        onClick = { previewChoice = !previewMode },
                         modifier = Modifier
                             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                             .testTag("note_editor_preview_toggle"),
                     ) {
                         Icon(
                             imageVector = if (previewMode) Icons.Outlined.Edit else Icons.Outlined.Visibility,
-                            contentDescription = if (previewMode) "Edit note" else "Preview rendered Markdown",
+                            contentDescription = if (previewMode) "Edit note" else "Read formatted note",
                             tint = if (previewMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -376,7 +379,7 @@ fun NoteEditorRouteScreen(
                             if (uiState.tldrSummary.isNotBlank()) {
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = uiState.tldrSummary,
+                                    text = remember(uiState.tldrSummary) { compactMarkdownPreview(uiState.tldrSummary) },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium,
@@ -816,7 +819,7 @@ fun NoteEditorRouteScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
-                                                text = related.markdownBody,
+                                                text = remember(related.markdownBody) { compactMarkdownPreview(related.markdownBody) },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 3,
@@ -1187,8 +1190,16 @@ fun NoteEditorRouteScreen(
             },
             onStop = viewModel::stopInlineNoteAi,
             onClear = viewModel::clearInlineNoteAi,
-            onReplaceNoteContent = viewModel::applyInlineAiReplaceNote,
-            onAppendToNote = viewModel::applyInlineAiAppendNote,
+            onReplaceNoteContent = {
+                viewModel.applyInlineAiReplaceNote()
+                val formatted = cleanAiFormattedNoteBody(inlineAiState.outputMarkdown)
+                previewChoice = !KeepChecklistCodec.isPureChecklist(formatted)
+            },
+            onAppendToNote = {
+                viewModel.applyInlineAiAppendNote()
+                val formatted = cleanAiFormattedNoteBody(inlineAiState.outputMarkdown)
+                previewChoice = uiState.markdownBody.isNotBlank() || !KeepChecklistCodec.isPureChecklist(formatted)
+            },
             onSetAsTldr = viewModel::applyInlineAiAsTldr,
             onOpenInMainVedicAi = if (onAskAiForNote != null && uiState.noteId != null) {
                 { prompt ->

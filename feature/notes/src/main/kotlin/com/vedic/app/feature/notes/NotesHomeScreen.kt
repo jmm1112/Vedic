@@ -93,6 +93,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.vedic.app.core.ui.compactMarkdownPreview
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1112,7 +1113,7 @@ fun NotesHomeRouteScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(note.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                             Text(
-                                                text = note.markdownBody,
+                                                text = remember(note.markdownBody) { compactMarkdownPreview(note.markdownBody) },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 2,

@@ -18,6 +18,8 @@ All Research Browser settings live inside **`Vedic → Settings → Browser Sett
 
 A stored toolbar position is respected on upgrade. For an existing installation, select **Top** in **Browser interface → Toolbar position** to move the toolbar. **Reset all browser settings** also restores the Top default.
 
+Choose **Browser interface → Start page → Wallpaper** to select, replace, or remove the start-page photo. The change appears when you return to an open start page and carries over to new start pages and app restarts. Vedic stores a resized copy in its private storage.
+
 ## 3. Intentionally Removed Duplicate / Standalone Items
 - **Removed (Centralized in Vedic Appearance / App Icon):** Theme mode, Pure black dark mode (AMOLED), Dynamic colour, Eddy 6-colour swatch picker, Browser App Icon picker.
 - **Removed (Centralized in Vedic About / Licences / Updater / System):** `BetaBanner`, `About Eddy`, `Support`, `Privacy Policy`, `Terms of Service`, `Check for updates`, `Replay welcome tour`, `Make Eddy your default browser`.

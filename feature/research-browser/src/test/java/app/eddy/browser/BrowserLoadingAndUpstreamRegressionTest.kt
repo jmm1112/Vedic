@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -270,12 +271,14 @@ class BrowserLoadingAndUpstreamRegressionTest {
             // 2 copies in different folders -> returns Choose(copies) instead of deleting blindly.
             manager.save(Bookmark(title = "Gita Root", url = url, folderId = 0L))
             manager.save(Bookmark(title = "Gita Study", url = url, folderId = 42L))
+            withTimeout(5_000) { manager.bookmarks.first { rows -> rows.count { it.url == url } == 2 } }
             val result = manager.toggle(url, "Gita")
             assertTrue(result is ToggleResult.Choose)
             val copies = (result as ToggleResult.Choose).copies
             assertEquals(2, copies.size)
 
             manager.delete(copies.first())
+            withTimeout(5_000) { manager.bookmarks.first { rows -> rows.count { it.url == url } == 1 } }
             assertEquals(1, db.bookmarks().forUrl(url).size)
         } finally {
             scope.cancel()

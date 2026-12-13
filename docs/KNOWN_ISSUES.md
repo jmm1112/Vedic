@@ -1,6 +1,6 @@
 # Known Issues — Vedic
 
-**Last Verified:** 2026-12-12
+**Last Verified:** 2026-12-13
 
 ---
 
@@ -14,6 +14,7 @@
 | `ISS-004` | On-device `.litertlm` inference unbenchmarked on physical hardware | Low | Vedic AI (Local) | **PENDING VERIFICATION** | `LiteRtLmLocalEngine` (`0.18.0`) compiles and passes unit/contract tests, but requires a physical device + downloaded `.litertlm` model for live GPU/CPU latency profiling. |
 | `ISS-005` | Native Eddy Research Browser live WebView (slow-network/AMOLED), PiP, download service, and biometric password vault flows pending physical-device E2E run | Low | Research Browser (`:feature:research-browser`) | **PENDING VERIFICATION** | Module compiles cleanly (`0.6.45-beta`), `90` browser unit/Robolectric tests + `BrowserRenderingRegressionTest` pixel-sampling pass; run interactive manual checklist in `docs/browser/BROWSER_TEST_REPORT.md` on Android 8–16 hardware. |
 | `ISS-006` | Vedic can close when the Browser navigation bar hides on a fast scroll | High | Browser / host navigation | **PADDING GUARD HARDENED (DEVICE PENDING)** | `VedicAppShell.bottomNavigationOverlapPadding` clamps sampled spring fractions and guards `NaN`/`±Infinity`/negative base padding (`BrowserRenderingRegressionTest` passes). Confirm the reported fling sequence on affected hardware per `docs/browser/BROWSER_TEST_REPORT.md`. |
+| `ISS-007` | Rapid entry into a new note can create extra drafts | Medium | Notes | **OPEN** | An Android 17 emulator under load produced four notes after one new-note session with rapid title and body entry. Check how the initial note ID is assigned across overlapping saves and add a regression test. |
 
 ---
 

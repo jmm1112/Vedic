@@ -132,7 +132,7 @@ fun BookmarksScreen(vm: BrowserViewModel) {
                 EddyIconButton(Icons.Rounded.MoreVert, str(R.string.more), { overflow = true })
                 DropdownMenu(overflow, { overflow = false }) {
                     DropdownMenuItem(text = { Text(str(R.string.import_from_html_file)) }, onClick = { overflow = false; import.launch(arrayOf("text/html", "*/*")) })
-                    DropdownMenuItem(text = { Text(str(R.string.export_to_html_file)) }, onClick = { overflow = false; export.launch("eddy-bookmarks.html") })
+                    DropdownMenuItem(text = { Text(str(R.string.export_to_html_file)) }, onClick = { overflow = false; export.launch("vedic-browser-bookmarks.html") })
                 }
             }
         },

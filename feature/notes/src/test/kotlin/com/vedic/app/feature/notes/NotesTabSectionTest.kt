@@ -40,4 +40,11 @@ class NotesTabSectionTest {
         val wrapped = "```markdown\n## Karma Yoga\n- Act without attachment\n```"
         assertThat(cleanAiFormattedNoteBody(wrapped)).isEqualTo("## Karma Yoga\n- Act without attachment")
     }
+
+    @Test
+    fun aiPreviewUnwrapsMarkdownWithoutRemovingFencedCodeInsideTheNote() {
+        val body = "## Example\r\n\r\n```kotlin\r\nval result = 1\r\n```"
+        assertThat(cleanAiFormattedNoteBody("~~~~ MARKDOWN\r\n$body\r\n~~~~")).isEqualTo(body)
+        assertThat(cleanAiFormattedNoteBody("```kotlin\nval result = 1\n```")).isEqualTo("```kotlin\nval result = 1\n```")
+    }
 }

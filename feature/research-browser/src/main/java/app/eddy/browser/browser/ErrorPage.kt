@@ -61,7 +61,7 @@ fun ErrorPage(
         ErrorKind.DNS -> Triple(Icons.Rounded.CloudOff, str(R.string.can_t_find_this_site), str(R.string.eddy_could_not_find_check_the_spelling_o, UrlUtils.displayHost(error.url)))
         ErrorKind.SSL -> Triple(Icons.Rounded.GppBad, str(R.string.connection_isn_t_private), error.detail.ifBlank { str(R.string.eddy_could_not_verify_this_site_s_securi) })
         ErrorKind.TIMEOUT -> Triple(Icons.Rounded.Timer, str(R.string.took_too_long_to_respond), "${UrlUtils.displayHost(error.url)} did not answer in time. The site may be down, or your connection may be slow.")
-        ErrorKind.UNAVAILABLE -> Triple(Icons.Rounded.ErrorOutline, str(R.string.this_page_isn_t_available), str(R.string.eddy_could_not_load, UrlUtils.displayHost(error.url).ifEmpty { str(R.string.the_page) }))
+        ErrorKind.UNAVAILABLE -> Triple(Icons.Rounded.ErrorOutline, str(R.string.this_page_isn_t_available), str(R.string.vedic_browser_could_not_load, UrlUtils.displayHost(error.url).ifEmpty { str(R.string.the_page) }))
         ErrorKind.INSECURE -> Triple(
             Icons.Rounded.NoEncryption, str(R.string.this_site_doesn_t_support_https),
             "${UrlUtils.displayHost(error.url)} did not answer over a secure connection. HTTPS-only mode blocked the plain http version.",

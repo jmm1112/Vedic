@@ -125,15 +125,15 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 <a id="download"></a>
 ## Download
 
-### Latest F-Droid Release (`v0.0.2` · Build `2`)
+### Latest F-Droid Release (`v0.0.4` · Build `4`)
 
 | Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK (Primary)** | `vedic-fdroid-release.apk` | `119.34 MiB` (`125.14 MB`, `125,141,035` B)<br>`0A885E8FCE2457D397E13D9C7690B1752D109A6A8F11BF3A000134D92FBAFACB` | 100% FOSS, zero GMS/Firebase stubs, zero `DependencyInfo`, `16 KB` page-aligned, user-initiated GitHub Releases update checker (zero startup polling) |
+| **F-Droid / FOSS Direct APK (Primary)** | [vedic-fdroid-release.apk](https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-fdroid-release.apk) | `125,097,751` bytes<br>`2169cb9786733ba0520c208e9b2c4dbd1e261dc26a4b6ea2c6ca201c087d8029` | Signed F-Droid flavor, with 16 KB alignment and in-app updates through GitHub Releases |
 | **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
-- **Distribution Focus:** Current `v0.0.2` release packaging focuses on the open-source **`vedic-fdroid-release.apk`** build (Google Play Store `.aab`/`.apk` distribution targets remain configured in Gradle).
+- **Release notes:** [Vedic v0.0.4 on GitHub](https://github.com/jmm1112/Vedic/releases/tag/v0.0.4).
 - **Unsigned CI / F-Droid Buildserver:** Building `:app:assembleFdroidRelease` without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk`.
 
 <a id="verifying-authenticity"></a>
@@ -149,7 +149,13 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 <a id="changelog"></a>
 ## Changelog
 
-### `v0.0.3` (Development Build `3` — Unreleased)
+### `v0.0.4` (Build `4`)
+
+- Vedic Browser media controls support Play, Pause, and 10-second backward and forward jumps. The card stays available after pausing.
+- Browser messages and exports use the Vedic Browser name.
+- Notes open with styled Markdown after applying Vedic AI formatting, and the Notes list shows formatted excerpts.
+
+### `v0.0.3` (Build `3`)
 - **Vedic Browser Rendering & Slow-Network Stability:** Eliminated unintended pure-white (`#FFFFFF`) top/bottom bands and temporary full-screen white-out screens during slow-network loads across Light, Dark, and AMOLED Dark modes via explicit `BrowserLoadingStage` state transitions, theme-matched unpainted WebView surfaces, clipped chrome/inset layers, `ON_RESUME` WebView pairing, and hardened `bottomNavigationOverlapPadding`.
 - **Eddy Browser `0.6.45-beta` (`b369678`) & In-App Updater:** Ported multi-copy bookmark removal, asset-first regex-free `ContentBlocker` (non-blocking on UI thread), private-session download isolation, and same-mode/`alwaysIncognito` tab-close improvements while preserving Vedic Appearance and Top toolbar default, alongside F-Droid in-app release download & signature verification.
 

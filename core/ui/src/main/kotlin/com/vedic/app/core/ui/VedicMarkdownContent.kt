@@ -553,6 +553,31 @@ private fun MarkdownTableCard(
     }
 }
 
+/** A bounded text preview for note cards that preserves emphasis and omits Markdown delimiters. */
+fun compactMarkdownPreview(markdown: String): AnnotatedString = buildAnnotatedString {
+    fun inline(text: String) = parseInlineMarkdown(text, Color.Unspecified, Color.Unspecified)
+
+    val lines = parseMarkdownBlocks(markdown.take(2_048)).asSequence().flatMap { block ->
+        when (block) {
+            is MarkdownBlock.Heading -> sequenceOf(buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(inline(block.text)) }
+            })
+            is MarkdownBlock.Paragraph -> sequenceOf(inline(block.text))
+            is MarkdownBlock.Blockquote -> block.lines.asSequence().map(::inline)
+            is MarkdownBlock.CodeBlock -> sequenceOf(AnnotatedString(block.code))
+            is MarkdownBlock.BulletList -> block.items.asSequence().map { inline("• ${it.text}") }
+            is MarkdownBlock.OrderedList -> block.items.asSequence().map { inline("${it.marker} ${it.text}") }
+            is MarkdownBlock.Checklist -> block.items.asSequence().map { inline("${if (it.checked) "☑" else "☐"} ${it.text}") }
+            is MarkdownBlock.Table -> (sequenceOf(block.headers) + block.rows.asSequence()).map { inline(it.joinToString(" · ")) }
+            is MarkdownBlock.Image, MarkdownBlock.HorizontalRule -> emptySequence()
+        }
+    }
+    lines.take(12).forEachIndexed { index, line ->
+        if (index > 0) append('\n')
+        append(line)
+    }
+}
+
 private sealed interface MarkdownBlock {
     data class Heading(val level: Int, val text: String) : MarkdownBlock
     data class Paragraph(val text: String) : MarkdownBlock

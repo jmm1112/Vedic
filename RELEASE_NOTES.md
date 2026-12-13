@@ -1,6 +1,19 @@
-# Vedic `v0.0.3` (Development Build `3`) — Vedic Browser Rendering & Slow-Network Fixes, Eddy `0.6.45-beta` & In-App Updater
+# Vedic `v0.0.4` (Build `4`)
 
-> **Development Build Notice:** `v0.0.3` (`versionCode = 3`) is the current unreleased development build. The latest published release baseline remains **`v0.0.2` (`Build 2`)** below.
+- Browser playback controls stay available when you pause. Use Play to resume or jump 10 seconds backward or forward.
+- Browser messages, notifications, settings and exports use the Vedic Browser name.
+- Saved notes and AI formatting results open with styled headings, lists and emphasis. Note cards show formatted excerpts, and **Edit note** opens the Markdown source.
+- Choosing, replacing or removing a Browser wallpaper updates the open start page.
+
+**Download:** [Signed F-Droid APK](https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-fdroid-release.apk)
+
+**SHA-256** `2169cb9786733ba0520c208e9b2c4dbd1e261dc26a4b6ea2c6ca201c087d8029`
+
+All 138 automated tests passed. Android 17 emulator checks covered playback controls, the Browser error message, and formatted note display. See the [verification details](docs/HANDOVER.md#2026-12-13--vedic-004) and [known issues](docs/KNOWN_ISSUES.md).
+
+---
+
+# Vedic `v0.0.3` (Build `3`) — Vedic Browser Rendering & Slow-Network Fixes, Eddy `0.6.45-beta` & In-App Updater
 
 ### Highlights
 Updated Vedic Browser with the latest compatible Eddy Browser (`0.6.45-beta` `b369678`) improvements and enhanced loading stability across different network conditions, while preserving Vedic's centralized appearance, navigation, and settings integration.
@@ -22,7 +35,7 @@ Updated Vedic Browser with the latest compatible Eddy Browser (`0.6.45-beta` `b3
 - **Temporary Completely Blank White Browser Screens:** Ignored premature `about:blank`, `chrome-error://`, premature `100%` progress during `STARTING`, and stale-WebView callbacks (`tab.webView !== view`), and reset reused WebViews on every new `TabManager.load()`.
 - **Cross-Theme Rendering Inconsistencies & Upstream Bugs:** Resolved Light, Dark, and AMOLED Dark pre-paint flashes, multi-copy bookmark deletion edge cases, private-session download leakage, and tab-close mode switching.
 
-### Development Build Verification (`2026-12-12`)
+### Build Verification (`2026-12-12`)
 - **Automated Regression & Static Gates:** **`197` tests across `69` suites (`0` failures, `0` errors, `0` skipped)** spanning all 26 test-containing modules (`:feature:research-browser` `90`, `:app` browser/settings `9` incl. all `5` tests in `BrowserRenderingRegressionTest`, `:feature:settings` `4`, `:core:navigation` `5`, `:core:model` `6`, `:core:localisation` `5`, plus all `20` unrelated `:core:*`/`:data:*`/`:feature:*` modules `78`), `detekt` (`0` issues), and `:feature:research-browser:assembleRelease` (`BUILD SUCCESSFUL`).
 - **Verified Debug APKs (`versionCode = 3`, `versionName = "0.0.3"`):**
   - `app/build/outputs/apk/fdroid/debug/vedic-fdroid-debug.apk` (`154M`, SHA-256 `818f1a383ccdff797497f60fbcc6dcb7cc1d6d747c24a5d295c13d1bfcc563fa`)

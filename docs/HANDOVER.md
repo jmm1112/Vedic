@@ -1,10 +1,37 @@
 # AI Agent Handover — Vedic
 
-**Last Updated:** 2026-12-12
+**Last Updated:** 2026-12-13
 
-**Version:** `0.0.3` development build (`versionCode = 3`). Published baseline `v0.0.2`.
+**Version:** `0.0.4` (`versionCode = 4`).
 
 ---
+
+## 2026-12-13 — Vedic 0.0.4
+
+- Vedic Browser branding replaces Eddy in user-visible resources across all eight locales, including error pages and media notifications. New exports and Browser downloads use Vedic names. Existing database identifiers, settings files, and upstream attribution remain compatible.
+- The Browser media card retains the paused session for up to 10 minutes and offers Play and 10-second backward and forward jumps. The WebView remembers the players paused by the card and forwards commands to embedded players. Tests cover the pause timeout and notification action dispatch.
+- The Notes editor uses the existing Markdown renderer for saved notes and applied AI formatting. Note cards, related notes, and collection entries show formatted excerpts. **Edit note** opens the source editor. The AI preview unwraps complete Markdown responses, including uppercase language tags and tilde fences, while preserving fenced code inside the note.
+- Build number and Android version code are now `4`. Release notes and Fastlane changelog are in the repository.
+- Focused verification passed across Browser (93 tests), core UI (7), Notes (4), and F-Droid app (34). The Browser branding check covered all eight locale files. A Node harness exercised the shipped playback script for Pause, Play, both seeks, seek bounds, and embedded-frame forwarding. `python tools/security_scan.py` passed across 549 files.
+- **Release verification:** `.\gradlew.bat :feature:research-browser:testDebugUnitTest :core:ui:testDebugUnitTest :feature:notes:testDebugUnitTest :app:testFdroidDebugUnitTest detekt :app:lintFdroidRelease :app:assembleFdroidRelease --continue` exited `0`. Detekt reported zero findings. Release lint reported zero errors and 70 warnings.
+- **Signed F-Droid APK:** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, v0.0.4, code 4, 125,097,751 bytes). SHA-256 `2169cb9786733ba0520c208e9b2c4dbd1e261dc26a4b6ea2c6ca201c087d8029`. Android SDK Build Tools `apksigner verify --verbose --print-certs` and `zipalign -c -P 16 4` passed. The signing certificate matches v0.0.3.
+- **Android 17 emulator:** Installed the signed APK with the notification permission ungranted. The Browser media card stayed visible after Pause, with Play and both seek controls. The audio fixture paused at 45.4 seconds, sought back to 35.4, sought forward to 45.4, and resumed at 45.4. A failed local page showed “Vedic Browser could not load”. A saved sample note showed a formatted excerpt on its card and a rendered heading on reopen. **Edit note** exposed the original Markdown. AI wrapper removal was exercised with deterministic test responses. Rapid typing into a new note on the heavily loaded emulator produced extra drafts. [Known issues](KNOWN_ISSUES.md)
+
+## 2026-12-13 — Browser Background Media Controls
+
+- **Base:** `9e646a1`. The working tree also includes the earlier release label and Browser wallpaper changes.
+- Updated `MediaService` to attach an Android `MediaSession` to its existing foreground notification. Its generic title keeps browser page details out of the notification panel. The service supports Pause via the media session and the notification action and removes the card on shutdown. The existing WebView media script forwards Pause to embedded players.
+- `MediaServiceTest` reproduced the missing media style before the fix and now checks the attached session, notification action, and idle cleanup. A Node check exercised the shipped media script for parent-frame Pause, rejection of unrelated frame messages, forwarding, playback speed, and seek.
+- **Verification:** `.\gradlew.bat :feature:research-browser:testDebugUnitTest :app:testFdroidDebugUnitTest detekt :app:lintFdroidRelease :app:assembleFdroidRelease --continue` exited `0`. All 92 Browser tests and 34 F-Droid app tests passed. Detekt reported zero findings. F-Droid release lint reported zero errors and 70 warnings. `python tools/security_scan.py` passed across 545 files.
+- **APK:** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, `0.0.3`, version code `3`, 125,093,415 bytes). SHA-256 `fa505a6b9e92517699ce9fd6615690f36ab8640e16e6871aaf77e190ccdefb95`. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` passed.
+- **Android 17 emulator:** Installed the signed APK with `POST_NOTIFICATIONS` ungranted, played an HTML audio element, pressed Home, and found **Vedic Browser** with a labeled **Pause** button in the notification shade. Pressing Pause removed the card and changed the web player's state to paused. Android's media-card accessibility description included “by null” when no artist metadata was supplied.
+
+## 2026-12-13 — Release Label and Browser Wallpaper
+
+- The in-app Changelog and repository changelog now label `v0.0.3` as a release.
+- Eddy uses one Browser ViewModel for settings and the start page. Vedic's separate Browser Settings screen and active browser now observe the same wallpaper revision from `AppContainer`. This lets the start page reload after a save, replacement, or removal. The existing `home_wallpaper.jpg` file still holds the selected image. [Upstream Eddy wallpaper flow](https://github.com/arcbaseproject/Eddy/blob/2937c38/app/src/main/java/app/eddy/browser/browser/BrowserViewModel.kt)
+- **Verification:** `.\gradlew.bat :feature:research-browser:testDebugUnitTest :app:testFdroidDebugUnitTest --tests com.vedic.app.BrowserRenderingRegressionTest detekt :app:assembleFdroidRelease --continue` exited `0` through the Gradle run wrapper. All 90 browser-module tests and six F-Droid app browser regression tests passed. Detekt reported zero findings. `python tools/security_scan.py` passed across 544 files. The wallpaper regression ran in Robolectric. Physical-device picker verification remains open.
+- **APK:** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, `0.0.3`, version code `3`, 125,093,415 bytes). SHA-256 `3419f282aedfc383b96ea8fc93e0aa6bf36ab38d622e5d33caa7e696112b88cd`. Android SDK Build Tools `apksigner verify --verbose` and `zipalign -c -P 16 4` passed. The packaged corpus matches the source asset.
 
 ## 2026-12-12 — Bundled Bhagavad Gita Corpus CI Fix
 

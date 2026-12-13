@@ -38,8 +38,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vedic.app"
-        versionCode = 3
-        versionName = "0.0.3"
+        versionCode = 4
+        versionName = "0.0.4"
     }
 
     flavorDimensions += "distribution"

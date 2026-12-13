@@ -5,8 +5,11 @@
     <string name="open">Abrir</string>
     <string name="download_failed">Falha no download</string>
     <string name="channel_media">Reprodução de mídia</string>
-    <string name="media_playing">Reproduzindo no Eddy</string>
+    <string name="media_playing">Reproduzindo no Vedic Browser</string>
     <string name="media_pause">Pausar</string>
+    <string name="media_play">Reproduzir</string>
+    <string name="media_rewind">Voltar 10 segundos</string>
+    <string name="media_forward">Avançar 10 segundos</string>
     <plurals name="downloading_count">
         <item quantity="one">Baixando %d arquivo</item>
         <item quantity="many">Baixando %d arquivos</item>
@@ -114,8 +117,8 @@
     <string name="too_large_to_copy">Grande demais para copiar</string>
     <string name="password_updated">Senha atualizada</string>
     <string name="password_saved">Senha salva</string>
-    <string name="eddy_will_not_offer_to_save_passwords_fo">O Eddy não oferecerá salvar senhas para %1$s</string>
-    <string name="eddy_could_not_decrypt_this_password">O Eddy não conseguiu descriptografar esta senha</string>
+    <string name="eddy_will_not_offer_to_save_passwords_fo">O Vedic Browser não oferecerá salvar senhas para %1$s</string>
+    <string name="eddy_could_not_decrypt_this_password">O Vedic Browser não conseguiu descriptografar esta senha</string>
     <string name="opening_other_apps_is_turned_off">Abrir outros apps está desativado</string>
     <string name="popup_blocked">Pop-up bloqueado</string>
     <string name="allow">Permitir</string>
@@ -128,15 +131,15 @@
     <string name="the_certificate_date_is_invalid">A data do certificado é inválida.</string>
     <string name="the_certificate_is_invalid">O certificado é inválido.</string>
     <string name="you_re_offline">Você está off-line</string>
-    <string name="check_your_wi_fi_or_mobile_data_connecti">Verifique sua conexão Wi-Fi ou de dados móveis. O Eddy tenta de novo quando você se reconectar.</string>
+    <string name="check_your_wi_fi_or_mobile_data_connecti">Verifique sua conexão Wi-Fi ou de dados móveis. O Vedic Browser tenta de novo quando você se reconectar.</string>
     <string name="can_t_find_this_site">Não foi possível encontrar este site</string>
-    <string name="eddy_could_not_find_check_the_spelling_o">O Eddy não encontrou %1$s. Verifique a ortografia ou tente mais tarde.</string>
+    <string name="eddy_could_not_find_check_the_spelling_o">O Vedic Browser não encontrou %1$s. Verifique a ortografia ou tente mais tarde.</string>
     <string name="connection_isn_t_private">A conexão não é particular</string>
-    <string name="eddy_could_not_verify_this_site_s_securi">O Eddy não conseguiu verificar o certificado de segurança deste site.</string>
+    <string name="eddy_could_not_verify_this_site_s_securi">O Vedic Browser não conseguiu verificar o certificado de segurança deste site.</string>
     <string name="took_too_long_to_respond">Demorou demais para responder</string>
     <string name="this_page_isn_t_available">Esta página não está disponível</string>
     <string name="this_site_doesn_t_support_https">Este site não é compatível com HTTPS</string>
-    <string name="eddy_blocked_this_page">O Eddy bloqueou esta página</string>
+    <string name="eddy_blocked_this_page">O Vedic Browser bloqueou esta página</string>
     <string name="try_again">Tentar de novo</string>
     <string name="go_back">Voltar</string>
     <string name="continue_without_https">Continuar sem HTTPS</string>
@@ -144,7 +147,7 @@
     <string name="back_to_safety">Voltar para a segurança</string>
     <string name="proceed_anyway_unsafe">Continuar mesmo assim (não seguro)</string>
     <string name="load_this_site_without_https">Carregar este site sem HTTPS?</string>
-    <string name="anything_you_send_to_travels_unencrypted">Tudo o que você enviar para %1$s trafega sem criptografia, e qualquer pessoa na rede pode ler ou alterar. O Eddy permite http simples para este site até você fechar o app.</string>
+    <string name="anything_you_send_to_travels_unencrypted">Tudo o que você enviar para %1$s trafega sem criptografia, e qualquer pessoa na rede pode ler ou alterar. O Vedic Browser permite http simples para este site até você fechar o app.</string>
     <string name="continue_label">Continuar</string>
     <string name="continue_to_an_unsafe_site">Continuar para um site não seguro?</string>
     <string name="attackers_may_be_able_to_read_or_change">Invasores podem ler ou alterar o que você envia para %1$s, incluindo senhas e números de cartão. Continue apenas se aceitar esse risco.</string>
@@ -285,7 +288,7 @@
     <string name="no_history_yet">Ainda não há histórico</string>
     <string name="pages_you_visit_will_show_up_here">As páginas que você visitar aparecerão aqui.</string>
     <string name="clear_all_history">Limpar todo o histórico?</string>
-    <string name="eddy_will_erase_every_page_from_your_bro">O Eddy apagará todas as páginas do seu histórico de navegação.</string>
+    <string name="eddy_will_erase_every_page_from_your_bro">O Vedic Browser apagará todas as páginas do seu histórico de navegação.</string>
     <string name="clear_all">Limpar tudo</string>
     <string name="history_cleared_2">Histórico limpo</string>
     <string name="today">Hoje</string>
@@ -296,13 +299,13 @@
     <string name="add_password">Adicionar senha</string>
     <string name="export_to_csv">Exportar para CSV</string>
     <string name="reset_never_save_sites">Redefinir sites “Nunca salvar”</string>
-    <string name="eddy_will_offer_to_save_passwords_on_eve">O Eddy voltará a oferecer salvar senhas em todos os sites</string>
+    <string name="eddy_will_offer_to_save_passwords_on_eve">O Vedic Browser voltará a oferecer salvar senhas em todos os sites</string>
     <string name="passwords_are_locked">As senhas estão bloqueadas</string>
     <string name="confirm_your_screen_lock_to_continue">Confirme o bloqueio de tela para continuar.</string>
     <string name="unlock">Desbloquear</string>
     <string name="search_passwords">Pesquisar senhas</string>
     <string name="no_saved_passwords">Nenhuma senha salva</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">Quando você faz login ou se cadastra em um site, o Eddy oferece salvar o login aqui.</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">Quando você faz login ou se cadastra em um site, o Vedic Browser oferece salvar o login aqui.</string>
     <string name="export_passwords">Exportar senhas?</string>
     <string name="the_file_is_plain_text_anyone_who_can_op">O arquivo é texto simples. Qualquer pessoa que puder abri-lo poderá ler todas as senhas. Salve-o em um local privado e exclua-o depois de importar em outro lugar.</string>
     <string name="export">Exportar</string>
@@ -312,7 +315,7 @@
     <string name="copy_password">Copiar senha</string>
     <string name="open_site">Abrir site</string>
     <string name="delete_this_password">Excluir esta senha?</string>
-    <string name="eddy_will_remove_the_saved_login_for_the">O Eddy removerá o login salvo para %1$s. A conta em si continua inalterada.</string>
+    <string name="eddy_will_remove_the_saved_login_for_the">O Vedic Browser removerá o login salvo para %1$s. A conta em si continua inalterada.</string>
     <string name="copy">Copiar %1$s</string>
     <string name="edit_password">Editar senha</string>
     <string name="website">Site</string>
@@ -323,7 +326,7 @@
     <string name="dynamic_colors">Cores dinâmicas</string>
     <string name="use_colors_from_your_wallpaper">Usar cores do seu papel de parede</string>
     <string name="app_icon">Ícone do app</string>
-    <string name="the_new_icon_appears_after_you_leave_edd">O novo ícone aparece depois que você sai do Eddy.</string>
+    <string name="the_new_icon_appears_after_you_leave_edd">O novo ícone aparece depois que você sai do Vedic Browser.</string>
     <string name="layout">Layout</string>
     <string name="title_sections_shortcut_columns">Título, seções, colunas de atalhos</string>
     <string name="toolbar_position">Posição da barra de ferramentas</string>
@@ -335,7 +338,7 @@
     <string name="full">Completas</string>
     <string name="reduced">Reduzidas</string>
     <string name="haptic_feedback">Feedback tátil</string>
-    <string name="eddy_also_respects_the_system_remove_ani">O Eddy também respeita a opção Remover animações do sistema.</string>
+    <string name="eddy_also_respects_the_system_remove_ani">O Vedic Browser também respeita a opção Remover animações do sistema.</string>
     <string name="web_content">Conteúdo da web</string>
     <string name="darken_websites">Escurecer sites</string>
     <string name="dark_colors_for_sites_without_a_dark_the">Cores escuras para sites sem tema escuro, quando o celular está no modo escuro</string>
@@ -361,77 +364,77 @@
     <string name="last_updated_december_2026">Última atualização: dezembro de 2026</string>
     <string name="last_updated_september_2026">Última atualização: setembro de 2026</string>
     <string name="the_short_version">Resumindo</string>
-    <string name="eddy_does_not_collect_sell_or_share_your">"O Eddy não coleta, vende nem compartilha seus dados pessoais. Ele não tem contas, publicidade, análises nem relatórios de falhas. "</string>
+    <string name="eddy_does_not_collect_sell_or_share_your">"O Vedic Browser não coleta, vende nem compartilha seus dados pessoais. Ele não tem contas, publicidade, análises nem relatórios de falhas. "</string>
     <string name="the_only_thing_it_sends_to_the_developer">"A única coisa que ele envia ao desenvolvedor é uma mensagem de suporte que você escolhe enviar. "</string>
     <string name="your_history_bookmarks_settings_and_down">Seu histórico, favoritos, configurações e lista de downloads ficam no seu dispositivo.</string>
-    <string name="what_eddy_stores_on_your_device">O que o Eddy armazena no seu dispositivo</string>
-    <string name="you_can_delete_all_of_this_at_any_time_i">• Histórico de navegação. O Eddy exclui entradas com mais de 90 dias e nunca salva histórico de guias anônimas.
+    <string name="what_eddy_stores_on_your_device">O que o Vedic Browser armazena no seu dispositivo</string>
+    <string name="you_can_delete_all_of_this_at_any_time_i">• Histórico de navegação. O Vedic Browser exclui entradas com mais de 90 dias e nunca salva histórico de guias anônimas.
 • Favoritos, pastas e atalhos da página inicial.
 • Suas configurações, incluindo os itens visíveis no menu, e as escolhas que você faz para cada site, como acesso à câmera ou à localização.
-• Guias abertas e suas prévias, para que o Eddy possa restaurá-las quando você reabrir o app. O Eddy nunca salva guias anônimas.
-• O papel de parede da página inicial, se você escolher um. O Eddy guarda uma cópia reduzida sem a localização ou outros dados da foto.
+• Guias abertas e suas prévias, para que o Vedic Browser possa restaurá-las quando você reabrir o app. O Vedic Browser nunca salva guias anônimas.
+• O papel de parede da página inicial, se você escolher um. O Vedic Browser guarda uma cópia reduzida sem a localização ou outros dados da foto.
 • Ícones de sites e os cookies, dados de sites e cache que as páginas criam pelo mecanismo do navegador.
 • Uma lista dos seus downloads. Os arquivos em si vão para a pasta Downloads.
-• Logins salvos. O Eddy armazena o endereço do site e o nome de usuário e criptografa cada senha com uma chave que fica no Android Keystore.
-• Contagens de anúncios, rastreadores e parâmetros de rastreamento bloqueados para o relatório de privacidade. O Eddy não registra de quais sites ou solicitações eles vieram.
+• Logins salvos. O Vedic Browser armazena o endereço do site e o nome de usuário e criptografa cada senha com uma chave que fica no Android Keystore.
+• Contagens de anúncios, rastreadores e parâmetros de rastreamento bloqueados para o relatório de privacidade. O Vedic Browser não registra de quais sites ou solicitações eles vieram.
 
 Você pode excluir tudo isso a qualquer momento em Configurações &gt; Privacidade e segurança &gt; Limpar dados de navegação, ou desinstalando o app.
 
-Se você exportar suas configurações (Configurações &gt; Avançado &gt; Exportar configurações), o Eddy as grava, incluindo os atalhos da página inicial e os mecanismos de pesquisa, em um arquivo no local que você escolher. O Eddy não envia esse arquivo e não pode excluí-lo por você.</string>
-    <string name="network_requests_eddy_makes">Solicitações de rede que o Eddy faz</string>
-    <string name="besides_loading_the_pages_you_ask_for_ed">Além de carregar as páginas que você pede, o Eddy faz estas solicitações:
-• Sugestões de pesquisa: enquanto você digita, o Eddy envia o texto ao seu mecanismo de pesquisa para buscar sugestões. Desative isso em Configurações &gt; Geral.
-• Ícones de sites: o Eddy pode solicitar /favicon.ico de um site da sua página inicial.
-• Listas de filtros: o Eddy baixa as listas de anúncios e rastreadores que você ativar dos seus editores cerca de uma vez por dia.
+Se você exportar suas configurações (Configurações &gt; Avançado &gt; Exportar configurações), o Vedic Browser as grava, incluindo os atalhos da página inicial e os mecanismos de pesquisa, em um arquivo no local que você escolher. O Vedic Browser não envia esse arquivo e não pode excluí-lo por você.</string>
+    <string name="network_requests_eddy_makes">Solicitações de rede que o Vedic Browser faz</string>
+    <string name="besides_loading_the_pages_you_ask_for_ed">Além de carregar as páginas que você pede, o Vedic Browser faz estas solicitações:
+• Sugestões de pesquisa: enquanto você digita, o Vedic Browser envia o texto ao seu mecanismo de pesquisa para buscar sugestões. Desative isso em Configurações &gt; Geral.
+• Ícones de sites: o Vedic Browser pode solicitar /favicon.ico de um site da sua página inicial.
+• Listas de filtros: o Vedic Browser baixa as listas de anúncios e rastreadores que você ativar dos seus editores cerca de uma vez por dia.
 • Downloads que você inicia.
-• Atualizações: quando você toca em Verificar atualizações em Configurações &gt; Sobre, o Eddy pede ao GitHub a versão mais recente. Depois de uma atualização, o Eddy baixa uma vez do GitHub as notas da nova versão.
-• Tradução: quando você escolhe Traduzir no menu, o Eddy abre a página pelo Google Tradutor, então o Google recebe o endereço da página.
+• Atualizações: quando você toca em Verificar atualizações em Configurações &gt; Sobre, o Vedic Browser pede ao GitHub a versão mais recente. Depois de uma atualização, o Vedic Browser baixa uma vez do GitHub as notas da nova versão.
+• Tradução: quando você escolhe Traduzir no menu, o Vedic Browser abre a página pelo Google Tradutor, então o Google recebe o endereço da página.
 • Mensagens de suporte: veja abaixo.
 
 Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu endereço IP e as informações comuns que um navegador envia, e aplica a própria política de privacidade.</string>
-    <string name="components_eddy_relies_on">Componentes dos quais o Eddy depende</string>
-    <string name="eddy_shows_web_pages_with_android_system">O Eddy mostra páginas da web com o Android System WebView, um componente do Google baseado no Chromium. O WebView inclui a Navegação segura, que pode enviar ao Google impressões digitais parciais e anonimizadas de endereços para alertar você sobre sites perigosos. O Eddy não controla isso e não adiciona rastreamento próprio. A política de privacidade do Google se aplica a esse recurso.</string>
-    <string name="android_may_show_a_notice_when_this_happ">• Câmera, microfone e localização: o Eddy só os usa quando um site pede e você permite. Você pode mudar cada escolha por site.
+    <string name="components_eddy_relies_on">Componentes dos quais o Vedic Browser depende</string>
+    <string name="eddy_shows_web_pages_with_android_system">O Vedic Browser mostra páginas da web com o Android System WebView, um componente do Google baseado no Chromium. O WebView inclui a Navegação segura, que pode enviar ao Google impressões digitais parciais e anonimizadas de endereços para alertar você sobre sites perigosos. O Vedic Browser não controla isso e não adiciona rastreamento próprio. A política de privacidade do Google se aplica a esse recurso.</string>
+    <string name="android_may_show_a_notice_when_this_happ">• Câmera, microfone e localização: o Vedic Browser só os usa quando um site pede e você permite. Você pode mudar cada escolha por site.
 • Notificações: mostram o progresso dos downloads.
-• Área de transferência: quando você abre a barra de endereço, o Eddy lê a área de transferência uma vez para oferecer uma sugestão de “colar link”. O Eddy não a armazena nem envia. O Android pode mostrar um aviso quando isso acontece.
-• Estado da rede: permite que o Eddy mostre páginas off-line e tente de novo quando você se reconectar.</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">"Quando você faz login ou se cadastra em um site, o Eddy pergunta se deve salvar ou atualizar o login. Ele só pergunta depois que o login funciona, e nunca em guias anônimas. "</string>
-    <string name="passwords_stay_on_your_device_eddy_does">"As senhas ficam no seu dispositivo: o Eddy não as sincroniza, envia nem compartilha. O Eddy só preenche um login salvo depois que você toca na sugestão, e apenas no endereço exato do site onde você o salvou. "</string>
-    <string name="if_your_device_has_a_screen_lock_eddy_as">"Se o seu dispositivo tiver bloqueio de tela, o Eddy o solicita antes de mostrar a lista de senhas e oculta essa tela de capturas e da visão de apps recentes. "</string>
-    <string name="passwords_you_copy_leave_the_clipboard_a">As senhas copiadas saem da área de transferência após um minuto. Se você exportar senhas, o Eddy grava um arquivo CSV em texto simples no local escolhido e não pode protegê-lo depois. Você pode desativar o salvamento e o preenchimento automático em Configurações &gt; Privacidade e segurança, e excluir logins salvos a qualquer momento.</string>
+• Área de transferência: quando você abre a barra de endereço, o Vedic Browser lê a área de transferência uma vez para oferecer uma sugestão de “colar link”. O Vedic Browser não a armazena nem envia. O Android pode mostrar um aviso quando isso acontece.
+• Estado da rede: permite que o Vedic Browser mostre páginas off-line e tente de novo quando você se reconectar.</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">"Quando você faz login ou se cadastra em um site, o Vedic Browser pergunta se deve salvar ou atualizar o login. Ele só pergunta depois que o login funciona, e nunca em guias anônimas. "</string>
+    <string name="passwords_stay_on_your_device_eddy_does">"As senhas ficam no seu dispositivo: o Vedic Browser não as sincroniza, envia nem compartilha. O Vedic Browser só preenche um login salvo depois que você toca na sugestão, e apenas no endereço exato do site onde você o salvou. "</string>
+    <string name="if_your_device_has_a_screen_lock_eddy_as">"Se o seu dispositivo tiver bloqueio de tela, o Vedic Browser o solicita antes de mostrar a lista de senhas e oculta essa tela de capturas e da visão de apps recentes. "</string>
+    <string name="passwords_you_copy_leave_the_clipboard_a">As senhas copiadas saem da área de transferência após um minuto. Se você exportar senhas, o Vedic Browser grava um arquivo CSV em texto simples no local escolhido e não pode protegê-lo depois. Você pode desativar o salvamento e o preenchimento automático em Configurações &gt; Privacidade e segurança, e excluir logins salvos a qualquer momento.</string>
     <string name="support_messages">Mensagens de suporte</string>
-    <string name="settings_support_lets_you_send_a_message">"Configurações &gt; Suporte permite enviar uma mensagem ao desenvolvedor. O Eddy só a envia quando você toca em Enviar. "</string>
-    <string name="it_includes_your_message_your_email_addr">"Ela inclui sua mensagem, seu e-mail se você informar um, e os números de versão do Eddy e do Android. "</string>
-    <string name="eddy_delivers_it_through_web3forms_web3f">"O Eddy a entrega pelo Web3Forms (web3forms.com), que a encaminha por e-mail e aplica a própria política de privacidade. "</string>
-    <string name="the_developer_uses_it_only_to_answer_you">"O desenvolvedor a usa apenas para responder a você e melhorar o Eddy, e não a compartilha. "</string>
-    <string name="to_limit_abuse_eddy_stores_the_time_of_y">Para limitar abusos, o Eddy armazena o horário da sua última mensagem no dispositivo e permite uma mensagem a cada 10 minutos.</string>
+    <string name="settings_support_lets_you_send_a_message">"Configurações &gt; Suporte permite enviar uma mensagem ao desenvolvedor. O Vedic Browser só a envia quando você toca em Enviar. "</string>
+    <string name="it_includes_your_message_your_email_addr">"Ela inclui sua mensagem, seu e-mail se você informar um, e os números de versão do Vedic Browser e do Android. "</string>
+    <string name="eddy_delivers_it_through_web3forms_web3f">"O Vedic Browser a entrega pelo Web3Forms (web3forms.com), que a encaminha por e-mail e aplica a própria política de privacidade. "</string>
+    <string name="the_developer_uses_it_only_to_answer_you">"O desenvolvedor a usa apenas para responder a você e melhorar o Vedic Browser, e não a compartilha. "</string>
+    <string name="to_limit_abuse_eddy_stores_the_time_of_y">Para limitar abusos, o Vedic Browser armazena o horário da sua última mensagem no dispositivo e permite uma mensagem a cada 10 minutos.</string>
     <string name="do_not_track_and_blocking">Do Not Track e bloqueio</string>
-    <string name="when_you_enable_it_eddy_sends_the_do_not">"Quando você ativa, o Eddy envia os sinais Do Not Track e Global Privacy Control. Os sites podem ignorá-los. "</string>
+    <string name="when_you_enable_it_eddy_sends_the_do_not">"Quando você ativa, o Vedic Browser envia os sinais Do Not Track e Global Privacy Control. Os sites podem ignorá-los. "</string>
     <string name="ad_and_tracker_blocking_is_best_effort_a">O bloqueio de anúncios e rastreadores é feito da melhor forma possível e não impede todas as formas de rastreamento.</string>
     <string name="incognito_tabs">Guias anônimas</string>
-    <string name="incognito_tabs_save_no_history_page_prev">"Guias anônimas não salvam histórico, prévias de páginas nem escolhas de sites. O Eddy apaga os cookies e dados de sites delas quando a última guia anônima é fechada. "</string>
+    <string name="incognito_tabs_save_no_history_page_prev">"Guias anônimas não salvam histórico, prévias de páginas nem escolhas de sites. O Vedic Browser apaga os cookies e dados de sites delas quando a última guia anônima é fechada. "</string>
     <string name="on_devices_whose_webview_cannot_keep_tha">"Em dispositivos cujo WebView não consegue manter esse armazenamento separado, as guias anônimas compartilham cookies com as guias normais, e Configurações &gt; Privacidade e segurança avisa quando isso acontece. "</string>
-    <string name="incognito_does_not_hide_your_activity_fr">O modo anônimo não esconde sua atividade de sites, da sua rede, do seu empregador ou do seu provedor de internet. O Eddy mantém os arquivos que você baixa e os favoritos que você cria.</string>
+    <string name="incognito_does_not_hide_your_activity_fr">O modo anônimo não esconde sua atividade de sites, da sua rede, do seu empregador ou do seu provedor de internet. O Vedic Browser mantém os arquivos que você baixa e os favoritos que você cria.</string>
     <string name="children">Crianças</string>
-    <string name="eddy_is_a_general_purpose_browser_and_is">O Eddy é um navegador de uso geral e não é direcionado a crianças.</string>
+    <string name="eddy_is_a_general_purpose_browser_and_is">O Vedic Browser é um navegador de uso geral e não é direcionado a crianças.</string>
     <string name="changes_and_questions">Alterações e dúvidas</string>
     <string name="when_this_policy_changes_the_new_version">"Quando esta política mudar, a nova versão virá com o app e a data acima mudará. "</string>
     <string name="for_questions_use_settings_support_or_co">Para dúvidas, use Configurações &gt; Suporte ou entre em contato com o desenvolvedor pela página do app na loja.</string>
     <string name="beta_software">Software beta</string>
-    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">"O Eddy está em beta. Ele pode ter bugs, recursos podem mudar ou desaparecer, e você pode perder guias, favoritos ou configurações. "</string>
+    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">"O Vedic Browser está em beta. Ele pode ter bugs, recursos podem mudar ou desaparecer, e você pode perder guias, favoritos ou configurações. "</string>
     <string name="keep_your_own_copy_of_anything_important">Guarde sua própria cópia de tudo o que for importante, por exemplo exportando seus favoritos.</string>
     <string name="licence">Licença</string>
-    <string name="eddy_is_free_software_under_the_apache_l">O Eddy é software livre sob a Apache License 2.0. Você pode usá-lo, estudá-lo, compartilhá-lo e alterá-lo para qualquer finalidade de acordo com essa licença, e nada nesta página a limita. Você é responsável pelos sites que visita e pelo conteúdo que vê ou baixa.</string>
+    <string name="eddy_is_free_software_under_the_apache_l">O Vedic Browser é software livre sob a Apache License 2.0. Você pode usá-lo, estudá-lo, compartilhá-lo e alterá-lo para qualquer finalidade de acordo com essa licença, e nada nesta página a limita. Você é responsável pelos sites que visita e pelo conteúdo que vê ou baixa.</string>
     <string name="security_warnings">Avisos de segurança</string>
-    <string name="eddy_warns_you_about_connection_and_cert">"O Eddy avisa sobre problemas de conexão e de certificado. Se você continuar mesmo assim, aceita o risco. "</string>
+    <string name="eddy_warns_you_about_connection_and_cert">"O Vedic Browser avisa sobre problemas de conexão e de certificado. Se você continuar mesmo assim, aceita o risco. "</string>
     <string name="blocking_of_ads_trackers_and_dangerous_s">O bloqueio de anúncios, rastreadores e sites perigosos é uma conveniência e não detecta tudo.</string>
     <string name="third_party_content_and_software">Conteúdo e software de terceiros</string>
-    <string name="web_pages_search_engines_filter_lists_an">"Páginas da web, mecanismos de pesquisa, listas de filtros e arquivos baixados vêm de terceiros. O Eddy não os controla nem endossa, e os termos deles se aplicam. "</string>
-    <string name="eddy_uses_android_system_webview_and_ope">O Eddy usa o Android System WebView e bibliotecas de código aberto, que permanecem sob as próprias licenças.</string>
+    <string name="web_pages_search_engines_filter_lists_an">"Páginas da web, mecanismos de pesquisa, listas de filtros e arquivos baixados vêm de terceiros. O Vedic Browser não os controla nem endossa, e os termos deles se aplicam. "</string>
+    <string name="eddy_uses_android_system_webview_and_ope">O Vedic Browser usa o Android System WebView e bibliotecas de código aberto, que permanecem sob as próprias licenças.</string>
     <string name="no_warranty">Sem garantia</string>
-    <string name="eddy_is_provided_as_is_and_as_available">O Eddy é fornecido “no estado em que se encontra” e “conforme disponível”, sem garantias de qualquer tipo, expressas ou implícitas, incluindo adequação a uma finalidade específica, confiabilidade ou ausência de erros.</string>
+    <string name="eddy_is_provided_as_is_and_as_available">O Vedic Browser é fornecido “no estado em que se encontra” e “conforme disponível”, sem garantias de qualquer tipo, expressas ou implícitas, incluindo adequação a uma finalidade específica, confiabilidade ou ausência de erros.</string>
     <string name="limitation_of_liability">Limitação de responsabilidade</string>
-    <string name="to_the_fullest_extent_permitted_by_law_t">Na máxima extensão permitida por lei, o desenvolvedor não se responsabiliza por danos indiretos, incidentais ou consequenciais, nem por perda de dados, decorrentes do seu uso do Eddy.</string>
+    <string name="to_the_fullest_extent_permitted_by_law_t">Na máxima extensão permitida por lei, o desenvolvedor não se responsabiliza por danos indiretos, incidentais ou consequenciais, nem por perda de dados, decorrentes do seu uso do Vedic Browser.</string>
     <string name="changes">Alterações</string>
     <string name="new_versions_of_the_app_may_update_this">Novas versões do app podem atualizar esta página.</string>
     <string name="protection">Proteção</string>
@@ -466,8 +469,8 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="clear_browsing_data">Limpar dados de navegação</string>
     <string name="history_cookies_cache_and_more">Histórico, cookies, cache e mais</string>
     <string name="clear_when_i_leave">Limpar ao sair</string>
-    <string name="deletes_history_open_tabs_cookies_site_d">Exclui histórico, guias abertas, cookies, dados de sites e cache quando você descarta o Eddy ou ele é fechado</string>
-    <string name="incognito_tabs_use_a_separate_storage_pr">Guias anônimas usam um perfil de armazenamento separado. O Eddy o exclui quando a última guia anônima é fechada.</string>
+    <string name="deletes_history_open_tabs_cookies_site_d">Exclui histórico, guias abertas, cookies, dados de sites e cache quando você descarta o Vedic Browser ou ele é fechado</string>
+    <string name="incognito_tabs_use_a_separate_storage_pr">Guias anônimas usam um perfil de armazenamento separado. O Vedic Browser o exclui quando a última guia anônima é fechada.</string>
     <string name="this_device_s_webview_cannot_isolate_inc">O WebView deste dispositivo não consegue isolar o armazenamento anônimo. Guias anônimas ignoram histórico e cache, mas compartilham cookies com as guias normais.</string>
     <string name="browsing_history_range">Período do histórico de navegação: %1$s</string>
     <string name="browsing_history">Histórico de navegação</string>
@@ -488,7 +491,7 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="filter_lists_updated">Listas de filtros atualizadas</string>
     <string name="last_updated">Última atualização: %1$s</string>
     <string name="never_updated">Nunca atualizada</string>
-    <string name="eddy_refreshes_lists_about_once_a_day_wh">O Eddy atualiza as listas cerca de uma vez por dia quando você está on-line. Ele aplica apenas regras de domínio.</string>
+    <string name="eddy_refreshes_lists_about_once_a_day_wh">O Vedic Browser atualiza as listas cerca de uma vez por dia quando você está on-line. Ele aplica apenas regras de domínio.</string>
     <string name="name">Nome</string>
     <string name="list_url">URL da lista</string>
     <string name="treat_as_tracker_list">Tratar como lista de rastreadores</string>
@@ -498,7 +501,7 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="searxng_instance">Instância do SearXNG</string>
     <string name="add_custom_search_engine">Adicionar mecanismo de pesquisa personalizado</string>
     <string name="use_s_where_the_query_goes" formatted="false">Use %s onde vai a consulta</string>
-    <string name="eddy_asks_your_default_engine_for_sugges">O Eddy pede sugestões ao seu mecanismo padrão. Desative-as em Geral.</string>
+    <string name="eddy_asks_your_default_engine_for_sugges">O Vedic Browser pede sugestões ao seu mecanismo padrão. Desative-as em Geral.</string>
     <string name="custom_search_engine">Mecanismo de pesquisa personalizado</string>
     <string name="search_url_with_s" formatted="false">URL de pesquisa (com %s)</string>
     <string name="suggestions_url_optional">URL de sugestões (opcional)</string>
@@ -515,13 +518,13 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="restore_layout_closing">Restauração, layout, fechamento</string>
     <string name="advanced">Avançado</string>
     <string name="user_agent_developer">User agent, desenvolvedor</string>
-    <string name="about_eddy">Sobre o Eddy</string>
+    <string name="about_eddy">Sobre o Vedic Browser</string>
     <string name="version_and_default_browser">Versão e navegador padrão</string>
     <string name="support">Suporte</string>
     <string name="send_feedback_or_report_a_bug">Enviar feedback ou relatar um bug</string>
     <string name="legal">Jurídico</string>
     <string name="privacy_policy">Política de privacidade</string>
-    <string name="what_eddy_stores_and_what_it_sends">O que o Eddy armazena e o que envia</string>
+    <string name="what_eddy_stores_and_what_it_sends">O que o Vedic Browser armazena e o que envia</string>
     <string name="terms_of_service">Termos de serviço</string>
     <string name="licence_and_disclaimers">Licença e isenções de responsabilidade</string>
     <string name="search">Pesquisa</string>
@@ -537,7 +540,7 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="download_location">Local dos downloads</string>
     <string name="behavior">Comportamento</string>
     <string name="restore_tabs_on_launch">Restaurar guias ao iniciar</string>
-    <string name="eddy_does_not_restore_incognito_tabs">O Eddy não restaura guias anônimas</string>
+    <string name="eddy_does_not_restore_incognito_tabs">O Vedic Browser não restaura guias anônimas</string>
     <string name="switch_to_tabs_opened_by_links">Ir para guias abertas por links</string>
     <string name="when_off_they_open_in_the_background">Quando desativado, elas abrem em segundo plano</string>
     <string name="tab_switcher_layout">Layout do seletor de guias</string>
@@ -555,7 +558,7 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="not_set_uses_mobile_default">Não definido (usa o padrão para celular)</string>
     <string name="developer">Desenvolvedor</string>
     <string name="web_debugging">Depuração da web</string>
-    <string name="recent_log_output_from_eddy_for_bug_repo">Logs recentes do Eddy, para relatórios de bugs</string>
+    <string name="recent_log_output_from_eddy_for_bug_repo">Logs recentes do Vedic Browser, para relatórios de bugs</string>
     <string name="reset_all_settings">Redefinir todas as configurações</string>
     <string name="restores_defaults_bookmarks_and_history">Restaura os padrões. Favoritos e histórico permanecem.</string>
     <string name="back_up">Backup</string>
@@ -565,20 +568,20 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="import_settings_hint">Restaura a partir de um arquivo exportado. Senhas e favoritos têm exportação própria.</string>
     <string name="settings_exported">Configurações exportadas</string>
     <string name="settings_imported">Configurações importadas</string>
-    <string name="not_an_eddy_settings_file">Este não é um arquivo de configurações do Eddy</string>
+    <string name="not_an_eddy_settings_file">Este não é um arquivo de configurações do Vedic Browser</string>
     <string name="user_agent_string">String do user agent</string>
     <string name="reset_all_settings_2">Redefinir todas as configurações?</string>
-    <string name="eddy_restores_every_setting_to_its_defau">O Eddy restaura todas as configurações para o padrão.</string>
+    <string name="eddy_restores_every_setting_to_its_defau">O Vedic Browser restaura todas as configurações para o padrão.</string>
     <string name="reset_2">Redefinir</string>
     <string name="replay_welcome_tour">Rever o tour de boas-vindas</string>
-    <string name="walk_through_eddy_s_setup_again">Refazer a configuração do Eddy</string>
+    <string name="walk_through_eddy_s_setup_again">Refazer a configuração do Vedic Browser</string>
     <string name="default_browser">Navegador padrão</string>
-    <string name="eddy_is_your_default_browser">O Eddy é seu navegador padrão</string>
-    <string name="make_eddy_your_default_browser">Definir o Eddy como navegador padrão</string>
+    <string name="eddy_is_your_default_browser">O Vedic Browser é seu navegador padrão</string>
+    <string name="make_eddy_your_default_browser">Definir o Vedic Browser como navegador padrão</string>
     <string name="opens_a_system_prompt">Abre uma caixa de diálogo do sistema</string>
-    <string name="eddy_has_no_advertising_analytics_or_tra">O Eddy não tem código de publicidade, análise ou rastreamento e não envia telemetria. Ele se conecta à rede para carregar as páginas que você abre, buscar sugestões de pesquisa (se ativadas), buscar favicons dos sites da sua página inicial, atualizar listas de filtros e enviar as mensagens de suporte que você escrever.</string>
+    <string name="eddy_has_no_advertising_analytics_or_tra">O Vedic Browser não tem código de publicidade, análise ou rastreamento e não envia telemetria. Ele se conecta à rede para carregar as páginas que você abre, buscar sugestões de pesquisa (se ativadas), buscar favicons dos sites da sua página inicial, atualizar listas de filtros e enviar as mensagens de suporte que você escrever.</string>
     <string name="version">Versão %1$s</string>
-    <string name="beta_eddy_is_in_development_expect_bugs">Beta · O Eddy está em desenvolvimento. Espere bugs.</string>
+    <string name="beta_eddy_is_in_development_expect_bugs">Beta · O Vedic Browser está em desenvolvimento. Espere bugs.</string>
     <string name="please_wait_min_before_sending_another_m">Aguarde %1$s min antes de enviar outra mensagem.</string>
     <string name="sent_thanks_for_reaching_out">Enviado. Obrigado pelo contato.</string>
     <string name="could_not_send_check_your_connection_and">Não foi possível enviar. Verifique sua conexão e tente de novo.</string>
@@ -586,13 +589,13 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="email_optional">E-mail (opcional)</string>
     <string name="message">Mensagem</string>
     <string name="send">Enviar</string>
-    <string name="your_message_your_email_if_you_add_one_a">"Sua mensagem, seu e-mail se você adicionar um e as versões do Eddy e do Android vão para o desenvolvedor pelo Web3Forms. "</string>
+    <string name="your_message_your_email_if_you_add_one_a">"Sua mensagem, seu e-mail se você adicionar um e as versões do Vedic Browser e do Android vão para o desenvolvedor pelo Web3Forms. "</string>
     <string name="see_the_privacy_policy_for_details">Veja a política de privacidade para mais detalhes.</string>
     <string name="skip">Pular</string>
-    <string name="welcome_to_eddy">Boas-vindas ao Eddy</string>
+    <string name="welcome_to_eddy">Boas-vindas ao Vedic Browser</string>
     <string name="welcome_subtitle">Um navegador rápido que mantém seus dados no seu dispositivo.</string>
     <string name="private_by_default">Privado por padrão</string>
-    <string name="eddy_blocks_ads_and_trackers_and_sends_n">O Eddy bloqueia anúncios e rastreadores e não envia telemetria. Seu histórico, favoritos e senhas nunca saem do seu celular.</string>
+    <string name="eddy_blocks_ads_and_trackers_and_sends_n">O Vedic Browser bloqueia anúncios e rastreadores e não envia telemetria. Seu histórico, favoritos e senhas nunca saem do seu celular.</string>
     <string name="password_manager">Gerenciador de senhas</string>
     <string name="built_for_one_hand">Feito para uma mão</string>
     <string name="address_bar_tabs_and_menu_sit_within_thu">Barra de endereço, guias e menu ficam ao alcance do polegar. A barra encolhe enquanto você rola, para as páginas terem espaço.</string>
@@ -607,14 +610,14 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="light">Claro</string>
     <string name="dark">Escuro</string>
     <string name="links_from_other_apps_open_here">Links de outros apps abrem aqui</string>
-    <string name="make_eddy_the_default">Definir o Eddy como padrão</string>
+    <string name="make_eddy_the_default">Definir o Vedic Browser como padrão</string>
     <string name="open_links_from_other_apps_here">Abrir aqui links de outros apps</string>
     <string name="add_search_widget">Adicionar widget de pesquisa</string>
     <string name="search_from_your_home_screen">Pesquise pela tela inicial</string>
     <string name="shortcuts_hidden_show_them_again_in_sett">Atalhos ocultos. Mostre-os de novo em Configurações &gt; Aparência &gt; Página inicial</string>
     <string name="incognito_2">Anônima</string>
     <string name="private_browsing">Navegação privada</string>
-    <string name="eddy_does_not_save_the_pages_you_open_he">"O Eddy não salva no histórico as páginas que você abre aqui. "</string>
+    <string name="eddy_does_not_save_the_pages_you_open_he">"O Vedic Browser não salva no histórico as páginas que você abre aqui. "</string>
     <string name="it_erases_cookies_and_site_data_when_you">"Ele apaga cookies e dados de sites quando você fecha a última guia anônima. "</string>
     <string name="this_device_s_webview_shares_cookies_and">"O WebView deste dispositivo compartilha cookies e dados de sites com as guias normais, então eles não são apagados. "</string>
     <string name="websites_and_your_network_can_still_see">Sites e sua rede ainda podem ver o que você faz.</string>
@@ -656,7 +659,7 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="retry_file">Tentar %1$s de novo</string>
     <string name="import_from_html_file">Importar de arquivo HTML</string>
     <string name="could_not_read_page_source">Não foi possível ler o código-fonte desta página</string>
-    <string name="eddy_could_not_load">O Eddy não conseguiu carregar %1$s.</string>
+    <string name="vedic_browser_could_not_load">O Vedic Browser não conseguiu carregar %1$s.</string>
     <string name="the_page">a página</string>
     <string name="page_wants_to_open_app">Esta página quer abrir um link em outro app:\n\n%1$s</string>
     <string name="unknown">desconhecido</string>
@@ -672,8 +675,8 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="web_debugging_hint">Permite que o chrome://inspect se conecte às páginas por USB</string>
     <string name="skipped_suffix">, %1$s ignorados</string>
     <string name="voice_search">Pesquisa por voz</string>
-    <string name="discord_title">O Eddy tem um Discord</string>
-    <string name="discord_message">Entre no novo servidor do Eddy no Discord para conversar com outros usuários, relatar bugs, sugerir recursos e saber das novas versões primeiro.</string>
+    <string name="discord_title">O Vedic Browser tem um Discord</string>
+    <string name="discord_message">Entre no novo servidor do Vedic Browser no Discord para conversar com outros usuários, relatar bugs, sugerir recursos e saber das novas versões primeiro.</string>
     <!-- Folder under fastlane/metadata/android that holds this language's changelogs. -->
     <string name="blocking_off_for_site">O bloqueio de anúncios e rastreadores está desativado para este site</string>
     <string name="changelog_locale">pt-BR</string>
@@ -760,18 +763,18 @@ Cada site, mecanismo de pesquisa e host de lista que você contata pode ver seu 
     <string name="level_strict">Rigoroso</string>
     <string name="level_custom">Personalizado</string>
     <string name="privacy_report">Relatório de privacidade</string>
-    <string name="privacy_report_summary">O que o Eddy bloqueou até agora</string>
+    <string name="privacy_report_summary">O que o Vedic Browser bloqueou até agora</string>
     <string name="since_date">Desde %1$s</string>
     <string name="ads_and_trackers_blocked">Anúncios e rastreadores bloqueados</string>
     <string name="tracking_parameters_removed">Parâmetros de rastreamento removidos de links</string>
     <string name="status">Status</string>
     <string name="lists_on_domains">%1$d de %2$d listas ativas · %3$d domínios</string>
     <string name="sites_with_blocking_off">Sites com bloqueio desativado</string>
-    <string name="privacy_report_footnote">Essas contagens ficam no seu dispositivo. O Eddy não registra quais sites ou solicitações bloqueou.</string>
+    <string name="privacy_report_footnote">Essas contagens ficam no seu dispositivo. O Vedic Browser não registra quais sites ou solicitações bloqueou.</string>
     <string name="checking">Verificando…</string>
     <string name="could_not_check_for_updates">Não foi possível verificar atualizações. Tente novamente mais tarde.</string>
-    <string name="eddy_is_up_to_date">O Eddy está atualizado</string>
-    <string name="version_available">Eddy %1$s está disponível</string>
+    <string name="eddy_is_up_to_date">O Vedic Browser está atualizado</string>
+    <string name="version_available">Vedic Browser %1$s está disponível</string>
     <string name="no_release_notes">Sem notas da versão.</string>
     <string name="level_balanced_desc">Bloqueia anúncios, rastreadores e cookies de terceiros. Os sites continuam funcionando.</string>
     <string name="level_strict_desc">Tudo do Equilibrado, e apaga seus dados ao sair.</string>

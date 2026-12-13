@@ -1,0 +1,4 @@
+• Pause keeps Vedic Browser playback controls available. Resume or jump 10 seconds backward or forward.
+• Browser notifications, error messages, settings and exports use the Vedic Browser name.
+• AI-formatted notes and note cards show styled headings, lists and emphasis. Tap Edit note to change the Markdown.
+• Browser wallpapers update as soon as you choose, replace or remove an image.

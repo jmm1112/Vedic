@@ -2,7 +2,17 @@
 
 All notable changes for official public releases of Vedic are documented in this file.
 
-## [0.0.3] — Vedic Browser Rendering & Slow-Network Fixes, Eddy 0.6.45-beta & In-App Updater (2026-12-12, Development Build)
+## [Unreleased]
+
+## [0.0.4] — Vedic Browser Controls and Formatted Notes (2026-12-13)
+
+### Fixed
+- Browser start-page wallpapers update when you choose, replace, or remove an image in Browser Settings.
+- Browser audio and video show a media card in Android’s notification panel. Pause keeps the card available for up to 10 minutes, with Play and 10-second backward and forward controls.
+- Browser notifications, error pages, settings, and file exports use the Vedic Browser name.
+- Notes render AI-formatted text after applying it. Saved notes open in a formatted reading view, and note cards render Markdown excerpts. Tap **Edit note** to change the Markdown source.
+
+## [0.0.3] — Vedic Browser Rendering & Slow-Network Fixes, Eddy 0.6.45-beta & In-App Updater (2026-12-12)
 
 ### Added
 - **F-Droid In-App Updater:** F-Droid release builds download Vedic updates from **App Update**, with animated progress, cancellation, retry, and APK verification before opening Android's install confirmation.

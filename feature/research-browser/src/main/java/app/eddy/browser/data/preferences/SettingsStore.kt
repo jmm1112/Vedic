@@ -271,10 +271,10 @@ class SettingsStore(private val context: Context) {
 
         val DefaultFilterLists = listOf(
             FilterList(
-                "builtin-ads", "Eddy ad list", "asset://filters/eddy-ads.txt", enabled = true, builtIn = true,
+                "builtin-ads", "Vedic Browser ad list", "asset://filters/eddy-ads.txt", enabled = true, builtIn = true,
             ),
             FilterList(
-                "builtin-trackers", "Eddy tracker list", "asset://filters/eddy-trackers.txt",
+                "builtin-trackers", "Vedic Browser tracker list", "asset://filters/eddy-trackers.txt",
                 enabled = true, builtIn = true, tracker = true,
             ),
             FilterList("easylist", "EasyList", "https://easylist.to/easylist/easylist.txt"),
@@ -339,7 +339,13 @@ class SettingsStore(private val context: Context) {
             val arr = JSONArray(json)
             val saved = List(arr.length()) {
                 val o = arr.getJSONObject(it)
-                FilterList(o.getString("id"), o.getString("n"), o.getString("u"), o.optBoolean("e", true), o.optBoolean("b"), o.optBoolean("t"))
+                val id = o.getString("id")
+                val builtIn = o.optBoolean("b")
+                val name = when (id) {
+                    "builtin-ads", "builtin-trackers" -> DefaultFilterLists.first { it.id == id }.name
+                    else -> o.getString("n")
+                }
+                FilterList(id, name, o.getString("u"), o.optBoolean("e", true), builtIn, o.optBoolean("t"))
             }
             // Lists shipped after the user's settings were written are added, keeping their default state. Older
             // settings have no record, but their decoder already re-added every default, so all count as seen.

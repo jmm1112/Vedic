@@ -1,6 +1,10 @@
 # Feature Status Registry — Vedic
 
-**Last Updated:** 2026-12-12 (`v0.0.3` dev build `versionCode = 3` — Vedic Browser Rendering/Slow-Network Fixes, Eddy `0.6.45-beta` & In-App Updater; Published Baseline `v0.0.2`)
+**Last Updated:** 2026-12-13 (`v0.0.4`, `versionCode = 4`)
+
+Browser background playback includes an Android media card with Play, Pause, and 10-second backward and forward controls. [Background playback](browser/BROWSER_ARCHITECTURE.md#7-background-playback)
+
+AI-formatted notes open in reading view after replacement or append, while pure checklists keep their interactive controls. [Vedic Notes](features/notes-and-pkm.md)
 
 Status definitions:
 - **Implemented & Verified:** Code exists, compiles cleanly, and automated tests/builds ran and passed after final edit.

@@ -5,8 +5,11 @@
     <string name="open">打开</string>
     <string name="download_failed">下载失败</string>
     <string name="channel_media">媒体播放</string>
-    <string name="media_playing">正在 Eddy 中播放</string>
+    <string name="media_playing">正在 Vedic Browser 中播放</string>
     <string name="media_pause">暂停</string>
+    <string name="media_play">播放</string>
+    <string name="media_rewind">后退 10 秒</string>
+    <string name="media_forward">快进 10 秒</string>
     <plurals name="downloading_count">
         <item quantity="other">正在下载 %d 个文件</item>
     </plurals>
@@ -112,8 +115,8 @@
     <string name="too_large_to_copy">内容过大，无法复制</string>
     <string name="password_updated">密码已更新</string>
     <string name="password_saved">密码已保存</string>
-    <string name="eddy_will_not_offer_to_save_passwords_fo">Eddy 将不再提示保存 %1$s 的密码</string>
-    <string name="eddy_could_not_decrypt_this_password">Eddy 无法解密此密码</string>
+    <string name="eddy_will_not_offer_to_save_passwords_fo">Vedic Browser 将不再提示保存 %1$s 的密码</string>
+    <string name="eddy_could_not_decrypt_this_password">Vedic Browser 无法解密此密码</string>
     <string name="opening_other_apps_is_turned_off">已关闭打开其他应用</string>
     <string name="popup_blocked">已拦截弹出式窗口</string>
     <string name="allow">允许</string>
@@ -126,15 +129,15 @@
     <string name="the_certificate_date_is_invalid">证书日期无效。</string>
     <string name="the_certificate_is_invalid">证书无效。</string>
     <string name="you_re_offline">你已离线</string>
-    <string name="check_your_wi_fi_or_mobile_data_connecti">请检查 WLAN 或移动数据连接。重新连接后 Eddy 会自动重试。</string>
+    <string name="check_your_wi_fi_or_mobile_data_connecti">请检查 WLAN 或移动数据连接。重新连接后 Vedic Browser 会自动重试。</string>
     <string name="can_t_find_this_site">找不到此网站</string>
-    <string name="eddy_could_not_find_check_the_spelling_o">Eddy 找不到 %1$s。请检查拼写或稍后再试。</string>
+    <string name="eddy_could_not_find_check_the_spelling_o">Vedic Browser 找不到 %1$s。请检查拼写或稍后再试。</string>
     <string name="connection_isn_t_private">连接不是私密连接</string>
-    <string name="eddy_could_not_verify_this_site_s_securi">Eddy 无法验证此网站的安全证书。</string>
+    <string name="eddy_could_not_verify_this_site_s_securi">Vedic Browser 无法验证此网站的安全证书。</string>
     <string name="took_too_long_to_respond">响应时间过长</string>
     <string name="this_page_isn_t_available">此页面无法访问</string>
     <string name="this_site_doesn_t_support_https">此网站不支持 HTTPS</string>
-    <string name="eddy_blocked_this_page">Eddy 已拦截此页面</string>
+    <string name="eddy_blocked_this_page">Vedic Browser 已拦截此页面</string>
     <string name="try_again">重试</string>
     <string name="go_back">返回</string>
     <string name="continue_without_https">不使用 HTTPS 继续</string>
@@ -142,7 +145,7 @@
     <string name="back_to_safety">返回安全页面</string>
     <string name="proceed_anyway_unsafe">仍然继续（不安全）</string>
     <string name="load_this_site_without_https">不使用 HTTPS 加载此网站？</string>
-    <string name="anything_you_send_to_travels_unencrypted">你发送到 %1$s 的所有内容都未经加密，网络中的任何人都能读取或篡改。在你关闭应用之前，Eddy 允许此网站使用普通 http。</string>
+    <string name="anything_you_send_to_travels_unencrypted">你发送到 %1$s 的所有内容都未经加密，网络中的任何人都能读取或篡改。在你关闭应用之前，Vedic Browser 允许此网站使用普通 http。</string>
     <string name="continue_label">继续</string>
     <string name="continue_to_an_unsafe_site">继续访问不安全的网站？</string>
     <string name="attackers_may_be_able_to_read_or_change">攻击者可能会读取或篡改你发送到 %1$s 的内容，包括密码和卡号。仅在你接受此风险时继续。</string>
@@ -283,7 +286,7 @@
     <string name="no_history_yet">还没有历史记录</string>
     <string name="pages_you_visit_will_show_up_here">你访问过的页面会显示在这里。</string>
     <string name="clear_all_history">清除所有历史记录？</string>
-    <string name="eddy_will_erase_every_page_from_your_bro">Eddy 将清除浏览历史记录中的所有页面。</string>
+    <string name="eddy_will_erase_every_page_from_your_bro">Vedic Browser 将清除浏览历史记录中的所有页面。</string>
     <string name="clear_all">全部清除</string>
     <string name="history_cleared_2">历史记录已清除</string>
     <string name="today">今天</string>
@@ -294,13 +297,13 @@
     <string name="add_password">添加密码</string>
     <string name="export_to_csv">导出为 CSV</string>
     <string name="reset_never_save_sites">重置“一律不保存”的网站</string>
-    <string name="eddy_will_offer_to_save_passwords_on_eve">Eddy 将再次在所有网站上提示保存密码</string>
+    <string name="eddy_will_offer_to_save_passwords_on_eve">Vedic Browser 将再次在所有网站上提示保存密码</string>
     <string name="passwords_are_locked">密码已锁定</string>
     <string name="confirm_your_screen_lock_to_continue">请验证屏幕锁定以继续。</string>
     <string name="unlock">解锁</string>
     <string name="search_passwords">搜索密码</string>
     <string name="no_saved_passwords">没有已保存的密码</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">当你在网站上登录或注册时，Eddy 会提示将登录信息保存在这里。</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed">当你在网站上登录或注册时，Vedic Browser 会提示将登录信息保存在这里。</string>
     <string name="export_passwords">导出密码？</string>
     <string name="the_file_is_plain_text_anyone_who_can_op">此文件为纯文本。任何能打开它的人都能读取其中的所有密码。请将其保存在私密位置，并在导入到其他地方后删除。</string>
     <string name="export">导出</string>
@@ -310,7 +313,7 @@
     <string name="copy_password">复制密码</string>
     <string name="open_site">打开网站</string>
     <string name="delete_this_password">删除此密码？</string>
-    <string name="eddy_will_remove_the_saved_login_for_the">Eddy 将移除为 %1$s 保存的登录信息。账号本身不受影响。</string>
+    <string name="eddy_will_remove_the_saved_login_for_the">Vedic Browser 将移除为 %1$s 保存的登录信息。账号本身不受影响。</string>
     <string name="copy">复制%1$s</string>
     <string name="edit_password">编辑密码</string>
     <string name="website">网站</string>
@@ -321,7 +324,7 @@
     <string name="dynamic_colors">动态色彩</string>
     <string name="use_colors_from_your_wallpaper">使用壁纸的颜色</string>
     <string name="app_icon">应用图标</string>
-    <string name="the_new_icon_appears_after_you_leave_edd">新图标会在你离开 Eddy 后显示。</string>
+    <string name="the_new_icon_appears_after_you_leave_edd">新图标会在你离开 Vedic Browser 后显示。</string>
     <string name="layout">布局</string>
     <string name="title_sections_shortcut_columns">标题、版块、快捷方式列数</string>
     <string name="toolbar_position">工具栏位置</string>
@@ -333,7 +336,7 @@
     <string name="full">完整</string>
     <string name="reduced">减少</string>
     <string name="haptic_feedback">触感反馈</string>
-    <string name="eddy_also_respects_the_system_remove_ani">Eddy 也会遵循系统的“移除动画”设置。</string>
+    <string name="eddy_also_respects_the_system_remove_ani">Vedic Browser 也会遵循系统的“移除动画”设置。</string>
     <string name="web_content">网页内容</string>
     <string name="darken_websites">网站深色化</string>
     <string name="dark_colors_for_sites_without_a_dark_the">手机处于深色模式时，为没有深色主题的网站使用深色</string>
@@ -359,77 +362,77 @@
     <string name="last_updated_december_2026">最后更新于 2026 年 12 月</string>
     <string name="last_updated_september_2026">最后更新于 2026 年 9 月</string>
     <string name="the_short_version">简而言之</string>
-    <string name="eddy_does_not_collect_sell_or_share_your">Eddy 不会收集、出售或分享你的个人数据。它没有账号、广告、分析或崩溃报告。</string>
+    <string name="eddy_does_not_collect_sell_or_share_your">Vedic Browser 不会收集、出售或分享你的个人数据。它没有账号、广告、分析或崩溃报告。</string>
     <string name="the_only_thing_it_sends_to_the_developer">它唯一会发送给开发者的，是你主动选择发送的支持消息。</string>
     <string name="your_history_bookmarks_settings_and_down">你的历史记录、书签、设置和下载列表都保留在你的设备上。</string>
-    <string name="what_eddy_stores_on_your_device">Eddy 在你的设备上存储的内容</string>
-    <string name="you_can_delete_all_of_this_at_any_time_i">• 浏览历史记录。Eddy 会删除超过 90 天的条目，并且从不保存无痕标签页的历史记录。
+    <string name="what_eddy_stores_on_your_device">Vedic Browser 在你的设备上存储的内容</string>
+    <string name="you_can_delete_all_of_this_at_any_time_i">• 浏览历史记录。Vedic Browser 会删除超过 90 天的条目，并且从不保存无痕标签页的历史记录。
 • 书签、文件夹和起始页快捷方式。
 • 你的设置（包括显示哪些菜单项）以及你为各个网站所做的选择，例如相机或位置权限。
-• 打开的标签页及其页面预览，以便你重新打开应用时 Eddy 可以恢复它们。Eddy 从不保存无痕标签页。
-• 起始页壁纸（如果你选择了）。Eddy 保存一份缩小的副本，不含照片的位置或其他信息。
+• 打开的标签页及其页面预览，以便你重新打开应用时 Vedic Browser 可以恢复它们。Vedic Browser 从不保存无痕标签页。
+• 起始页壁纸（如果你选择了）。Vedic Browser 保存一份缩小的副本，不含照片的位置或其他信息。
 • 网站图标，以及网页通过浏览器引擎创建的 Cookie、网站数据和缓存。
 • 你的下载列表。文件本身保存在“下载”文件夹中。
-• 已保存的登录信息。Eddy 存储网站地址和用户名，并使用保存在 Android Keystore 中的密钥加密每个密码。
-• 用于隐私报告的已拦截广告、跟踪器和跟踪参数的计数。Eddy 不会记录它们来自哪些网站或请求。
+• 已保存的登录信息。Vedic Browser 存储网站地址和用户名，并使用保存在 Android Keystore 中的密钥加密每个密码。
+• 用于隐私报告的已拦截广告、跟踪器和跟踪参数的计数。Vedic Browser 不会记录它们来自哪些网站或请求。
 
 你可以随时在“设置 &gt; 隐私和安全 &gt; 清除浏览数据”中删除这些内容，或卸载应用。
 
-如果你导出设置（设置 &gt; 高级 &gt; 导出设置），Eddy 会将设置连同起始页快捷方式和搜索引擎写入你所选位置的文件中。Eddy 不会上传该文件，也无法替你删除它。</string>
-    <string name="network_requests_eddy_makes">Eddy 发出的网络请求</string>
-    <string name="besides_loading_the_pages_you_ask_for_ed">除了加载你请求的页面之外，Eddy 还会发出以下请求：
-• 搜索建议：你输入时，Eddy 会将文字发送给你的搜索引擎以获取建议。可在“设置 &gt; 常规”中关闭。
-• 网站图标：Eddy 可能会向起始页上的网站请求 /favicon.ico。
-• 过滤列表：Eddy 大约每天一次从发布者处下载你启用的广告和跟踪器列表。
+如果你导出设置（设置 &gt; 高级 &gt; 导出设置），Vedic Browser 会将设置连同起始页快捷方式和搜索引擎写入你所选位置的文件中。Vedic Browser 不会上传该文件，也无法替你删除它。</string>
+    <string name="network_requests_eddy_makes">Vedic Browser 发出的网络请求</string>
+    <string name="besides_loading_the_pages_you_ask_for_ed">除了加载你请求的页面之外，Vedic Browser 还会发出以下请求：
+• 搜索建议：你输入时，Vedic Browser 会将文字发送给你的搜索引擎以获取建议。可在“设置 &gt; 常规”中关闭。
+• 网站图标：Vedic Browser 可能会向起始页上的网站请求 /favicon.ico。
+• 过滤列表：Vedic Browser 大约每天一次从发布者处下载你启用的广告和跟踪器列表。
 • 你发起的下载。
-• 更新：当你在“设置”&gt;“关于”中点按“检查更新”时，Eddy 会向 GitHub 查询最新版本。更新后，Eddy 会从 GitHub 下载一次新版本的说明。
-• 翻译：当你在菜单中选择“翻译”时，Eddy 会通过 Google 翻译打开页面，因此 Google 会收到页面地址。
+• 更新：当你在“设置”&gt;“关于”中点按“检查更新”时，Vedic Browser 会向 GitHub 查询最新版本。更新后，Vedic Browser 会从 GitHub 下载一次新版本的说明。
+• 翻译：当你在菜单中选择“翻译”时，Vedic Browser 会通过 Google 翻译打开页面，因此 Google 会收到页面地址。
 • 支持消息：见下文。
 
 你访问的每个网站、搜索引擎和列表托管方都可以看到你的 IP 地址以及浏览器通常发送的信息，并适用其各自的隐私政策。</string>
-    <string name="components_eddy_relies_on">Eddy 依赖的组件</string>
-    <string name="eddy_shows_web_pages_with_android_system">Eddy 使用 Android System WebView 显示网页，这是 Google 基于 Chromium 构建的组件。WebView 包含安全浏览功能，可能会向 Google 发送部分匿名化的网址指纹，以便提醒你注意危险网站。Eddy 无法控制此功能，也不会添加任何自己的跟踪。该功能适用 Google 的隐私政策。</string>
-    <string name="android_may_show_a_notice_when_this_happ">• 相机、麦克风和位置：Eddy 仅在网站请求且你允许时使用。你可以按网站更改每项选择。
+    <string name="components_eddy_relies_on">Vedic Browser 依赖的组件</string>
+    <string name="eddy_shows_web_pages_with_android_system">Vedic Browser 使用 Android System WebView 显示网页，这是 Google 基于 Chromium 构建的组件。WebView 包含安全浏览功能，可能会向 Google 发送部分匿名化的网址指纹，以便提醒你注意危险网站。Vedic Browser 无法控制此功能，也不会添加任何自己的跟踪。该功能适用 Google 的隐私政策。</string>
+    <string name="android_may_show_a_notice_when_this_happ">• 相机、麦克风和位置：Vedic Browser 仅在网站请求且你允许时使用。你可以按网站更改每项选择。
 • 通知：显示下载进度。
-• 剪贴板：打开地址栏时，Eddy 会读取一次剪贴板以提供“粘贴链接”建议。Eddy 不会存储或发送剪贴板内容。此时 Android 可能会显示提示。
-• 网络状态：让 Eddy 显示离线页面并在你重新连接时重试。</string>
-    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">当你在网站上登录或注册时，Eddy 会询问是否保存或更新登录信息。它只在登录成功后询问，并且从不在无痕标签页中询问。</string>
-    <string name="passwords_stay_on_your_device_eddy_does">密码保留在你的设备上：Eddy 不会同步、上传或分享它们。只有在你点按建议后，Eddy 才会填充已保存的登录信息，并且仅限于你保存时的确切网站地址。</string>
-    <string name="if_your_device_has_a_screen_lock_eddy_as">如果你的设备设置了屏幕锁定，Eddy 会在显示密码列表前要求验证，并在截图和最近使用的应用视图中隐藏该界面。</string>
-    <string name="passwords_you_copy_leave_the_clipboard_a">复制的密码会在一分钟后从剪贴板中清除。如果你导出密码，Eddy 会将纯文本 CSV 文件写入你选择的位置，之后无法再保护它。你可以在“设置 &gt; 隐私和安全”中关闭保存和自动填充，并随时删除已保存的登录信息。</string>
+• 剪贴板：打开地址栏时，Vedic Browser 会读取一次剪贴板以提供“粘贴链接”建议。Vedic Browser 不会存储或发送剪贴板内容。此时 Android 可能会显示提示。
+• 网络状态：让 Vedic Browser 显示离线页面并在你重新连接时重试。</string>
+    <string name="when_you_sign_in_or_sign_up_on_a_site_ed_2">当你在网站上登录或注册时，Vedic Browser 会询问是否保存或更新登录信息。它只在登录成功后询问，并且从不在无痕标签页中询问。</string>
+    <string name="passwords_stay_on_your_device_eddy_does">密码保留在你的设备上：Vedic Browser 不会同步、上传或分享它们。只有在你点按建议后，Vedic Browser 才会填充已保存的登录信息，并且仅限于你保存时的确切网站地址。</string>
+    <string name="if_your_device_has_a_screen_lock_eddy_as">如果你的设备设置了屏幕锁定，Vedic Browser 会在显示密码列表前要求验证，并在截图和最近使用的应用视图中隐藏该界面。</string>
+    <string name="passwords_you_copy_leave_the_clipboard_a">复制的密码会在一分钟后从剪贴板中清除。如果你导出密码，Vedic Browser 会将纯文本 CSV 文件写入你选择的位置，之后无法再保护它。你可以在“设置 &gt; 隐私和安全”中关闭保存和自动填充，并随时删除已保存的登录信息。</string>
     <string name="support_messages">支持消息</string>
-    <string name="settings_support_lets_you_send_a_message">你可以在“设置 &gt; 支持”中向开发者发送消息。只有在你点按“发送”后，Eddy 才会发送。</string>
-    <string name="it_includes_your_message_your_email_addr">消息包含你的留言、你填写的电子邮件地址（如有），以及 Eddy 和 Android 的版本号。</string>
-    <string name="eddy_delivers_it_through_web3forms_web3f">Eddy 通过 Web3Forms (web3forms.com) 投递消息，该服务会通过电子邮件转发并适用其自身的隐私政策。</string>
-    <string name="the_developer_uses_it_only_to_answer_you">开发者仅将其用于回复你和改进 Eddy，不会分享给他人。</string>
-    <string name="to_limit_abuse_eddy_stores_the_time_of_y">为防止滥用，Eddy 会在你的设备上记录你上次发送消息的时间，每 10 分钟只允许发送一条消息。</string>
+    <string name="settings_support_lets_you_send_a_message">你可以在“设置 &gt; 支持”中向开发者发送消息。只有在你点按“发送”后，Vedic Browser 才会发送。</string>
+    <string name="it_includes_your_message_your_email_addr">消息包含你的留言、你填写的电子邮件地址（如有），以及 Vedic Browser 和 Android 的版本号。</string>
+    <string name="eddy_delivers_it_through_web3forms_web3f">Vedic Browser 通过 Web3Forms (web3forms.com) 投递消息，该服务会通过电子邮件转发并适用其自身的隐私政策。</string>
+    <string name="the_developer_uses_it_only_to_answer_you">开发者仅将其用于回复你和改进 Vedic Browser，不会分享给他人。</string>
+    <string name="to_limit_abuse_eddy_stores_the_time_of_y">为防止滥用，Vedic Browser 会在你的设备上记录你上次发送消息的时间，每 10 分钟只允许发送一条消息。</string>
     <string name="do_not_track_and_blocking">请勿跟踪和拦截</string>
-    <string name="when_you_enable_it_eddy_sends_the_do_not">启用后，Eddy 会发送 Do Not Track 和 Global Privacy Control 信号。网站可以忽略这些信号。</string>
+    <string name="when_you_enable_it_eddy_sends_the_do_not">启用后，Vedic Browser 会发送 Do Not Track 和 Global Privacy Control 信号。网站可以忽略这些信号。</string>
     <string name="ad_and_tracker_blocking_is_best_effort_a">广告和跟踪器拦截会尽力而为，但无法阻止所有形式的跟踪。</string>
     <string name="incognito_tabs">无痕标签页</string>
-    <string name="incognito_tabs_save_no_history_page_prev">无痕标签页不保存历史记录、页面预览或网站选择。最后一个无痕标签页关闭时，Eddy 会清除它们的 Cookie 和网站数据。</string>
+    <string name="incognito_tabs_save_no_history_page_prev">无痕标签页不保存历史记录、页面预览或网站选择。最后一个无痕标签页关闭时，Vedic Browser 会清除它们的 Cookie 和网站数据。</string>
     <string name="on_devices_whose_webview_cannot_keep_tha">在 WebView 无法隔离该存储的设备上，无痕标签页会与普通标签页共享 Cookie，“设置 &gt; 隐私和安全”会提示你这种情况。</string>
-    <string name="incognito_does_not_hide_your_activity_fr">无痕模式不会向网站、你的网络、雇主或互联网服务提供商隐藏你的活动。Eddy 会保留你下载的文件和创建的书签。</string>
+    <string name="incognito_does_not_hide_your_activity_fr">无痕模式不会向网站、你的网络、雇主或互联网服务提供商隐藏你的活动。Vedic Browser 会保留你下载的文件和创建的书签。</string>
     <string name="children">儿童</string>
-    <string name="eddy_is_a_general_purpose_browser_and_is">Eddy 是一款通用浏览器，并非面向儿童。</string>
+    <string name="eddy_is_a_general_purpose_browser_and_is">Vedic Browser 是一款通用浏览器，并非面向儿童。</string>
     <string name="changes_and_questions">变更和问题</string>
     <string name="when_this_policy_changes_the_new_version">本政策变更时，新版本会随应用一起发布，上方的日期也会更新。</string>
     <string name="for_questions_use_settings_support_or_co">如有疑问，请使用“设置 &gt; 支持”，或通过应用商店页面联系开发者。</string>
     <string name="beta_software">测试版软件</string>
-    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">Eddy 目前为测试版。它可能存在错误，功能可能会变更或移除，你可能会丢失标签页、书签或设置。</string>
+    <string name="eddy_is_in_beta_it_may_contain_bugs_feat">Vedic Browser 目前为测试版。它可能存在错误，功能可能会变更或移除，你可能会丢失标签页、书签或设置。</string>
     <string name="keep_your_own_copy_of_anything_important">请自行备份重要内容，例如导出你的书签。</string>
     <string name="licence">许可</string>
-    <string name="eddy_is_free_software_under_the_apache_l">Eddy 是基于 Apache License 2.0 的自由软件。你可以根据该许可出于任何目的使用、研究、分享和修改它，本页面的任何内容都不会限制该许可。你需对你访问的网站以及你查看或下载的内容负责。</string>
+    <string name="eddy_is_free_software_under_the_apache_l">Vedic Browser 是基于 Apache License 2.0 的自由软件。你可以根据该许可出于任何目的使用、研究、分享和修改它，本页面的任何内容都不会限制该许可。你需对你访问的网站以及你查看或下载的内容负责。</string>
     <string name="security_warnings">安全警告</string>
-    <string name="eddy_warns_you_about_connection_and_cert">Eddy 会提醒你注意连接和证书问题。如果你仍然继续，即表示你接受相关风险。</string>
+    <string name="eddy_warns_you_about_connection_and_cert">Vedic Browser 会提醒你注意连接和证书问题。如果你仍然继续，即表示你接受相关风险。</string>
     <string name="blocking_of_ads_trackers_and_dangerous_s">拦截广告、跟踪器和危险网站只是一项便利功能，无法拦截所有内容。</string>
     <string name="third_party_content_and_software">第三方内容和软件</string>
-    <string name="web_pages_search_engines_filter_lists_an">网页、搜索引擎、过滤列表和下载的文件均来自第三方。Eddy 不控制也不认可它们，适用它们各自的条款。</string>
-    <string name="eddy_uses_android_system_webview_and_ope">Eddy 使用 Android System WebView 和开源库，它们仍遵循各自的许可。</string>
+    <string name="web_pages_search_engines_filter_lists_an">网页、搜索引擎、过滤列表和下载的文件均来自第三方。Vedic Browser 不控制也不认可它们，适用它们各自的条款。</string>
+    <string name="eddy_uses_android_system_webview_and_ope">Vedic Browser 使用 Android System WebView 和开源库，它们仍遵循各自的许可。</string>
     <string name="no_warranty">无担保</string>
-    <string name="eddy_is_provided_as_is_and_as_available">Eddy 按“原样”和“现有”提供，不附带任何明示或暗示的担保，包括对特定用途的适用性、可靠性或无错误的担保。</string>
+    <string name="eddy_is_provided_as_is_and_as_available">Vedic Browser 按“原样”和“现有”提供，不附带任何明示或暗示的担保，包括对特定用途的适用性、可靠性或无错误的担保。</string>
     <string name="limitation_of_liability">责任限制</string>
-    <string name="to_the_fullest_extent_permitted_by_law_t">在法律允许的最大范围内，开发者不对因你使用 Eddy 而产生的任何间接、附带或后果性损害或数据丢失承担责任。</string>
+    <string name="to_the_fullest_extent_permitted_by_law_t">在法律允许的最大范围内，开发者不对因你使用 Vedic Browser 而产生的任何间接、附带或后果性损害或数据丢失承担责任。</string>
     <string name="changes">变更</string>
     <string name="new_versions_of_the_app_may_update_this">应用的新版本可能会更新本页面。</string>
     <string name="protection">保护</string>
@@ -464,8 +467,8 @@
     <string name="clear_browsing_data">清除浏览数据</string>
     <string name="history_cookies_cache_and_more">历史记录、Cookie、缓存等</string>
     <string name="clear_when_i_leave">离开时清除</string>
-    <string name="deletes_history_open_tabs_cookies_site_d">在你划掉 Eddy 或其关闭时，删除历史记录、打开的标签页、Cookie、网站数据和缓存</string>
-    <string name="incognito_tabs_use_a_separate_storage_pr">无痕标签页使用独立的存储配置文件。最后一个无痕标签页关闭时，Eddy 会将其删除。</string>
+    <string name="deletes_history_open_tabs_cookies_site_d">在你划掉 Vedic Browser 或其关闭时，删除历史记录、打开的标签页、Cookie、网站数据和缓存</string>
+    <string name="incognito_tabs_use_a_separate_storage_pr">无痕标签页使用独立的存储配置文件。最后一个无痕标签页关闭时，Vedic Browser 会将其删除。</string>
     <string name="this_device_s_webview_cannot_isolate_inc">此设备的 WebView 无法隔离无痕存储。无痕标签页不保存历史记录和缓存，但会与普通标签页共享 Cookie。</string>
     <string name="browsing_history_range">浏览历史记录范围：%1$s</string>
     <string name="browsing_history">浏览历史记录</string>
@@ -486,7 +489,7 @@
     <string name="filter_lists_updated">过滤列表已更新</string>
     <string name="last_updated">最后更新：%1$s</string>
     <string name="never_updated">从未更新</string>
-    <string name="eddy_refreshes_lists_about_once_a_day_wh">联网时，Eddy 大约每天刷新一次列表。它仅应用域名规则。</string>
+    <string name="eddy_refreshes_lists_about_once_a_day_wh">联网时，Vedic Browser 大约每天刷新一次列表。它仅应用域名规则。</string>
     <string name="name">名称</string>
     <string name="list_url">列表网址</string>
     <string name="treat_as_tracker_list">视为跟踪器列表</string>
@@ -496,7 +499,7 @@
     <string name="searxng_instance">SearXNG 实例</string>
     <string name="add_custom_search_engine">添加自定义搜索引擎</string>
     <string name="use_s_where_the_query_goes" formatted="false">用 %s 表示搜索词的位置</string>
-    <string name="eddy_asks_your_default_engine_for_sugges">Eddy 会向默认搜索引擎请求建议。可在“常规”中关闭。</string>
+    <string name="eddy_asks_your_default_engine_for_sugges">Vedic Browser 会向默认搜索引擎请求建议。可在“常规”中关闭。</string>
     <string name="custom_search_engine">自定义搜索引擎</string>
     <string name="search_url_with_s" formatted="false">搜索网址（含 %s）</string>
     <string name="suggestions_url_optional">建议网址（可选）</string>
@@ -513,13 +516,13 @@
     <string name="restore_layout_closing">恢复、布局、关闭</string>
     <string name="advanced">高级</string>
     <string name="user_agent_developer">用户代理、开发者</string>
-    <string name="about_eddy">关于 Eddy</string>
+    <string name="about_eddy">关于 Vedic Browser</string>
     <string name="version_and_default_browser">版本和默认浏览器</string>
     <string name="support">支持</string>
     <string name="send_feedback_or_report_a_bug">发送反馈或报告错误</string>
     <string name="legal">法律信息</string>
     <string name="privacy_policy">隐私政策</string>
-    <string name="what_eddy_stores_and_what_it_sends">Eddy 存储和发送的内容</string>
+    <string name="what_eddy_stores_and_what_it_sends">Vedic Browser 存储和发送的内容</string>
     <string name="terms_of_service">服务条款</string>
     <string name="licence_and_disclaimers">许可和免责声明</string>
     <string name="search">搜索</string>
@@ -535,7 +538,7 @@
     <string name="download_location">下载位置</string>
     <string name="behavior">行为</string>
     <string name="restore_tabs_on_launch">启动时恢复标签页</string>
-    <string name="eddy_does_not_restore_incognito_tabs">Eddy 不会恢复无痕标签页</string>
+    <string name="eddy_does_not_restore_incognito_tabs">Vedic Browser 不会恢复无痕标签页</string>
     <string name="switch_to_tabs_opened_by_links">切换到通过链接打开的标签页</string>
     <string name="when_off_they_open_in_the_background">关闭后，它们会在后台打开</string>
     <string name="tab_switcher_layout">标签页切换器布局</string>
@@ -553,7 +556,7 @@
     <string name="not_set_uses_mobile_default">未设置（使用移动版默认值）</string>
     <string name="developer">开发者</string>
     <string name="web_debugging">网页调试</string>
-    <string name="recent_log_output_from_eddy_for_bug_repo">Eddy 的近期日志输出，用于报告错误</string>
+    <string name="recent_log_output_from_eddy_for_bug_repo">Vedic Browser 的近期日志输出，用于报告错误</string>
     <string name="reset_all_settings">重置所有设置</string>
     <string name="restores_defaults_bookmarks_and_history">恢复默认值。书签和历史记录会保留。</string>
     <string name="back_up">备份</string>
@@ -563,20 +566,20 @@
     <string name="import_settings_hint">从你导出的文件中恢复。密码和书签有各自的导出功能。</string>
     <string name="settings_exported">设置已导出</string>
     <string name="settings_imported">设置已导入</string>
-    <string name="not_an_eddy_settings_file">这不是 Eddy 设置文件</string>
+    <string name="not_an_eddy_settings_file">这不是 Vedic Browser 设置文件</string>
     <string name="user_agent_string">用户代理字符串</string>
     <string name="reset_all_settings_2">重置所有设置？</string>
-    <string name="eddy_restores_every_setting_to_its_defau">Eddy 会将所有设置恢复为默认值。</string>
+    <string name="eddy_restores_every_setting_to_its_defau">Vedic Browser 会将所有设置恢复为默认值。</string>
     <string name="reset_2">重置</string>
     <string name="replay_welcome_tour">重新播放欢迎导览</string>
-    <string name="walk_through_eddy_s_setup_again">重新进行 Eddy 的设置</string>
+    <string name="walk_through_eddy_s_setup_again">重新进行 Vedic Browser 的设置</string>
     <string name="default_browser">默认浏览器</string>
-    <string name="eddy_is_your_default_browser">Eddy 是你的默认浏览器</string>
-    <string name="make_eddy_your_default_browser">将 Eddy 设为默认浏览器</string>
+    <string name="eddy_is_your_default_browser">Vedic Browser 是你的默认浏览器</string>
+    <string name="make_eddy_your_default_browser">将 Vedic Browser 设为默认浏览器</string>
     <string name="opens_a_system_prompt">打开系统对话框</string>
-    <string name="eddy_has_no_advertising_analytics_or_tra">Eddy 不含广告、分析或跟踪代码，也不发送遥测数据。它仅在以下情况下联网：加载你打开的页面、获取搜索建议（如已启用）、获取起始页上网站的图标、更新过滤列表，以及发送你撰写的支持消息。</string>
+    <string name="eddy_has_no_advertising_analytics_or_tra">Vedic Browser 不含广告、分析或跟踪代码，也不发送遥测数据。它仅在以下情况下联网：加载你打开的页面、获取搜索建议（如已启用）、获取起始页上网站的图标、更新过滤列表，以及发送你撰写的支持消息。</string>
     <string name="version">版本 %1$s</string>
-    <string name="beta_eddy_is_in_development_expect_bugs">测试版 · Eddy 仍在开发中，可能存在错误。</string>
+    <string name="beta_eddy_is_in_development_expect_bugs">测试版 · Vedic Browser 仍在开发中，可能存在错误。</string>
     <string name="please_wait_min_before_sending_another_m">请等待 %1$s 分钟后再发送下一条消息。</string>
     <string name="sent_thanks_for_reaching_out">已发送。感谢你的反馈。</string>
     <string name="could_not_send_check_your_connection_and">无法发送。请检查网络连接后重试。</string>
@@ -584,13 +587,13 @@
     <string name="email_optional">电子邮件（可选）</string>
     <string name="message">消息</string>
     <string name="send">发送</string>
-    <string name="your_message_your_email_if_you_add_one_a">你的消息、你填写的电子邮件（如有）以及 Eddy 和 Android 的版本会通过 Web3Forms 发送给开发者。</string>
+    <string name="your_message_your_email_if_you_add_one_a">你的消息、你填写的电子邮件（如有）以及 Vedic Browser 和 Android 的版本会通过 Web3Forms 发送给开发者。</string>
     <string name="see_the_privacy_policy_for_details">详情请参阅隐私政策。</string>
     <string name="skip">跳过</string>
-    <string name="welcome_to_eddy">欢迎使用 Eddy</string>
+    <string name="welcome_to_eddy">欢迎使用 Vedic Browser</string>
     <string name="welcome_subtitle">一款快速的浏览器，你的数据只保留在你的设备上。</string>
     <string name="private_by_default">默认保护隐私</string>
-    <string name="eddy_blocks_ads_and_trackers_and_sends_n">Eddy 会拦截广告和跟踪器，且不发送任何遥测数据。你的历史记录、书签和密码永远不会离开你的手机。</string>
+    <string name="eddy_blocks_ads_and_trackers_and_sends_n">Vedic Browser 会拦截广告和跟踪器，且不发送任何遥测数据。你的历史记录、书签和密码永远不会离开你的手机。</string>
     <string name="password_manager">密码管理器</string>
     <string name="built_for_one_hand">为单手操作而设计</string>
     <string name="address_bar_tabs_and_menu_sit_within_thu">地址栏、标签页和菜单都在拇指可及的范围内。滚动时工具栏会缩小，为页面腾出空间。</string>
@@ -605,14 +608,14 @@
     <string name="light">浅色</string>
     <string name="dark">深色</string>
     <string name="links_from_other_apps_open_here">来自其他应用的链接会在此打开</string>
-    <string name="make_eddy_the_default">将 Eddy 设为默认</string>
+    <string name="make_eddy_the_default">将 Vedic Browser 设为默认</string>
     <string name="open_links_from_other_apps_here">在此打开来自其他应用的链接</string>
     <string name="add_search_widget">添加搜索小部件</string>
     <string name="search_from_your_home_screen">从主屏幕搜索</string>
     <string name="shortcuts_hidden_show_them_again_in_sett">已隐藏快捷方式。可在“设置 &gt; 外观 &gt; 起始页”中重新显示</string>
     <string name="incognito_2">无痕</string>
     <string name="private_browsing">无痕浏览</string>
-    <string name="eddy_does_not_save_the_pages_you_open_he">Eddy 不会将你在此打开的页面保存到历史记录中。</string>
+    <string name="eddy_does_not_save_the_pages_you_open_he">Vedic Browser 不会将你在此打开的页面保存到历史记录中。</string>
     <string name="it_erases_cookies_and_site_data_when_you">当你关闭最后一个无痕标签页时，它会清除 Cookie 和网站数据。</string>
     <string name="this_device_s_webview_shares_cookies_and">此设备的 WebView 会与普通标签页共享 Cookie 和网站数据，因此它们不会被清除。</string>
     <string name="websites_and_your_network_can_still_see">网站和你的网络仍然可以看到你的活动。</string>
@@ -654,7 +657,7 @@
     <string name="retry_file">重试 %1$s</string>
     <string name="import_from_html_file">从 HTML 文件导入</string>
     <string name="could_not_read_page_source">无法读取此页面的源代码</string>
-    <string name="eddy_could_not_load">Eddy 无法加载%1$s。</string>
+    <string name="vedic_browser_could_not_load">Vedic Browser 无法加载%1$s。</string>
     <string name="the_page">该页面</string>
     <string name="page_wants_to_open_app">此页面想在其他应用中打开链接：\n\n%1$s</string>
     <string name="unknown">未知</string>
@@ -670,8 +673,8 @@
     <string name="web_debugging_hint">允许 chrome://inspect 通过 USB 连接到页面</string>
     <string name="skipped_suffix">，跳过 %1$s 个</string>
     <string name="voice_search">语音搜索</string>
-    <string name="discord_title">Eddy 有 Discord 了</string>
-    <string name="discord_message">加入全新的 Eddy Discord 服务器，与其他用户交流、报告错误、建议新功能，并第一时间了解新版本。</string>
+    <string name="discord_title">Vedic Browser 有 Discord 了</string>
+    <string name="discord_message">加入全新的 Vedic Browser Discord 服务器，与其他用户交流、报告错误、建议新功能，并第一时间了解新版本。</string>
     <!-- Folder under fastlane/metadata/android that holds this language's changelogs. -->
     <string name="blocking_off_for_site">已对此网站关闭广告和跟踪器拦截</string>
     <string name="changelog_locale">zh-CN</string>
@@ -746,18 +749,18 @@
     <string name="level_strict">严格</string>
     <string name="level_custom">自定义</string>
     <string name="privacy_report">隐私报告</string>
-    <string name="privacy_report_summary">Eddy 到目前为止拦截的内容</string>
+    <string name="privacy_report_summary">Vedic Browser 到目前为止拦截的内容</string>
     <string name="since_date">自 %1$s 起</string>
     <string name="ads_and_trackers_blocked">已拦截的广告和跟踪器</string>
     <string name="tracking_parameters_removed">已从链接中移除的跟踪参数</string>
     <string name="status">状态</string>
     <string name="lists_on_domains">已启用 %1$d / %2$d 个列表 · %3$d 个域名</string>
     <string name="sites_with_blocking_off">已关闭拦截的网站</string>
-    <string name="privacy_report_footnote">这些计数仅保存在你的设备上。Eddy 不会记录拦截了哪些网站或请求。</string>
+    <string name="privacy_report_footnote">这些计数仅保存在你的设备上。Vedic Browser 不会记录拦截了哪些网站或请求。</string>
     <string name="checking">正在检查…</string>
     <string name="could_not_check_for_updates">无法检查更新，请稍后再试。</string>
-    <string name="eddy_is_up_to_date">Eddy 已是最新版本</string>
-    <string name="version_available">Eddy %1$s 已发布</string>
+    <string name="eddy_is_up_to_date">Vedic Browser 已是最新版本</string>
+    <string name="version_available">Vedic Browser %1$s 已发布</string>
     <string name="no_release_notes">没有版本说明。</string>
     <string name="level_balanced_desc">拦截广告、跟踪器和第三方 Cookie，网站照常可用。</string>
     <string name="level_strict_desc">包含均衡的全部保护，并在离开时清除你的数据。</string>
