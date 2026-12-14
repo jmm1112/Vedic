@@ -4,6 +4,17 @@ All notable changes for official public releases of Vedic are documented in this
 
 ## [Unreleased]
 
+## [0.0.5] — Android Splash Screen and Browser Privacy (2026-12-14)
+
+### Added
+
+- Browser Settings → Privacy & security → Clear browsing data has separate choices for **Clear now** and **Clear when I leave**. On exit, you can choose browsing history and open tabs, cookies and site data, cache, download history, or site permissions.
+
+### Fixed
+
+- Browser downloads retry automatically after a connection reset or refusal. Clearing browsing history on exit also removes tab previews. These improvements are adapted from [Eddy 0.6.46-beta](https://github.com/arcbaseproject/Eddy/releases/tag/v0.6.46-beta).
+- Vedic launches with one splash screen. Android 12 and newer animate the Vedic emblem and compact orbit, then fade and scale the same splash away. Android 8–11 show a static emblem before the exit transition.
+
 ## [0.0.4] — Vedic Browser Controls and Formatted Notes (2026-12-13)
 
 ### Fixed

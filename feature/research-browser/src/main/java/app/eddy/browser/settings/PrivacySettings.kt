@@ -49,25 +49,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.eddy.browser.browser.DataType
 import app.eddy.browser.data.database.SiteSettings
 import app.eddy.browser.data.models.CookieMode
+import app.eddy.browser.data.models.DataType
+import app.eddy.browser.data.models.DefaultManualClearTypes
 import app.eddy.browser.data.models.FilterList
 import app.eddy.browser.data.models.ProtectionLevel
 import app.eddy.browser.data.models.Settings
 import app.eddy.browser.privacy.SiteFeature
 import app.eddy.browser.privacy.get
-import app.eddy.browser.ui.components.ChoiceDialog
 import app.eddy.browser.ui.components.CheckRow
+import app.eddy.browser.ui.components.ConfirmDialog
 import app.eddy.browser.ui.components.EmptyState
 import app.eddy.browser.ui.components.EddyIconButton
+import app.eddy.browser.ui.theme.Dimens
 import kotlinx.coroutines.launch
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 @Composable
 fun PrivacySettings(vm: EddySettingsController, s: Settings) {
-    var clearing by remember { mutableStateOf(false) }
     val rules by vm.blockerRules.collectAsStateWithLifecycle()
 
     SettingsGroup(str(R.string.protection)) {
@@ -109,15 +110,12 @@ fun PrivacySettings(vm: EddySettingsController, s: Settings) {
         GroupDivider()
         NavRow(str(R.string.site_permissions), { vm.settingsStack.add(SettingsPage.SITE_PERMISSIONS) }, str(R.string.per_site_choices_for_location_camera_and), Icons.Rounded.Language)
         GroupDivider()
-        ActionRow(str(R.string.clear_browsing_data), { clearing = true }, str(R.string.history_cookies_cache_and_more), Icons.Rounded.DeleteSweep)
-        GroupDivider()
-        SwitchRow(str(R.string.clear_when_i_leave), s.clearOnExit, { v -> vm.launchSettings { it.copy(clearOnExit = v) } }, str(R.string.deletes_history_open_tabs_cookies_site_d), Icons.Rounded.Delete)
+        NavRow(str(R.string.clear_browsing_data), { vm.settingsStack.add(SettingsPage.CLEAR_BROWSING_DATA) }, str(R.string.history_cookies_cache_and_more), Icons.Rounded.DeleteSweep)
     }
     SettingsFootnote(
         if (vm.incognitoIsolated) str(R.string.incognito_tabs_use_a_separate_storage_pr)
         else str(R.string.this_device_s_webview_cannot_isolate_inc),
     )
-    if (clearing) ClearDataDialog(vm) { clearing = false }
 }
 
 private fun levelLabel(l: ProtectionLevel) = when (l) {
@@ -154,32 +152,77 @@ fun PrivacyReport(vm: EddySettingsController, s: Settings) {
 }
 
 @Composable
-private fun ClearDataDialog(vm: EddySettingsController, onDismiss: () -> Unit) {
-    var types by remember { mutableStateOf(setOf(DataType.HISTORY, DataType.CACHE)) }
+fun ClearBrowsingDataSettings(vm: EddySettingsController, s: Settings) {
+    var manualTypes by remember { mutableStateOf(DefaultManualClearTypes) }
     var range by remember { mutableStateOf<Long?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    var confirmingClear by remember { mutableStateOf(false) }
     val ranges = listOf<Long?>(TimeUnit.HOURS.toMillis(1), TimeUnit.DAYS.toMillis(1), TimeUnit.DAYS.toMillis(7), null)
-    fun rangeLabel(r: Long?) = when (r) { TimeUnit.HOURS.toMillis(1) -> str(R.string.last_hour); TimeUnit.DAYS.toMillis(1) -> str(R.string.last_24_hours); TimeUnit.DAYS.toMillis(7) -> str(R.string.last_7_days); else -> str(R.string.all_time) }
-    fun toggle(t: DataType, on: Boolean) { types = if (on) types + t else types - t }
+    fun rangeLabel(r: Long?) = when (r) {
+        TimeUnit.HOURS.toMillis(1) -> str(R.string.last_hour)
+        TimeUnit.DAYS.toMillis(1) -> str(R.string.last_24_hours)
+        TimeUnit.DAYS.toMillis(7) -> str(R.string.last_7_days)
+        else -> str(R.string.all_time)
+    }
+    fun toggleManual(t: DataType, on: Boolean) {
+        manualTypes = if (on) manualTypes + t else manualTypes - t
+    }
+    fun toggleExit(t: DataType, on: Boolean) {
+        vm.launchSettings { it.copy(clearOnExitTypes = if (on) it.clearOnExitTypes + t else it.clearOnExitTypes - t) }
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.clear_browsing_data)) },
-        text = {
-            Column {
-                TextButton(onClick = { picking = true }) { Text(str(R.string.browsing_history_range, rangeLabel(range))) }
-                CheckRow(str(R.string.browsing_history), DataType.HISTORY in types) { toggle(DataType.HISTORY, it) }
-                CheckRow(str(R.string.cookies_and_site_data), DataType.COOKIES in types) { toggle(DataType.COOKIES, it) }
-                CheckRow(str(R.string.cached_images_and_files), DataType.CACHE in types) { toggle(DataType.CACHE, it) }
-                CheckRow(str(R.string.download_list), DataType.DOWNLOADS in types) { toggle(DataType.DOWNLOADS, it) }
-                CheckRow(str(R.string.site_permissions), DataType.SITE_SETTINGS in types) { toggle(DataType.SITE_SETTINGS, it) }
-                CheckRow(str(R.string.saved_passwords), DataType.PASSWORDS in types) { toggle(DataType.PASSWORDS, it) }
+    SettingsGroup(str(R.string.clear_now)) {
+        ChoiceRow(str(R.string.time_range), ranges, range, ::rangeLabel, { range = it }, enabled = DataType.HISTORY in manualTypes)
+        GroupDivider()
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            CheckRow(str(R.string.browsing_history), DataType.HISTORY in manualTypes) { toggleManual(DataType.HISTORY, it) }
+            CheckRow(str(R.string.cookies_and_site_data), DataType.COOKIES in manualTypes) { toggleManual(DataType.COOKIES, it) }
+            CheckRow(str(R.string.cached_images_and_files), DataType.CACHE in manualTypes) { toggleManual(DataType.CACHE, it) }
+            CheckRow(str(R.string.download_list), DataType.DOWNLOADS in manualTypes) { toggleManual(DataType.DOWNLOADS, it) }
+            CheckRow(str(R.string.site_permissions), DataType.SITE_SETTINGS in manualTypes) { toggleManual(DataType.SITE_SETTINGS, it) }
+            CheckRow(str(R.string.saved_passwords), DataType.PASSWORDS in manualTypes) { toggleManual(DataType.PASSWORDS, it) }
+        }
+    }
+    SettingsFootnote(str(R.string.time_range_manual_history_footnote))
+    Button(
+        onClick = { confirmingClear = true },
+        enabled = manualTypes.isNotEmpty(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter, vertical = 12.dp),
+    ) {
+        Text(str(R.string.clear))
+    }
+
+    SettingsGroup {
+        SwitchRow(
+            str(R.string.clear_when_i_leave),
+            s.clearOnExit,
+            { v -> vm.launchSettings { it.copy(clearOnExit = v) } },
+            str(R.string.deletes_history_open_tabs_cookies_site_d),
+            Icons.Rounded.Delete,
+        )
+        if (s.clearOnExit) {
+            GroupDivider()
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                CheckRow(str(R.string.browsing_history_and_open_tabs), DataType.HISTORY in s.clearOnExitTypes) { toggleExit(DataType.HISTORY, it) }
+                CheckRow(str(R.string.cookies_and_site_data), DataType.COOKIES in s.clearOnExitTypes) { toggleExit(DataType.COOKIES, it) }
+                CheckRow(str(R.string.cached_images_and_files), DataType.CACHE in s.clearOnExitTypes) { toggleExit(DataType.CACHE, it) }
+                CheckRow(str(R.string.download_list), DataType.DOWNLOADS in s.clearOnExitTypes) { toggleExit(DataType.DOWNLOADS, it) }
+                CheckRow(str(R.string.site_permissions), DataType.SITE_SETTINGS in s.clearOnExitTypes) { toggleExit(DataType.SITE_SETTINGS, it) }
             }
-        },
-        confirmButton = { TextButton(enabled = types.isNotEmpty(), onClick = { vm.clearBrowsingData(types, range); onDismiss() }) { Text(str(R.string.clear)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
-    )
-    if (picking) ChoiceDialog(str(R.string.time_range), ranges, range, ::rangeLabel, { picking = false }, { range = it })
+        }
+    }
+
+    if (confirmingClear) {
+        ConfirmDialog(
+            title = str(R.string.clear_browsing_data),
+            message = str(R.string.clear_browsing_data_confirm),
+            confirmLabel = str(R.string.clear),
+            onDismiss = { confirmingClear = false },
+            onConfirm = {
+                confirmingClear = false
+                vm.clearBrowsingData(manualTypes, range)
+            },
+        )
+    }
 }
 
 @Composable

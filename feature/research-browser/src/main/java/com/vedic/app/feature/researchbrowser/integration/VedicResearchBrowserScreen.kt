@@ -47,7 +47,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.eddy.browser.R
@@ -56,7 +55,6 @@ import app.eddy.browser.browser.BrowserRoot
 import app.eddy.browser.browser.BrowserViewModel
 import app.eddy.browser.browser.MediaService
 import app.eddy.browser.browser.UiEffect
-import app.eddy.browser.privacy.ExitCleanupService
 import app.eddy.browser.ui.theme.LocalEddyBrandLogo
 import app.eddy.browser.ui.theme.LocalEddyHostBottomPadding
 import app.eddy.browser.ui.theme.LocalEddyHostNavBarDocked
@@ -115,8 +113,6 @@ fun VedicResearchBrowserScreen(
     val latestOpenVedicAi by rememberUpdatedState(onOpenVedicAi)
     val latestSavePageToNotes by rememberUpdatedState(onSavePageToNotes)
 
-    val settings by vm.settingsState.collectAsStateWithLifecycle()
-
     // One-time non-destructive migration of legacy Vedic browser data on first browser launch.
     LaunchedEffect(Unit) {
         VedicBrowserDataMigrator.migrateOnceAsync(
@@ -173,11 +169,6 @@ fun VedicResearchBrowserScreen(
         if (openDownloadsOnLaunch) {
             vm.openDownloadsFromHost()
         }
-    }
-
-    // Arm ExitCleanupService whenever clearOnExit is enabled.
-    LaunchedEffect(settings.clearOnExit) {
-        if (settings.clearOnExit) ExitCleanupService.arm(context.applicationContext)
     }
 
     // Coordinate fullscreen system bar hiding with Eddy's fullscreen mode and restore on exit.

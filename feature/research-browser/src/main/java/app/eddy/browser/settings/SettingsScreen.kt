@@ -107,6 +107,7 @@ fun SettingsScreen(
                     SettingsPage.SITE_PERMISSIONS -> SitePermissionsSettings(vm)
                     SettingsPage.FILTER_LISTS -> FilterListsSettings(vm, settings)
                     SettingsPage.PRIVACY_REPORT -> PrivacyReport(vm, settings)
+                    SettingsPage.CLEAR_BROWSING_DATA -> ClearBrowsingDataSettings(vm, settings)
                     SettingsPage.SEARCH_ENGINES -> SearchSettings(vm, settings)
                 }
             }

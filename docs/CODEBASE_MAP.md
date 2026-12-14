@@ -1,6 +1,6 @@
 # Codebase Map — Vedic
 
-**Last Verified:** 2026-12-12 (`v0.0.3` dev build · Eddy `0.6.45-beta`)  
+**Last Verified:** 2026-12-14 (`v0.0.5` · Eddy `0.6.46-beta`)
 **Authoritative Module List:** [`settings.gradle.kts`](../settings.gradle.kts)
 
 Vedic is organized into **27 Gradle modules** (`:app`, `14` `:core:*`, `3` `:data:*`, `9` `:feature:*`) plus an included `build-logic` build and Python `tools/` pipeline.
@@ -72,5 +72,5 @@ Feature modules depend on `:core:*` and `:data:*`, **never on sibling `:feature:
 | `:feature:settings` | `SettingsDashboardScreen`, `SettingsCategory`, `SettingsAppearanceScreen`, `SettingsDesignNavigationScreen`, `SettingsAppIconScreen`, `SettingsReadingAndLanguageScreens`, `SettingsSystemAndDataScreens`, `SettingsViewModel`, `SettingsCategoryViewModels`, `AppIconManager` |
 | `:feature:ai` | `AiScreen`, `AiProviderAndModelSheet`, `AiChatViewModel` |
 | `:feature:learning` | `LearningScreen`, `LearningViewModel` (flashcards, vocabulary, reading plans) |
-| `:feature:research-browser` | `VedicResearchBrowserScreen`, `VedicBrowserSettingsScreen`, `EddyRuntimeHost`, `EddyAppearanceAdapter`, `VedicBrowserDataMigrator`; vendored Eddy `0.6.45-beta` (`BrowserTab` / `BrowserLoadingStage`, `BrowserScreen`, `BrowserViewModel`, `TabManager`, `WebViewFactory`, `EddyWebViewClient`, `EddyChromeClient`, `ContentBlocker`, `DownloadEngine`, `BookmarkManager`) |
+| `:feature:research-browser` | `VedicResearchBrowserScreen`, `VedicBrowserSettingsScreen`, `EddyRuntimeHost`, `EddyAppearanceAdapter`, `VedicBrowserDataMigrator`; vendored Eddy `0.6.46-beta` (`BrowserTab` / `BrowserLoadingStage`, `BrowserScreen`, `BrowserViewModel`, `TabManager`, `WebViewFactory`, `EddyWebViewClient`, `EddyChromeClient`, `ContentBlocker`, `DownloadEngine`, `BookmarkManager`) |
 | `:feature:widgets` | `VedicGlanceWidgets`, `DailyVerseReminderWorker`, `WidgetCoordinator`, `WidgetNavigationExtras` |

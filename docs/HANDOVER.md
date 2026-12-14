@@ -1,10 +1,19 @@
 # AI Agent Handover — Vedic
 
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-14
 
-**Version:** `0.0.4` (`versionCode = 4`).
+**Version:** `0.0.5` (`versionCode = 5`).
 
 ---
+
+## 2026-12-14 — Vedic 0.0.5
+
+- `MainActivity` uses AndroidX SplashScreen for the launch and exit. The Android 12+ vector animation adds a compact orbit around the Vedic emblem. The same vector artwork is static on Android 8–11. The app fades and scales the launch window away once its content draws.
+- Android’s animator setting and Vedic’s loaded motion preference govern the custom exit. The app skips the custom exit while opening to the biometric gate. The old Compose splash and its fixed hold were removed.
+- Vedic Browser is synced to [Eddy `0.6.46-beta`](https://github.com/arcbaseproject/Eddy/releases/tag/v0.6.46-beta) (vendor commit `d50d026`). Clear now and Clear when I leave have separate choices. Exit cleanup removes persisted tab state and previews when history is selected. The download engine retries a dropped socket twice, reloading persisted resume state for each attempt. [Integration notes](browser/EDDY_INTEGRATION.md)
+- **Release verification:** `.\gradlew.bat :feature:research-browser:testDebugUnitTest :app:testFdroidDebugUnitTest :app:testPlaystoreDebugUnitTest detekt :app:lintFdroidRelease :app:assembleFdroidRelease --continue` exited `0`. Browser passed 104 tests. Each app flavor passed 36 tests, including the splash resource checks on API 28 and 34 in light and dark modes. Detekt passed and release lint reported zero errors and 71 warnings. `python tools/security_scan.py` scanned 552 files without findings.
+- **Signed F-Droid APK:** `app/build/outputs/apk/fdroid/release/vedic-fdroid-release.apk` (`com.vedic.app`, v0.0.5, code 5, 125,099,930 bytes). SHA-256 `6e585f3038f32fb0c49deec98444cbc793a6d443a684c799bd4d2d4576a618ea`. Android SDK Build Tools `apksigner verify --verbose --print-certs` and `zipalign -c -P 16 4` passed. The signing certificate matches v0.0.4.
+- The in-app changelog, Fastlane changelog, and repository release notes cover the changes. See the [v0.0.5 tag](https://github.com/jmm1112/Vedic/tree/v0.0.5) for the release source.
 
 ## 2026-12-13 — Vedic 0.0.4
 

@@ -42,5 +42,5 @@ Vedic connects to external servers **only when you explicitly initiate** one of 
 
 ## 6. Data Control & Deletion
 - You can export personal notes, highlights, bookmarks, and Vedic preferences at any time via JSON, Markdown, HTML, or encrypted `.vedicbackup` archives (`Storage Access Framework`).
-- You can clear Research Browser history, cookies, cache, downloads, site permissions, or saved passwords selectively — or enable **Clear when I leave** — under **Settings → Browser Settings → Privacy & security**.
+- Open **Settings → Browser Settings → Privacy & security → Clear browsing data** to clear browser history, cookies and site data, cache, the download list, site permissions, or saved passwords. **Clear when I leave** has separate choices and keeps saved passwords. If you select history for exit cleanup, Vedic also removes open tabs and their previews.
 - You can manage or remove downloaded expansion packs in **Library**, clear local AI models or stored API keys in **Settings → Vedic AI**, or wipe all application storage through Android System App Info settings.

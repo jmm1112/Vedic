@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="432dp"
+    android:height="432dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,23 A31,31 0,1 1,54,85 A31,31 0,1 1,54,23"
+        android:strokeAlpha="0.42"
+        android:strokeColor="#C57835"
+        android:strokeWidth="0.8" />
+    <group
+        android:name="orbit"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+            android:fillColor="#E99A44"
+            android:pathData="M54,19.5 L55.4,21.6 L57.5,23 L55.4,24.4 L54,26.5 L52.6,24.4 L50.5,23 L52.6,21.6 Z M54,82.5 L56.5,85 L54,87.5 L51.5,85 Z" />
+        <path
+            android:fillColor="#D4651C"
+            android:pathData="M82.85,38.5 A2,2 0,1 1,78.85,38.5 A2,2 0,1 1,82.85,38.5 M29.15,69.5 A2,2 0,1 1,25.15,69.5 A2,2 0,1 1,29.15,69.5" />
+        <path
+            android:fillColor="#E99A44"
+            android:pathData="M82.85,69.5 A2,2 0,1 1,78.85,69.5 A2,2 0,1 1,82.85,69.5 M29.15,38.5 A2,2 0,1 1,25.15,38.5 A2,2 0,1 1,29.15,38.5" />
+    </group>
+    <group
+        android:name="emblem"
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <path
+            android:fillColor="#D4651C"
+            android:pathData="M54,22 C63,34 66,44 54,56 C42,44 45,34 54,22 Z" />
+        <path
+            android:fillColor="#E99A44"
+            android:pathData="M54,56 C67,48 76,52 78,62 C68,68 59,64 54,56 Z M54,56 C41,48 32,52 30,62 C40,68 49,64 54,56 Z" />
+        <path
+            android:fillColor="#C85A17"
+            android:pathData="M34,70 Q54,82 74,70 Q54,76 34,70 Z" />
+    </group>
+</vector>

@@ -5,8 +5,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
 import android.os.PersistableBundle
-import android.webkit.CookieManager
-import android.webkit.WebStorage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,16 +14,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.webkit.WebViewFeature
 import app.eddy.browser.R
-import app.eddy.browser.browser.DataType
 import app.eddy.browser.browser.OpenSource
 import app.eddy.browser.browser.Screen
 import app.eddy.browser.browser.SnackbarMessage
+import app.eddy.browser.data.models.DataType
 import app.eddy.browser.data.models.Settings
 import app.eddy.browser.data.preferences.SettingsStore
 import app.eddy.browser.passwords.ClipboardClearReceiver
 import app.eddy.browser.passwords.PasswordManager
 import app.eddy.browser.privacy.ContentBlocker
 import app.eddy.browser.privacy.SitePermissions
+import app.eddy.browser.privacy.clearBrowsingData as clearStoredBrowsingData
 import app.eddy.browser.util.str
 import com.vedic.app.feature.researchbrowser.integration.EddyRuntimeHost
 import kotlinx.coroutines.Dispatchers
@@ -66,8 +65,8 @@ interface EddySettingsController {
 /**
  * Lightweight ViewModel used exclusively by `Vedic -> Settings -> Browser Settings`.
  *
- * Uses [EddyRuntimeHost.container] lazily and NEVER instantiates WebViewFactory,
- * TabManager, or any WebView instance.
+ * Opening settings leaves the browser engine idle. Explicitly clearing cached
+ * web content may use a temporary WebView.
  */
 class EddySettingsViewModel(private val app: Application) : AndroidViewModel(app), EddySettingsController {
     private val container = EddyRuntimeHost.container(app)
@@ -131,6 +130,7 @@ class EddySettingsViewModel(private val app: Application) : AndroidViewModel(app
             SettingsPage.SITE_PERMISSIONS,
             SettingsPage.FILTER_LISTS,
             SettingsPage.PRIVACY_REPORT,
+            SettingsPage.CLEAR_BROWSING_DATA,
             -> {
                 settingsStack.add(SettingsPage.PRIVACY)
                 settingsStack.add(target)
@@ -153,25 +153,7 @@ class EddySettingsViewModel(private val app: Application) : AndroidViewModel(app
 
     override fun clearBrowsingData(types: Set<DataType>, historyRangeMillis: Long?) {
         viewModelScope.launch {
-            if (DataType.HISTORY in types) {
-                if (historyRangeMillis == null) container.history.clear()
-                else container.history.deleteSince(historyRangeMillis)
-            }
-            if (DataType.COOKIES in types) {
-                runCatching {
-                    val cm = CookieManager.getInstance()
-                    cm.removeAllCookies(null)
-                    cm.flush()
-                    WebStorage.getInstance().deleteAllData()
-                }
-            }
-            if (DataType.CACHE in types) {
-                container.favicons.clear()
-                container.thumbnails.clear()
-            }
-            if (DataType.DOWNLOADS in types) container.downloads.clearFinished()
-            if (DataType.SITE_SETTINGS in types) sites.resetAll()
-            if (DataType.PASSWORDS in types) passwords.deleteAll()
+            clearStoredBrowsingData(app, container, types, historyRangeMillis)
             snackbar(str(R.string.browsing_data_cleared))
         }
     }

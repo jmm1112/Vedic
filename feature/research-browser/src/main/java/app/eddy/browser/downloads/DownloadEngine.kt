@@ -158,7 +158,9 @@ class DownloadEngine(
     }
 
     /** Drops finished entries together with the partial file and cookie a failed one kept for retrying. */
-    fun clearFinished() { scope.launch { dao.finishedIds().forEach { deleteNow(it, deleteFile = false) } } }
+    suspend fun clearFinishedNow() { dao.finishedIds().forEach { deleteNow(it, deleteFile = false) } }
+
+    fun clearFinished() { scope.launch { clearFinishedNow() } }
 
     /** The system ran out of background time: stop every transfer where it is, so each can resume later. */
     fun pauseAll() { jobs.keys.forEach(::pause) }
@@ -202,7 +204,8 @@ class DownloadEngine(
         dao.update(d)
         val part = File(partDir, "$id.part")
         try {
-            d = transfer(d, part)
+            // Reloaded each time: a dropped transfer has stored what the next attempt needs to resume.
+            d = DownloadPolicy.retryDropped { transfer(dao.get(id) ?: d, part) }
             publish(d, part)
         } catch (e: CancellationException) {
             throw e

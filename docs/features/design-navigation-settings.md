@@ -13,6 +13,12 @@
 - **Contrast & Stability:** `VedicGlassSurfacePalette` guarantees `>= 4.5:1` WCAG AA contrast across all `432` combinations; acyclic `LocalVedicAmbientBackdrop` vs `LocalVedicLayerBackdrop` eliminates cyclic `RenderNode` crashes and keeps `RenderTarget` allocations at `3.11 MB`.
 - **13-Screen Categorized Settings + Search:** Accessible from Home's top-right Settings gear button (`>= 48dp` target), covering Appearance, Design & Navigation, Reading Preferences, Language & Script, Vedic AI, App Icon (`10` adaptive `<activity-alias>` icons), Notifications & Widgets, Downloads & Storage, Privacy & Security, Backup & Restore, Accessibility (`reduceTransparency`, `animationIntensity`), About Vedic, and Licences & Provenance (`OssLicensesRoute`).
 
+## Startup Appearance
+
+`MainActivity` installs the AndroidX splash screen before it creates the app window. The light and dark startup themes display the Vedic emblem. Android 12 and newer use an animated vector that rotates the compact orbit and eases the emblem into place. Android 8–11 load the static version of the same artwork.
+
+Once the first app frame draws, the exit listener fades and scales the launch view and removes it. The exit is shorter with Vedic’s **Subtle** motion setting. The listener removes the splash immediately when Android animations are disabled, when the loaded app motion setting is **Reduced**, or when Vedic opens to the biometric lock screen. [Android SplashScreen API](https://developer.android.com/develop/ui/views/launch/splash-screen#customize-animation)
+
 ## Testing
 - Verified by `DesignSystemContrastTest`, `DesignSystemMatrixContrastTest`, `DesignSystemFallbackTest`, `ThemeConfigMigrationTest`, `ThemeMatrixScreenshotTest` (`8/8` Roborazzi), `AccessibilityAndScalingTest` (`200%` `fontScale`), `AppIconManagerTest`, `SettingsViewModelTest`, and live API 37 emulator walkthrough.
 

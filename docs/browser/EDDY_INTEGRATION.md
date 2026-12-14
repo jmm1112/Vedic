@@ -4,8 +4,8 @@
 - **Project:** Eddy Browser
 - **Repository:** `https://github.com/arcbaseproject/Eddy`
 - **Licence:** Apache License 2.0 (preserved at `feature/research-browser/LICENSE_EDDY_APACHE_2.0`)
-- **Integrated Upstream Version:** `0.6.45-beta` (`versionCode = 66`)
-- **Integrated Upstream Commit:** `b369678a286943fd0997e4e0f89f1ad1b71b3faf`
+- **Integrated Upstream Version:** `0.6.46-beta` (upstream `versionCode = 56`)
+- **Integrated Upstream Commit:** `d50d026eadd8ba225ba3ac3bd8c18093eac54fbd`
 
 ## 2. Preserved Upstream Core
 The following Eddy subsystems were preserved verbatim inside `:feature:research-browser` (`namespace = "app.eddy.browser"`):
@@ -47,7 +47,9 @@ The following standalone-app files were intentionally excluded because Vedic is 
 | `settings/SettingsSearch.kt` | Removed duplicate appearance and standalone entries; added `Darken websites` |
 | `passwords/PasswordsScreen.kt` & `browser/SourceScreen.kt` | Extracted WebView-free `PasswordsScreenContent` / `SourceScreenContent` overloads for Vedic Browser Settings; coordinated `FLAG_SECURE` via `LocalEddySecureScreenCallback` |
 | `downloads/DownloadEngine.kt`, `BlobDownloader.kt`, `DownloadService.kt`, `MediaService.kt`, `ExitCleanupService.kt`, `FilterUpdateService.kt` | Integrated upstream `0.6.45-beta` private-session download mutex/settling/redirect validator/data-URI failure fixes, routed through `EddyRuntimeHost`, and preserved API 26–28 compatibility guards for Vedic's `minSdk = 26` |
-| `res/values*/strings.xml` | Renamed `app_name` to `eddy_browser_name = "Research Browser"` to prevent resource collision with Vedic's `app_name` and added localized `choose_bookmark_to_remove` strings from `0.6.45-beta` |
+| `res/values*/strings.xml` | Renamed `app_name` to `eddy_browser_name = "Vedic Browser"` to prevent resource collision with Vedic's `app_name` and added localized `choose_bookmark_to_remove` strings from `0.6.45-beta` |
+
+Eddy `0.6.46-beta` adds persisted exit-cleanup categories in `SettingsStore`, the Clear browsing data route under Privacy & security, and bounded connection retries in `DownloadPolicy`. `BrowserViewModel` handles the pending marker before restoring tabs and arms the service after startup. `EddySettingsViewModel` shares the clearing routine with `BrowserViewModel`.
 
 ## 5. Retired Legacy Vedic Browser Files
 Replaced and removed cleanly:

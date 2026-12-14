@@ -668,9 +668,30 @@ private val GitHubBrandIcon: ImageVector by lazy {
 
 private val VEDIC_CHANGELOG_RELEASES: List<VedicChangelogRelease> = listOf(
     VedicChangelogRelease(
+        version = "0.0.5",
+        dateLabel = "December 14, 2026 · v0.0.5 Release",
+        badgeLabel = "Latest",
+        sections = listOf(
+            VedicChangelogSection(
+                title = "Startup",
+                items = listOf(
+                    "Vedic opens with one continuous Android splash screen. The Vedic emblem and compact orbit animate on Android 12 and newer before the splash fades into the app.",
+                    "Android 8–11 use a static version of the same emblem during startup.",
+                ),
+            ),
+            VedicChangelogSection(
+                title = "Vedic Browser",
+                items = listOf(
+                    "Choose what to clear now and what to clear when you leave in Browser Settings → Privacy → Clear browsing data.",
+                    "Clearing browsing history on exit also removes open tabs and their previews.",
+                    "Downloads automatically retry after a connection reset or refusal.",
+                ),
+            ),
+        ),
+    ),
+    VedicChangelogRelease(
         version = "0.0.4",
         dateLabel = "December 13, 2026 · v0.0.4 Release",
-        badgeLabel = "Latest",
         sections = listOf(
             VedicChangelogSection(
                 title = "Vedic Browser",

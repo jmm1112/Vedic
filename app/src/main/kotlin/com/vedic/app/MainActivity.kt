@@ -1,5 +1,10 @@
 package com.vedic.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.app.PictureInPictureParams
 import android.content.Context
@@ -7,6 +12,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -17,7 +23,6 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,18 +48,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vedic.app.core.common.AppLocaleController
 import com.vedic.app.core.designsystem.VedicTheme
+import com.vedic.app.core.model.AnimationIntensity
 import com.vedic.app.core.navigation.InAppBrowserRoute
 import com.vedic.app.core.navigation.ReaderRoute
 import com.vedic.app.core.navigation.SettingsUpdateRoute
 import com.vedic.app.core.navigation.VedicNavigator
 import com.vedic.app.feature.researchbrowser.integration.EddyRuntimeHost
 import com.vedic.app.feature.widgets.WidgetNavigationExtras
-import com.vedic.app.ui.VedicAnimatedSplashOverlay
 import com.vedic.app.ui.VedicAppShell
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -193,11 +199,12 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         EddyRuntimeHost.hostActivityClassName = MainActivity::class.java.name
         enableEdgeToEdge()
         if (savedInstanceState == null) {
+            configureSplashExit(splashScreen)
             handleDeepLinkIntent(intent)
         }
 
@@ -207,7 +214,6 @@ class MainActivity : FragmentActivity() {
             val darkEffective = shellState.themeConfig.isDarkEffective(systemDark)
             val lockRequired = shellState.securityConfig.biometricLockEnabled
             var isUnlocked by rememberSaveable { mutableStateOf(false) }
-            var showAnimatedSplash by rememberSaveable { mutableStateOf(true) }
             var incognitoFlagSecureActive by remember { mutableStateOf(false) }
 
             fun triggerUnlockPrompt() {
@@ -279,26 +285,46 @@ class MainActivity : FragmentActivity() {
             }
 
             VedicTheme(themeConfig = shellState.themeConfig) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (lockRequired && !isUnlocked) {
-                        BiometricLockGate(onUnlock = ::triggerUnlockPrompt)
-                    } else {
-                        VedicAppShell(
-                            navigator = navigator,
-                            onIncognitoSecurityChanged = { protected -> incognitoFlagSecureActive = protected },
-                            onFullscreenVideoActiveChanged = { active -> browserFullscreenVideoActive = active },
-                            availableStartupUpdate = shellState.availableStartupUpdate,
-                            onDismissStartupUpdate = mainViewModel::dismissStartupUpdatePrompt,
-                            onSkipStartupUpdate = mainViewModel::skipStartupUpdate,
-                        )
-                    }
-
-                    VedicAnimatedSplashOverlay(
-                        visible = showAnimatedSplash && !(lockRequired && !isUnlocked),
-                        animationIntensity = shellState.themeConfig.animationIntensity,
-                        onFinished = { showAnimatedSplash = false },
+                if (lockRequired && !isUnlocked) {
+                    BiometricLockGate(onUnlock = ::triggerUnlockPrompt)
+                } else {
+                    VedicAppShell(
+                        navigator = navigator,
+                        onIncognitoSecurityChanged = { protected -> incognitoFlagSecureActive = protected },
+                        onFullscreenVideoActiveChanged = { active -> browserFullscreenVideoActive = active },
+                        availableStartupUpdate = shellState.availableStartupUpdate,
+                        onDismissStartupUpdate = mainViewModel::dismissStartupUpdatePrompt,
+                        onSkipStartupUpdate = mainViewModel::skipStartupUpdate,
                     )
                 }
+            }
+        }
+    }
+
+    private fun configureSplashExit(splashScreen: SplashScreen) {
+        splashScreen.setOnExitAnimationListener { provider ->
+            val state = mainViewModel.uiState.value
+            val intensity = state.themeConfig.animationIntensity
+            if (!ValueAnimator.areAnimatorsEnabled() ||
+                intensity == AnimationIntensity.REDUCED ||
+                state.securityConfig.biometricLockEnabled
+            ) {
+                provider.remove()
+                return@setOnExitAnimationListener
+            }
+            ObjectAnimator.ofPropertyValuesHolder(
+                provider.view,
+                PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0f),
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.04f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.04f),
+            ).apply {
+                duration = if (intensity == AnimationIntensity.SUBTLE) 160L else 220L
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        provider.remove()
+                    }
+                })
+                start()
             }
         }
     }

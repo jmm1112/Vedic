@@ -1,3 +1,18 @@
+# Vedic `v0.0.5` (Build `5`)
+
+- Vedic now opens with one continuous splash screen. On Android 12 and newer, the emblem and compact orbit animate before the same splash fades and scales into the app.
+- Android 8–11 show the static Vedic emblem before the exit transition.
+- In **Settings → Browser Settings → Privacy & security → Clear browsing data**, choose which data to clear now and which to clear when you leave. Exit cleanup can include browsing history and open tabs, cookies and site data, cache, download history, or site permissions. Clearing history on exit removes tab previews too.
+- Browser downloads retry automatically after a connection reset or refusal. The browser improvements come from [Eddy 0.6.46-beta](https://github.com/arcbaseproject/Eddy/releases/tag/v0.6.46-beta).
+
+[Signed F-Droid APK](https://github.com/jmm1112/Vedic/releases/download/v0.0.5/vedic-fdroid-release.apk) · [Known issues](docs/KNOWN_ISSUES.md)
+
+**SHA-256** `6e585f3038f32fb0c49deec98444cbc793a6d443a684c799bd4d2d4576a618ea`
+
+All 176 focused tests passed. The APK signing certificate matches v0.0.4, and 16 KB alignment verification passed. [Verification details](docs/HANDOVER.md#2026-12-14--vedic-005)
+
+---
+
 # Vedic `v0.0.4` (Build `4`)
 
 - Browser playback controls stay available when you pause. Use Play to resume or jump 10 seconds backward or forward.

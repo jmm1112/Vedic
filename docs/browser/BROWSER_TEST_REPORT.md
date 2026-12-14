@@ -1,12 +1,16 @@
 # Research Browser Test & Verification Report
 
-**Last Verified:** 2026-12-12  
-**Module:** `:feature:research-browser` (`namespace = "app.eddy.browser"`) + `:app` browser host shell  
-**Upstream Reference:** Eddy Browser `0.6.45-beta` (`versionCode = 66`, commit `b369678a286943fd0997e4e0f89f1ad1b71b3faf`, Apache License 2.0)
+**Last Verified:** 2026-12-14
+
+**Module:** `:feature:research-browser` (`namespace = "app.eddy.browser"`) and the `:app` browser host shell
+
+## Vedic 0.0.5 and Eddy 0.6.46-beta
+
+`./gradlew :feature:research-browser:testDebugUnitTest` ran 104 tests in 24 suites with zero failures, errors, or skips. `ClearOnExitTest` covers separate manual defaults, round-tripping the exit selections, deleting selected data while preserving other categories, password preservation, tab and preview file removal, and the settings search route. `DownloadPolicyTest` covers retry after a dropped socket and returning unrelated failures without a retry. [Upstream tag](https://github.com/arcbaseproject/Eddy/releases/tag/v0.6.46-beta)
 
 ---
 
-## 1. Automated Verification Summary (Observed Post-Final-Edit)
+## 1. Vedic 0.0.3 and Eddy 0.6.45-beta verification (2026-12-12)
 
 All automated build, static analysis, and JVM/Robolectric/Compose checks below were executed after the final code edit and observed to pass with exit code `0`:
 

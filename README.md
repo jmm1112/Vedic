@@ -125,15 +125,15 @@ Most scripture apps are either cloud-tethered readers with ads and trackers, inc
 <a id="download"></a>
 ## Download
 
-### Latest F-Droid Release (`v0.0.4` · Build `4`)
+### Latest F-Droid Release (`v0.0.5` · Build `5`)
 
 | Distribution | Artifact | Size & SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **F-Droid / FOSS Direct APK (Primary)** | [vedic-fdroid-release.apk](https://github.com/jmm1112/Vedic/releases/download/v0.0.4/vedic-fdroid-release.apk) | `125,097,751` bytes<br>`2169cb9786733ba0520c208e9b2c4dbd1e261dc26a4b6ea2c6ca201c087d8029` | Signed F-Droid flavor, with 16 KB alignment and in-app updates through GitHub Releases |
+| **F-Droid / FOSS Direct APK (Primary)** | [vedic-fdroid-release.apk](https://github.com/jmm1112/Vedic/releases/download/v0.0.5/vedic-fdroid-release.apk) | `125,099,930` bytes<br>`6e585f3038f32fb0c49deec98444cbc793a6d443a684c799bd4d2d4576a618ea` | Signed F-Droid flavor, with 16 KB alignment and in-app updates through GitHub Releases |
 | **Debug Build (F-Droid)** | `vedic-fdroid-debug.apk` | Local build (`com.vedic.app.debug`) | Side-by-side installable for development testing |
 
 - **Requirements:** Android 8.0 Oreo or newer (`minSdk = 26`, `targetSdk = 36`).
-- **Release notes:** [Vedic v0.0.4 on GitHub](https://github.com/jmm1112/Vedic/releases/tag/v0.0.4).
+- **Release notes:** [Vedic v0.0.5 on GitHub](https://github.com/jmm1112/Vedic/releases/tag/v0.0.5).
 - **Unsigned CI / F-Droid Buildserver:** Building `:app:assembleFdroidRelease` without local signing keys cleanly outputs `vedic-fdroid-release-unsigned.apk`.
 
 <a id="verifying-authenticity"></a>
@@ -148,6 +148,12 @@ Verify downloaded APKs using [AppVerifier](https://github.com/soupslurpr/AppVeri
 
 <a id="changelog"></a>
 ## Changelog
+
+### `v0.0.5` (Build `5`)
+
+- Vedic starts with one Android splash screen and a fade into the app. Android 12 and newer animate the emblem and its compact orbit. Android 8–11 display the static emblem.
+
+- **Vedic Browser:** Separate clear-now and clear-on-exit choices, tab preview cleanup, and download retry after connection resets or refusals.
 
 ### `v0.0.4` (Build `4`)
 
@@ -370,7 +376,7 @@ Vedic maintains clear separation between application source code, third-party op
 | **[Google Noto Fonts](https://fonts.google.com/noto)** | Bundled `Noto Sans / Serif Devanagari` & `Noto Sans / Serif Oriya` variable fonts | `SIL OFL 1.1` |
 | **[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) · [Smithsonian](https://www.si.edu/openaccess) · [Wikimedia Commons](https://commons.wikimedia.org)** | Open-access museum miniatures & Odisha temple architectural heritage | `CC0 1.0` · `CC BY-SA 4.0` |
 | **[AndroidX](https://developer.android.com/jetpack) · [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) · [Haze](https://github.com/chrisbanes/haze)** | Compose UI, Material 3 Expressive, Aether Prism liquid glass & Himalayan Mist frosted glass | `Apache-2.0` |
-| **[Eddy Browser](https://github.com/arcbaseproject/Eddy)** | Native source-code Research Browser (`:feature:research-browser`, synced to `0.6.45-beta`) with Material 3 Expressive UI, Android System WebView, privacy shields, downloads, and reader mode | `Apache-2.0` |
+| **[Eddy Browser](https://github.com/arcbaseproject/Eddy)** | Native source-code Research Browser (`:feature:research-browser`, synced to `0.6.46-beta`) with Material 3 Expressive UI, Android System WebView, privacy shields, downloads, and reader mode | `Apache-2.0` |
 
 See [`LICENCE.md`](LICENCE.md), [`CONTENT_LICENSES.md`](CONTENT_LICENSES.md), [`DATA_SOURCES.md`](DATA_SOURCES.md), or **Settings → About Vedic → Licence** inside the app.
 

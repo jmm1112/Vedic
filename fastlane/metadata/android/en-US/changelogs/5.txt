@@ -1,0 +1,3 @@
+Vedic opens with one continuous splash screen. Android 12 and newer animate the emblem and compact orbit, then fade into the app. Android 8–11 display the static emblem before the exit transition.
+
+Vedic Browser gives you separate controls for clearing browsing data now or when leaving. Clearing history on exit removes open tabs and previews. Browser downloads automatically retry after connection resets or refusals.
